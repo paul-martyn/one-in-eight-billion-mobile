@@ -14,15 +14,6 @@ export const fmtInt = (n: number) => formatNumber(n);
 /** Первая буква заглавной: «the United Kingdom» в крупном заголовке. Только показ. */
 export const capFirst = (s: string) => (s ? s.charAt(0).toLocaleUpperCase(UI_LANG) + s.slice(1) : s);
 
-/** Заголовок «1 in 8 B» (цифра 8 — жёлтая). */
-export function BrandTitle({ className = '' }: { className?: string }) {
-  return (
-    <h1 className={`brand-title k-big ${className}`}>
-      {t('start.title.pre')}<span className="brand-title__eight">{t('start.title.eight')}</span>{t('start.title.post')}
-    </h1>
-  );
-}
-
 /** Секунды с открытия экрана (только показ), обновление каждые stepMs. */
 function useSecondsOpen(stepMs: number): number {
   const [secs, setSecs] = useState(0);

@@ -74,9 +74,9 @@ export function extrasOf(snap: SnapLike): Extras {
 /** «1 · Start»: заголовок, планета 280, облачко, счётчики, Be Born! (StartCute). */
 export function layStart(f: FrameBox, extras: Extras = {}) {
   const p = stack(f.H, [
-    { size: 58, min: Math.max(14, f.top + 8), max: 96, tier: 0 },
-    { size: 70 },
-    { size: 22, min: 6, max: 30, tier: 0 },
+    { size: 40, min: Math.max(10, f.top + 6), max: 86, tier: 0 },
+    { size: 98 },
+    { size: 12, min: 4, max: 24, tier: 0 },
     { size: 280, min: 200, tier: 2 },
     // Облачко (StartCute, 15.11): 270 × 89, хвост заходит на планету на 14 px; до счётчиков 25.
     { size: -14 },

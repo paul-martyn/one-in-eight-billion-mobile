@@ -68,10 +68,11 @@
 .since__word--born { color: #a3335a; }
 .since__word--died { color: #5b45a0; }
 
-/* Заголовок «1 in 8 B» — рисунок (production-ui/tools/gen-logo.js, 16.11): буквы контурами, обводка снаружи,
-   тонкое кольцо в отверстиях, коричневая копия вниз. Свой рисунок на каждый язык; ужимается по ширине кадра. */
-.title { position: absolute; left: 0; right: 0; margin: 0; height: 70px; display: flex; align-items: center; justify-content: center; }
+/* Логотип Peepulation — рисунок (Fredoka 700 контурами: обводка снаружи, тонкое кольцо в отверстиях, коричневая
+   копия вниз), один на все языки. Подзаголовок — обычный текст, он переводится. */
+.title { position: absolute; left: 0; right: 0; margin: 0; height: 98px; display: flex; flex-direction: column; align-items: center; }
 .title__logo { display: block; flex: none; }
+.title__tagline { font-size: var(--font-size-lead); font-weight: 700; line-height: 22px; white-space: nowrap; color: var(--color-ink-dark); }
 
 /* Появление частей экрана: поднимаются на 14 px (StartCute ks-rise). */
 .rise-in { animation: frame-rise 0.45s var(--ease-screen) both; }

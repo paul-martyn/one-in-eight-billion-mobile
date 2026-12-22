@@ -6,9 +6,8 @@ const {window,localStorage,Object,document,Intl,navigator,RegExp,Date,Math,Set,W
 let ZH_HK_T,COUNTRY_A,PT_G,IT_G,COUNTRY_IN,RU_CS,RU_G,DE_G,AR_G,ERA;
 const LANG = "fr";
 const ZHS=LANG==="zh"&&typeof window<"u"&&!!window.ZHS;
-const LANG_CFG={ko:{loc:"ko-KR",name:"한국어",brand:"80억 분의 1",file:"80억분의1"},en:{loc:"en-US",name:"English",brand:"1 in 8 Billion",file:"1in8b",west:1},ja:{loc:"ja-JP",name:"日本語",brand:"80億分の1",file:"80億分の1",cjk:1},zh:{loc:"zh-TW",name:"繁體中文",brand:"80億分之1",file:"80億分之1",cjk:1},vi:{loc:"vi-VN",name:"Tiếng Việt",brand:"1 trong 8 tỷ",file:"1trong8ty"},fr:{loc:"fr-FR",name:"Français",brand:"1 sur 8 milli\
-ards",file:"1sur8milliards"},th:{loc:"th-TH",name:"ไทย",brand:"1 ใน 8 พันล้าน",file:"1in8b-th"},es:{loc:"es",name:"Español",brand:"1 entre 8 mil millones",file:"1entre8milmillones"},de:{loc:"de-DE",name:"Deutsch",brand:"1 von 8 Milliarden",file:"1von8milliarden"},pt:{loc:"pt-BR",name:"Português",brand:"1 em 8 bilhões",file:"1em8bilhoes"},ru:{loc:"ru-RU",name:"Русский",brand:"1 из 8 миллиардов",file:"1iz8mlrd"},tr:{loc:"tr-TR",name:"Türkçe",brand:"8 Milyarda 1",file:"8milyarda1"},id:{loc:"id-ID",name:"Bahasa Indonesia",brand:"1 dari 8 Miliar",file:"1dari8miliar"},it:{loc:"it-IT",name:"Italiano",brand:"1 su 8 miliardi",file:"1su8miliardi"},ar:{loc:"ar-u-nu-latn",name:"العربية",brand:"1 من 8 مليارات",file:"1min8milyarat",rtl:1},fa:{loc:"fa-u-nu-latn",name:"فارسی",brand:"یک در هشت میلیارد",file:"1dar8miliard",rtl:1},uk:{loc:"uk-UA",name:"Українська",brand:"1 з 8 мільярдів",file:"1z8mlrd"},
-pl:{loc:"pl-PL",name:"Polski",brand:"1 na 8 miliardów",file:"1na8mld"}};
+const LANG_CFG={ko:{loc:"ko-KR",name:"한국어",brand:"Peepulation",file:"peepulation"},en:{loc:"en-US",name:"English",brand:"Peepulation",file:"peepulation",west:1},ja:{loc:"ja-JP",name:"日本語",brand:"Peepulation",file:"peepulation",cjk:1},zh:{loc:"zh-TW",name:"繁體中文",brand:"Peepulation",file:"peepulation",cjk:1},vi:{loc:"vi-VN",name:"Tiếng Việt",brand:"Peepulation",file:"peepulation"},fr:{loc:"fr-FR",name:"Français",brand:"Peepulation",file:"peepulation"},th:{loc:"th-TH",name:"ไทย",brand:"Peepulation",file:"peepulation"},es:{loc:"es",name:"Español",brand:"Peepulation",file:"peepulation"},de:{loc:"de-DE",name:"Deutsch",brand:"Peepulation",file:"peepulation"},pt:{loc:"pt-BR",name:"Português",brand:"Peepulation",file:"peepulation"},ru:{loc:"ru-RU",name:"Русский",brand:"Peepulation",file:"peepulation"},tr:{loc:"tr-TR",name:"Türkçe",brand:"Peepulation",file:"peepulation"},id:{loc:"id-ID",name:"Bahasa Indonesia",brand:"Peepulation",file:"peepulation"},it:{loc:"it-IT",name:"Italiano",brand:"Peepulation",file:"peepulation"},ar:{loc:"ar-u-nu-latn",name:"العربية",brand:"Peepulation",file:"peepulation",rtl:1},fa:{loc:"fa-u-nu-latn",name:"فارسی",brand:"Peepulation",file:"peepulation",rtl:1},uk:{loc:"uk-UA",name:"Українська",brand:"Peepulation",file:"peepulation"},
+pl:{loc:"pl-PL",name:"Polski",brand:"Peepulation",file:"peepulation"}};
 const LC=LANG_CFG[LANG];
 const L_UK=LANG==="uk";
 const L_PL=LANG==="pl";
@@ -14010,7 +14009,7 @@ agv1hd4xdf:"Journée mondiale du souvenir des victimes de la route",
 ghrqsc1jfb:"Jusqu’à 13 ans :",
 "15i9hhvxh4g":"Jusqu’à 30 ans :",
 "1r0tmtc2gh5":"Aé",
-"1hggz3iddc9":"1 sur 8 milliards",
+"1hggz3iddc9":"Peepulation",
 "1v55kkk2yjf":"Parmi 8 milliards, qui serez-vous à votre naissance ?",
 mt3oprbyae:"Récit d’une vie",
 zy93dopzg0:"Femme{0}",
@@ -17505,7 +17504,7 @@ avmxs2lsjd:'<li class="{0}"><div class="ca">{1} ans</div><div><b>{2}</b> · {3}{
 zt7vpm2boc:" · c’était vous",
 "2ask0dlgdlv":"Là où ce travail se poursuit",
 "1oq7zkil55y":"Ce que cette vie a traversé, et celles et ceux qui y travaillent aujourd’hui",
-"23c530o3zje":"Chaque lien ouvre la page où l’organisation présente son propre travail. Ces organisations n’ont aucun lien avec 1 sur 8 milliards.",
+"23c530o3zje":"Chaque lien ouvre la page où l’organisation présente son propre travail. Ces organisations n’ont aucun lien avec Peepulation.",
 "7uwrndllmf":'<div class="panel"><h3><span>Vos pensées dans cette vie</span><span class="lbl">{0}</span></h3><ul class="journal">{1}</ul></div>',
 "22m9z95ugsh":"<li><small>{0} ans · {1}</small><q>{2}</q></li>",
 "1drnmhjrihu":"Si les choses sont très difficiles en ce moment, vous n’avez pas à affronter cela sans soutien : {@y}. Quelqu’un vous écoutera.",
@@ -17584,7 +17583,7 @@ xddrydo0fy:"Patrimoine laissé",
 "1cmpintuiwk":"La violence à la maison, le suicide, et le fait de choisir de boire, de fumer, de jouer à des jeux d’argent ou de commettre un délit n’apparaissent pas, et chaque vie se déroule dans le monde d’aujourd’hui.",
 "1f0a9408l6q":"La pauvreté, la maladie, la guerre et les morts précoces surviennent toujours aussi souvent que le disent les statistiques réelles.",
 kv0m4oj7d4:"Parlez-en avec votre professeur.",
-"9pddz5rlw4":"Le repère des 12 ans n’est pas une classification officielle : c’est une règle que 1 sur 8 milliards s’est fixée.",
+"9pddz5rlw4":"Le repère des 12 ans n’est pas une classification officielle : c’est une règle que Peepulation s’est fixée.",
 "1vqz2plbzot":"Il s’appuie sur le seuil des 12 ans de la classification par âge en Corée du Sud, avec une marge de prudence.",
 "10qwafv0s7g":"Ce qui est retiré : le suicide, la violence et les châtiments corporels à la maison, le fait de choisir soi-même de boire, de fumer, de jouer à des jeux d’argent, de commettre un délit ou d’avoir une liaison, la loterie, ainsi que les mondes du passé et de l’avenir.",
 "1nogicelcde":"Ce qui reste tel quel : la pauvreté, la maladie, la guerre et l’exil, les morts précoces, le divorce et le remariage, et la perte de proches surviennent aussi souvent que le disent les statistiques réelles.",
@@ -17653,7 +17652,7 @@ st-ce qui a changé le cours de sa vie ?",
 vvklwgg3iq:"Pour qui cette personne a-t-elle été un soutien ?",
 rkdnzgvp2z:"Qu'aimerais-tu mieux connaître après avoir vu cette vie ?",
 "78nyg3c75h":"Écris un point commun entre cette personne et toi.",
-d5r645f28g:"1 sur 8 milliards · Fiche d'activité",
+d5r645f28g:"Peepulation · Fiche d'activité",
 mhlwmh9ob7:"Classe",
 "1hj9hzh9s76":"Date",
 "8xiitry62h":"La vie de {0}",

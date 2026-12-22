@@ -350,7 +350,8 @@ function CertificateView({ cert, filled, lead, nav, onReroll, rerolling }: { cer
               <defs><path id={`cx-ring-${stampId}`} d="M44 44 m-31 0 a31 31 0 1 1 62 0 a31 31 0 1 1 -62 0" /></defs>
               <circle cx="44" cy="44" r="42" fill="none" stroke="#e0505e" strokeWidth="2.5" />
               <circle cx="44" cy="44" r="24" fill="none" stroke="#e0505e" strokeWidth="1.5" />
-              <text fontSize="8.5" fontWeight="700" letterSpacing="1.8" fill="#e0505e"><textPath href={`#cx-ring-${stampId}`}>{t('certificate.stampRing', { year: cert.year })}</textPath></text>
+              {/* Надпись растянута ровно на кольцо (2π · 31 ≈ 195): слова на разных языках разной длины. */}
+              <text fontSize="8.5" fontWeight="700" letterSpacing="1.3" textLength="193" fill="#e0505e"><textPath href={`#cx-ring-${stampId}`}>{t('certificate.stampRing', { year: cert.year })}</textPath></text>
               <text x="44" y="45" textAnchor="middle" fontSize="14" fontWeight="800" fill="#e0505e">{cert.iso}</text>
               <text x="44" y="54" textAnchor="middle" fontSize="6" fontWeight="700" fill="#e0505e">{cert.month.toLocaleUpperCase()}</text>
               <text x="44" y="61" textAnchor="middle" fontSize="6" fontWeight="700" fill="#e0505e">{cert.year}</text>
