@@ -70,7 +70,6 @@
 /* ---- Общая мысль ---- */
 .dc-outside { position: absolute; inset: 0; }
 .dc-trail i { position: absolute; left: 50%; border: 2px solid var(--color-line); border-radius: 50%; background: var(--color-white); }
-.dc-trail i[hidden] { display: none; }
 .dc-thought {
   position: absolute; left: 28px; width: 337px; display: flex; flex-direction: column; overflow: hidden; padding: 5px 0;
   border: 2px solid var(--color-line); border-radius: 32px; background: var(--color-white);
@@ -183,7 +182,6 @@
 @keyframes dc-say { from { opacity: 0; transform: translateY(-14px); } }
 .is-entering .dc-trail i { animation: dc-dot var(--duration-state) calc(var(--duration-fast) * 2.4) var(--ease-spring) backwards; }
 .is-entering .dc-trail i + i { animation-delay: calc(var(--duration-fast) * 2.8); }
-.is-entering .dc-trail i + i + i { animation-delay: calc(var(--duration-fast) * 3.2); }
 @keyframes dc-dot { from { opacity: 0; transform: scale(0.4); } }
 .is-entering .dc-thought { animation: dc-bloom var(--duration-state) calc(var(--duration-fast) * 3.3) var(--ease-pop) backwards; }
 @keyframes dc-bloom { from { opacity: 0; transform: translateY(20px) scale(0.86); } }

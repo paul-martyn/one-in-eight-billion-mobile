@@ -17,8 +17,10 @@ const FIT: readonly (readonly [row: number, hero: number, foot: number, small: b
   [56, 150, 56, false], [50, 150, 56, false], [46, 146, 48, false], [42, 136, 40, false], [39, 124, 32, false],
   [38, 112, 26, false], [36, 100, 20, true], [34, 84, 16, true],
 ];
-/** Отступ от текста до пузыря, место под точки и высота раскрытого ответа (с именем питомца — выше). */
-const AIR = 16, TRAIL = 30, DEEP = 196, DEEP_NAME = 268;
+/** На высоком экране герой стоит выше: на столько от каждой единицы высоты сверх LOW, но не больше RAISE. */
+const LOW = 640, LIFT = 0.3, RAISE = 64;
+/** Наименьший отступ от текста до пузыря, расстояние от головы до пузыря (всегда одно) и высота раскрытого ответа (с именем питомца — выше). */
+const AIR = 16, TRAIL = 44, DEEP = 196, DEEP_NAME = 268;
 const MOVE: KeyframeAnimationOptions = { duration: 230, easing: 'cubic-bezier(0.3, 0.9, 0.3, 1)', fill: 'backwards' };
 /** Второе касание сразу после раскрытия — это всё ещё первое. */
 const GUARD_MS = 200;
@@ -34,8 +36,8 @@ export function Thought({ root, answers, nameInput, look, reduced, ready, onChoo
   const bubble = useRef<HTMLDivElement | null>(null);
   const detail = useRef<HTMLDivElement | null>(null);
   const trail = useRef<HTMLDivElement | null>(null);
-  /** Нижний край текста, верх пузыря и предел его высоты: нужны раскрытию. */
-  const place = useRef({ text: 0, top: 0, height: 0, max: 0 });
+  /** Верх пузыря, его высота и предел: нужны раскрытию. */
+  const place = useRef({ top: 0, height: 0, max: 0 });
   const [open, setOpen] = useState<Open | null>(null);
   const [name, setName] = useState('');
   const folding = useRef(false);
@@ -47,18 +49,21 @@ export function Thought({ root, answers, nameInput, look, reduced, ready, onChoo
     if (!el || !b || !q || !screen) return;
     const deepest = nameInput ? DEEP_NAME : answers.some(a => a.notes.length) ? DEEP : 0;
     b.style.height = '';
-    for (const [row, hero, foot, small] of FIT) {
+    const [row0, hero0, foot0] = FIT[0]!;
+    const raised = foot0 + Math.round(Math.max(0, Math.min(RAISE, (H - LOW) * LIFT)));
+    for (const [row, hero, foot, small] of [[row0, hero0, raised, false] as const, ...FIT]) {
       const last = row === 34, feet = foot + bottom, head = H - feet - hero;
       el.style.setProperty('--row', `${row}px`);
       el.dataset.fit = small ? 'small' : row < 46 ? 'tight' : '';
       b.style.maxHeight = last ? `${head - q.offsetTop - q.offsetHeight - AIR - TRAIL}px` : '';
       const text = q.offsetTop + q.offsetHeight, h = b.offsetHeight, max = head - text - AIR - TRAIL;
       if (!last && Math.max(h, deepest) > max) continue;
-      const top = text + AIR + Math.max(0, max - h) / 2;
-      place.current = { text, top, height: h, max: Math.max(max, h) };
+      // Низ пузыря всегда на одном расстоянии от головы: длинный список и раскрытый ответ растут вверх.
+      const top = head - TRAIL - h;
+      place.current = { top, height: h, max: Math.max(max, h) };
       b.style.top = `${top}px`;
       placeHero(screen, hero, feet);
-      setTrail(trail.current, H - head, head - top - h);
+      setTrail(trail.current, H - head);
       break;
     }
   }, [root, answers, nameInput, look, H, bottom]);
@@ -71,10 +76,10 @@ export function Thought({ root, answers, nameInput, look, reduced, ready, onChoo
   useLayoutEffect(() => {
     const b = bubble.current, d = detail.current;
     if (!open || !b || !d) return;
-    const { text, top, height, max } = place.current;
+    const { top, height, max } = place.current;
     b.style.maxHeight = '';
     const next = Math.min(max, Math.max(height, d.offsetHeight + 4));
-    const up = Math.min(next - height, Math.max(0, top - text - 12));
+    const up = next - height;
     b.style.height = `${next}px`;
     b.style.top = `${top - up}px`;
     d.style.height = `${next - 4}px`;
@@ -122,7 +127,7 @@ export function Thought({ root, answers, nameInput, look, reduced, ready, onChoo
   return (
     <>
       {open ? <div className="dc-outside" onClick={fold} aria-hidden="true" /> : null}
-      <div ref={trail} className="dc-trail" aria-hidden="true"><i /><i /><i /></div>
+      <div ref={trail} className="dc-trail" aria-hidden="true"><i /><i /></div>
       <div ref={bubble} className={`dc-thought${plain ? ' is-plain' : ''}${open ? ' is-open' : ''}`}>
         <div className="dc-list" inert={open ? true : undefined}>
           {answers.map((a, i) => (
@@ -173,17 +178,15 @@ function Notes({ a }: { a: AnswerVM }) {
   return notes.length ? <ul className="dc-notes">{notes.map((n, i) => <li key={i}>{capital(n)}</li>)}</ul> : null;
 }
 
-/** Точки между головой и мыслью: две, а если места много — три, по возрастанию. */
-function setTrail(box: HTMLElement | null, head: number, gap: number): void {
+/** Две точки между головой и мыслью, по возрастанию. */
+function setTrail(box: HTMLElement | null, head: number): void {
   if (!box) return;
-  const sizes = gap > 74 ? [8, 13, 19] : [7, 11];
-  const space = Math.max(2, (gap - sizes.reduce((a, b) => a + b, 0)) / (sizes.length + 0.6));
-  let y = space / 2;
+  const sizes = [9, 14];
+  const space = (TRAIL - 9 - 14) / 3;
+  let y = space;
   [...box.children].forEach((el, i) => {
-    const s = sizes[i], d = el as HTMLElement;
-    d.hidden = s === undefined;
-    if (s === undefined) return;
-    Object.assign(d.style, { width: `${s}px`, height: `${s}px`, bottom: `${head + y}px`, marginLeft: `${4 + i * 7}px` });
+    const s = sizes[i]!;
+    Object.assign((el as HTMLElement).style, { width: `${s}px`, height: `${s}px`, bottom: `${head + y}px`, marginLeft: `${4 + i * 8}px` });
     y += s + space;
   });
 }
