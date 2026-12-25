@@ -17,6 +17,7 @@ import { Journal } from './parts/Journal';
 import { Plates } from './parts/Plates';
 import { YearBar } from './parts/YearBar';
 import { useCountUp } from './parts/lifeHooks';
+import { Flyer, useAward } from './parts/useAward';
 import './lifeTab.css';
 
 export function LifeTab({ active }: TabProps) {
@@ -27,17 +28,21 @@ export function LifeTab({ active }: TabProps) {
   const track = useJournalTrack(snap.journal, snap.lifeSeq);
   const flash = useStatFlash(track, snap.lastChoice);
   const life = snap.life;
+  const box = useRef<HTMLElement | null>(null);
+  const award = useAward(snap.lastChoice, box, track.freshFrom, life?.stats ?? null, reduced);
   // Жизнь закончилась: экран замирает (LiveCute frame «died»), окно смерти — в LifeScreen.
   const over = snap.lifePhase === 'dead';
   if (!life) {
     return <section className="lt lt--empty"><p className="lt__wait" role="status">{t('life.loadingLife')}</p></section>;
   }
   return (
-    <section className={`lt ${over ? 'is-over' : ''}`} aria-label={t('tab.life')}>
-      <Scene life={life} k={k} enabled={active} over={over} flash={flash} />
+    <section ref={box} className={`lt ${over ? 'is-over' : ''}`} aria-label={t('tab.life')}>
+      <div className="lt__sky" aria-hidden="true" />
+      <Scene life={life} k={k} enabled={active} over={over} flash={flash} award={award.view} />
       <YearBar age={life.age} over={over} />
       <Plates life={life} />
-      <Journal journal={snap.journal} offset={track.offset} freshFrom={track.freshFrom} reduced={reduced} lifeSeq={snap.lifeSeq} over={over} life={life} enabled={active} />
+      <Journal journal={snap.journal} offset={track.offset} freshFrom={track.freshFrom} reduced={reduced} lifeSeq={snap.lifeSeq} over={over} life={life} enabled={active} award={!!snap.lastChoice} />
+      {award.flights.map(f => <Flyer key={f.id} f={f} />)}
     </section>
   );
 }
@@ -104,7 +109,7 @@ function useJournalTrack(journal: JournalEntryVM[], seq: number): JournalTrack {
 
 // ---- Изменения показателей рядом с полосами ----
 // Сумма fx новых записей (изменения, которые посчитал core) на 1,6 с
-// (motion.json sequences.statDelta). Результат решения показывается после «Continue».
+// (motion.json sequences.statDelta). Изменения от решения показывает useAward: они летят из журнала.
 
 function sumFx(entries: JournalEntryVM[]): Partial<Record<StatKey, number>> | null {
   const d: Partial<Record<StatKey, number>> = {};
@@ -125,15 +130,6 @@ function useStatFlash(track: JournalTrack, lastChoice: Snapshot['lastChoice']): 
     // Только при новой пачке записей.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [track.batch]);
-  const prevChoice = useRef(lastChoice);
-  useEffect(() => {
-    const prev = prevChoice.current;
-    prevChoice.current = lastChoice;
-    if (prev && !lastChoice) {
-      const d = sumFx(prev.entries);
-      if (d) setFlash({ id: ++seqRef.current, d });
-    }
-  }, [lastChoice]);
   useEffect(() => {
     if (!flash) return;
     const id = setTimeout(() => setFlash(null), 1600);

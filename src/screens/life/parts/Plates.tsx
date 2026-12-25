@@ -1,20 +1,13 @@
 // Две плашки-сведения под полосой года (холст «Жизнь · шаги», шаг 4, 17.11): слева занятие — школа, работа или статус
 // (≈ 2/3 ширины): подпись капсом тёмная, ниже текст обычным шрифтом, приглушённый, с заглавной буквы, в одну строку
-// (длинный — «…»); справа деньги (≈ 1/3): значок и сумма белым с обводкой, без подписи, сумма по центру места справа от
-// значка. Возраста здесь нет — он на полосе года. Плашки не нажимаются: без «губы», рамка как у журнала; значок 26 без
+// (длинный — «…»); справа деньги (≈ 1/3): одно тёмное число по центру, долг — красным (единый вид денег,
+// 25.12). Возраста здесь нет — он на полосе года. Плашки не нажимаются: без «губы», рамка как у журнала; значок 26 без
 // подложки. Значения — из снимка (life), формул здесь нет.
 import { t } from '../../../i18n';
 import type { LifeVM } from '../../../adapters/viewModels';
 
 const INK = 'var(--color-ink)';
 
-const MoneyIcon = () => (
-  <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-    <rect x="5" y="4.5" width="16.5" height="10" rx="2" fill="#6fbf3a" stroke={INK} strokeWidth="1.5" />
-    <rect x="2.5" y="9.5" width="16.5" height="10" rx="2" fill="var(--color-cta-green)" stroke={INK} strokeWidth="1.5" />
-    <circle cx="10.75" cy="14.5" r="2.4" fill="#e1f1ce" stroke={INK} strokeWidth="1.3" />
-  </svg>
-);
 export const SchoolIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
     <path d="M6.2 11.2v4.6c1.7 1.6 3.7 2.4 5.8 2.4s4.1-.8 5.8-2.4v-4.6L12 13.8Z" fill="#9fb2ff" stroke={INK} strokeWidth="1.5" strokeLinejoin="round" />
@@ -59,10 +52,9 @@ export function Plates({ life }: { life: LifeVM }) {
         </span>
       </li>
       <li className="lp__plate lp__plate--money">
-        <span className="lp__icon" aria-hidden="true"><MoneyIcon /></span>
         <span className="lp__sum">
           <span className="sr-only">{t('life.plate.money')}: </span>
-          <b className={`lp__value${numSize(money)}`}>{money}</b>
+          <b className={`lp__value${numSize(money)}${/^[-−]/.test(money) ? ' is-debt' : ''}`}>{money}</b>
         </span>
       </li>
     </ul>

@@ -4,7 +4,7 @@
 // пауза и «до следующего решения» (17.11: выбора скорости нет). Полосы жизни, плашки места и кнопки меню
 // в этом варианте нет; возраст виден в заголовках журнала. Пока детали персонажей
 // грузятся — инициал игрока в круге.
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../../../i18n';
 import { gestureId, useAdapter } from '../../../adapters/useGame';
 import type { LifeVM } from '../../../adapters/viewModels';
@@ -14,6 +14,7 @@ import { useSharedCoreView } from '../../../ui/people/hooks';
 import { Household, type HouseholdMemberView } from '../../../ui/people/Household';
 import { SIL } from '../../birthOdds/oddsArt';
 import { FastGlyph, PauseGlyph, PlayGlyph } from './lifeIcons';
+import type { AwardView, Landed } from './useAward';
 
 /** Кристалл над игроком (холст v322): «это вы», без подписи. */
 function Crystal() {
@@ -47,23 +48,63 @@ const STATS: { key: StatKey; art: string; dy: number }[] = [
 ];
 const SIZE = 58;
 
-/** Четыре показателя наверху: силуэт заполняется по значению, число — внутри. */
-function TopStats({ life, k, flash }: { life: LifeVM; k: number; flash: StatFlash | null }) {
+/** Число показателя меняется плавно, когда до него долетело изменение (LAND_MS), иначе — сразу. */
+const LAND_MS = 300;
+function useLanded(value: number, land: Landed | undefined): number {
+  const [shown, setShown] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    const a = from.current;
+    from.current = value;
+    if (!land || a === value) { setShown(value); return; }
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (now: number) => {
+      const p = Math.min(1, Math.max(0, (now - t0) / LAND_MS));
+      setShown(a + (value - a) * (1 - (1 - p) ** 3));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+    // Плавно — только в момент прилёта, поэтому land — не зависимость.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+  return land ? shown : value;
+}
+
+/** Показатель: силуэт заполняется по значению, число — внутри. value — без изменений, которые ещё летят. */
+function TopStat({ stat: { key, art, dy }, value, k, delta, hot, land }: {
+  stat: (typeof STATS)[number]; value: number; k: number; delta: { id: number | string; d: number } | null; hot: boolean; land: Landed | undefined;
+}) {
+  const a = SIL[art]!, s = SIZE / a.box, n = useLanded(value, land);
   return (
-    <div className="lt-top" role="group" aria-label={t('life.stats', { name: life.given })}>
-      {STATS.map(({ key, art, dy }) => {
-        const a = SIL[art]!, s = SIZE / a.box, v = life.stats[key], d = flash?.d[key];
-        return (
-          <span key={key} className="lt-stat" role="meter" aria-label={t(`stat.${key}`)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v)}>
-            <span className="lt-stat__sil" aria-hidden="true" style={{ width: a.box, height: a.box, transform: `scale(${s})` }}>
-              <span dangerouslySetInnerHTML={{ __html: a.base }} />
-              <span className="lt-stat__fill" style={{ height: a.b0 + Math.max(0, Math.min(1, (v / 100) * k)) * a.span }}>
-                <span dangerouslySetInnerHTML={{ __html: a.fill }} />
-              </span>
-            </span>
-            <b className="lt-stat__n" aria-hidden="true" style={{ top: dy }}>{Math.round(v * k)}</b>
-            {d ? <span key={flash!.id} className="lt-stat__d" data-up={d > 0 || undefined} aria-hidden="true">{d > 0 ? `+${d}` : `−${Math.abs(d)}`}</span> : null}
+    <span className={`lt-stat${hot ? ' is-hot' : ''}`} data-stat={key} role="meter" aria-label={t(`stat.${key}`)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value)}>
+      <span key={land?.id ?? 0} className={`lt-stat__in${land ? (land.d > 0 ? ' is-gain' : ' is-loss') : ''}`}>
+        <span className="lt-stat__sil" aria-hidden="true" style={{ width: a.box, height: a.box, transform: `scale(${s})` }}>
+          <span dangerouslySetInnerHTML={{ __html: a.base }} />
+          <span className="lt-stat__fill" style={{ height: a.b0 + Math.max(0, Math.min(1, (value / 100) * k)) * a.span }}>
+            <span dangerouslySetInnerHTML={{ __html: a.fill }} />
           </span>
+        </span>
+        <b className="lt-stat__n" aria-hidden="true" style={{ top: dy }}>{Math.round(n * k)}</b>
+        {land ? <span className="lt-stat__ring" aria-hidden="true" /> : null}
+      </span>
+      {delta ? <span key={delta.id} className="lt-stat__d" data-up={delta.d > 0 || undefined} aria-hidden="true">{delta.d > 0 ? `+${delta.d}` : `−${Math.abs(delta.d)}`}</span> : null}
+    </span>
+  );
+}
+
+/** Четыре показателя наверху. */
+function TopStats({ life, k, flash, award }: { life: LifeVM; k: number; flash: StatFlash | null; award: AwardView | null }) {
+  return (
+    <div className={`lt-top${award?.flying ? ' is-gaining' : ''}`} role="group" aria-label={t('life.stats', { name: life.given })}>
+      {STATS.map(stat => {
+        const land = award?.landed[stat.key], d = flash?.d[stat.key];
+        return (
+          <TopStat
+            key={stat.key} stat={stat} k={k} value={Math.max(0, Math.min(100, life.stats[stat.key] - (award?.held[stat.key] ?? 0)))}
+            delta={land ? { id: `a${land.id}`, d: land.d } : d ? { id: flash!.id, d } : null} hot={!!award?.hot[stat.key]} land={land}
+          />
         );
       })}
     </div>
@@ -74,7 +115,7 @@ function TopStats({ life, k, flash }: { life: LifeVM; k: number; flash: StatFlas
  * over — жизнь закончилась (snapshot.lifePhase 'dead'): кнопки времени скрыты,
  * сцена приглушена, значок «You» гаснет.
  */
-export function Scene({ life, k, enabled, over, flash }: { life: LifeVM; k: number; enabled: boolean; over: boolean; flash: StatFlash | null }) {
+export function Scene({ life, k, enabled, over, flash, award }: { life: LifeVM; k: number; enabled: boolean; over: boolean; flash: StatFlash | null; award: AwardView | null }) {
   const adapter = useAdapter();
   const guard = useTapGuard();
   // Пока открыто решение, core не принимает паузу и «до следующего решения» (время и так стоит).
@@ -116,7 +157,7 @@ export function Scene({ life, k, enabled, over, flash }: { life: LifeVM; k: numb
   return (
     <header className={`lt-scene ${over ? 'is-over' : ''}`}>
       <div className="lt-art" aria-hidden="true"><span className="lt-art__light" /></div>
-      <TopStats life={life} k={k} flash={flash} />
+      <TopStats life={life} k={k} flash={flash} award={award} />
       <Household members={members} badge={<Crystal />} label={homeLabel} fallback={hero} />
       {over ? null : (
         <>

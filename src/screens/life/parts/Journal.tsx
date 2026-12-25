@@ -15,20 +15,23 @@ import { FxArrows, FxChips, MoneyChip, STAT_PATH } from './StatChips';
 const PAGE = 120;
 type Tab = 'journal' | 'focus';
 
-export function Journal({ journal, offset, freshFrom, reduced, lifeSeq, over = false, life, enabled }: {
+export function Journal({ journal, offset, freshFrom, reduced, lifeSeq, over = false, life, enabled, award = false }: {
   journal: JournalEntryVM[]; offset: number; freshFrom: number; reduced: boolean; lifeSeq: number;
   /** Жизнь закончилась: остаётся только дневник, он возвращается к началу, где последняя запись. */
   over?: boolean;
   life: LifeVM; enabled: boolean;
+  /** Только что принято решение: его запись должна быть видна — журнал открыт и отлистан к началу. */
+  award?: boolean;
 }) {
   const [tab, setTab] = useState<Tab>('journal');
   const shown: Tab = over ? 'journal' : tab;
   const id = useId();
+  useEffect(() => { if (award) setTab('journal'); }, [award]);
   return (
     <section className={`lb${shown === 'journal' ? ' lb--journal' : ''}`} aria-label={t('life.tabs')}>
       <div className="lb__box">
         {shown === 'journal'
-          ? <JournalList id={`${id}-pj`} tab={`${id}-j`} journal={journal} offset={offset} freshFrom={freshFrom} reduced={reduced} lifeSeq={lifeSeq} over={over} />
+          ? <JournalList id={`${id}-pj`} tab={`${id}-j`} journal={journal} offset={offset} freshFrom={freshFrom} reduced={reduced} lifeSeq={lifeSeq} over={over} award={award} />
           : <FocusList id={`${id}-pf`} tab={`${id}-f`} life={life} enabled={enabled} />}
       </div>
       <div className="lb__tabs" role="tablist" aria-label={t('life.tabs')}>
@@ -73,8 +76,8 @@ function TabButton({ id, panel, on, onClick, children }: { id: string; panel: st
 /** Элемент ленты: запись и (у решения) её последствие — следующая запись того же года с флагом «ваш выбор». */
 type Item = { e: JournalEntryVM; abs: number; out: JournalEntryVM | null; fresh: boolean };
 
-function JournalList({ id, tab, journal, offset, freshFrom, reduced, lifeSeq, over }: {
-  id: string; tab: string; journal: JournalEntryVM[]; offset: number; freshFrom: number; reduced: boolean; lifeSeq: number; over: boolean;
+function JournalList({ id, tab, journal, offset, freshFrom, reduced, lifeSeq, over, award }: {
+  id: string; tab: string; journal: JournalEntryVM[]; offset: number; freshFrom: number; reduced: boolean; lifeSeq: number; over: boolean; award: boolean;
 }) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -102,7 +105,10 @@ function JournalList({ id, tab, journal, offset, freshFrom, reduced, lifeSeq, ov
     const s = scrollRef.current;
     if (!s) return;
     const a = anchor.current;
-    if (a && topKey > a.top && s.scrollTop > 4) {
+    if (award && a && topKey > a.top) {
+      s.scrollTop = 0;
+      if (!reduced) shiftIn(s, a.top);
+    } else if (a && topKey > a.top && s.scrollTop > 4) {
       const el = s.querySelector<HTMLElement>(`[data-k="${a.key}"]`);
       if (el) s.scrollTop = el.offsetTop - a.dy;
     }
@@ -133,6 +139,22 @@ function JournalList({ id, tab, journal, offset, freshFrom, reduced, lifeSeq, ov
       <ScrollRail el={scrollRef} />
     </>
   );
+}
+
+/** Запись о решении входит сверху, пока экран жизни возвращается на место, а прежние карточки плавно сдвигаются вниз. */
+function shiftIn(s: HTMLElement, top: number) {
+  const cards = [...s.querySelectorAll<HTMLElement>('.lc__card')];
+  const n = cards.filter(c => Number(c.dataset.k) > top).length;
+  const from = cards[0], to = cards[n];
+  if (!from || !n) return;
+  const move: KeyframeAnimationOptions = { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' };
+  if (to) {
+    const dy = to.offsetTop - from.offsetTop;
+    for (const c of cards.slice(n, n + 5)) c.animate([{ transform: `translateY(${-dy}px)` }, { transform: 'none' }], { ...move, delay: 170 });
+  }
+  cards.slice(0, n).forEach((c, i) => {
+    c.animate([{ opacity: 0, transform: 'translateY(-22px) scale(0.94)' }, { opacity: 1, transform: 'none' }], { ...move, delay: 230 + i * 90 });
+  });
 }
 
 /** Первая видимая карточка ленты и её расстояние от верха видимой части. */

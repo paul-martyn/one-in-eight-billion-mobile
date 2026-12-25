@@ -1,0 +1,189 @@
+// Общая мысль: все ответы строками в одном пузыре над героем, от головы к пузырю идут точки. Выбор в два действия:
+// по нажатию остальные строки гаснут, выбранная едет наверх пузыря и раскрывается условиями и кнопками «Назад» и
+// «Выбрать». У питомца второй шаг — имя. Недоступный ответ раскрывается причиной, выбрать его нельзя.
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { t } from '../../../i18n';
+import type { AnswerVM } from '../../../adapters/vm/answers';
+import type { DecisionExtraVM } from '../../../adapters/vm/life';
+import type { PersonLook } from '../../../adapters/vm/appearance';
+import { useBack } from '../../../flow/useBack';
+import { useFrame } from '../../../ui/frame/Frame';
+import { DiceArt, isPet, PetArt } from './art';
+import { placeHero } from './hero';
+import { capital, Row } from './parts';
+
+/** Шаги подгонки, если тесно: высота строки, рост героя, поле под ним, мелкий ли шрифт. Текст всегда целиком. */
+const FIT: readonly (readonly [row: number, hero: number, foot: number, small: boolean])[] = [
+  [56, 150, 56, false], [50, 150, 56, false], [46, 146, 48, false], [42, 136, 40, false], [39, 124, 32, false],
+  [38, 112, 26, false], [36, 100, 20, true], [34, 84, 16, true],
+];
+/** Отступ от текста до пузыря, место под точки и высота раскрытого ответа (с именем питомца — выше). */
+const AIR = 16, TRAIL = 30, DEEP = 196, DEEP_NAME = 268;
+const MOVE: KeyframeAnimationOptions = { duration: 230, easing: 'cubic-bezier(0.3, 0.9, 0.3, 1)', fill: 'backwards' };
+/** Второе касание сразу после раскрытия — это всё ещё первое. */
+const GUARD_MS = 200;
+
+type Open = { a: AnswerVM; top: number; height: number; at: number };
+
+export function Thought({ root, answers, nameInput, look, reduced, ready, onChoose }: {
+  root: RefObject<HTMLDivElement | null>;
+  answers: AnswerVM[]; nameInput: DecisionExtraVM['nameInput']; look: PersonLook | null; reduced: boolean;
+  ready: () => boolean; onChoose: (k: string, note: string) => void;
+}) {
+  const { H, bottom } = useFrame();
+  const bubble = useRef<HTMLDivElement | null>(null);
+  const detail = useRef<HTMLDivElement | null>(null);
+  const trail = useRef<HTMLDivElement | null>(null);
+  /** Нижний край текста, верх пузыря и предел его высоты: нужны раскрытию. */
+  const place = useRef({ text: 0, top: 0, height: 0, max: 0 });
+  const [open, setOpen] = useState<Open | null>(null);
+  const [name, setName] = useState('');
+  const folding = useRef(false);
+  const plain = !answers.some(a => a.value);
+
+  const fit = useCallback(() => {
+    const el = root.current, b = bubble.current, q = el?.querySelector<HTMLElement>('.dc-q');
+    const screen = el?.closest<HTMLElement>('.lf');
+    if (!el || !b || !q || !screen) return;
+    const deepest = nameInput ? DEEP_NAME : answers.some(a => a.notes.length) ? DEEP : 0;
+    b.style.height = '';
+    for (const [row, hero, foot, small] of FIT) {
+      const last = row === 34, feet = foot + bottom, head = H - feet - hero;
+      el.style.setProperty('--row', `${row}px`);
+      el.dataset.fit = small ? 'small' : row < 46 ? 'tight' : '';
+      b.style.maxHeight = last ? `${head - q.offsetTop - q.offsetHeight - AIR - TRAIL}px` : '';
+      const text = q.offsetTop + q.offsetHeight, h = b.offsetHeight, max = head - text - AIR - TRAIL;
+      if (!last && Math.max(h, deepest) > max) continue;
+      const top = text + AIR + Math.max(0, max - h) / 2;
+      place.current = { text, top, height: h, max: Math.max(max, h) };
+      b.style.top = `${top}px`;
+      placeHero(screen, hero, feet);
+      setTrail(trail.current, H - head, head - top - h);
+      break;
+    }
+  }, [root, answers, nameInput, look, H, bottom]);
+
+  useLayoutEffect(() => { if (!open) fit(); }, [fit, open]);
+  // Шрифт мог догрузиться после первого расчёта.
+  useEffect(() => { let on = true; document.fonts?.ready.then(() => { if (on && !detail.current) fit(); }); return () => { on = false; }; }, [fit]);
+
+  // Раскрытие: пузырь растёт до нужной высоты, строка едет наверх, под ней появляются условия и кнопки.
+  useLayoutEffect(() => {
+    const b = bubble.current, d = detail.current;
+    if (!open || !b || !d) return;
+    const { text, top, height, max } = place.current;
+    b.style.maxHeight = '';
+    const next = Math.min(max, Math.max(height, d.offsetHeight + 4));
+    const up = Math.min(next - height, Math.max(0, top - text - 12));
+    b.style.height = `${next}px`;
+    b.style.top = `${top - up}px`;
+    d.style.height = `${next - 4}px`;
+    if (reduced) return;
+    if (next !== height) b.animate([{ height: `${height}px`, top: `${top}px` }, { height: `${next}px`, top: `${top - up}px` }], MOVE);
+    const [head, body, acts] = d.children;
+    head?.animate([{ transform: `translateY(${open.top}px)` }, { transform: 'none' }], MOVE);
+    body?.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { ...MOVE, delay: 70 });
+    acts?.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { ...MOVE, delay: 100 });
+  }, [open, reduced]);
+
+  const unfold = (a: AnswerVM, el: HTMLElement) => {
+    if (open || !ready()) return;
+    setName('');
+    setOpen({ a, top: el.offsetTop - el.parentElement!.scrollTop, height: el.offsetHeight, at: performance.now() });
+  };
+  const fold = () => {
+    const b = bubble.current, d = detail.current;
+    if (!open || !b || !d || folding.current || performance.now() - open.at < GUARD_MS) return;
+    const done = () => { folding.current = false; setOpen(null); };
+    if (reduced) return done();
+    folding.current = true;
+    d.classList.add('is-out');
+    b.classList.remove('is-open');
+    const { top, height } = place.current;
+    b.animate([{ height: `${b.offsetHeight}px`, top: `${b.offsetTop}px` }, { height: `${height}px`, top: `${top}px` }], { ...MOVE, fill: 'both' });
+    const run = d.children[0]?.animate([{ transform: 'none' }, { transform: `translateY(${open.top}px)` }], { ...MOVE, fill: 'both' });
+    if (!run) return done();
+    run.onfinish = () => { b.getAnimations().forEach(x => x.cancel()); done(); };
+  };
+  useBack(fold, { layer: 'dialog', enabled: !!open });
+
+  const naming = !!open && !!nameInput && isPet(open.a.k);
+  const choose = () => {
+    if (!open || folding.current || open.a.locked || !ready() || performance.now() - open.at < GUARD_MS) return;
+    if (naming && !name.trim()) return;
+    onChoose(open.a.k, naming ? name.trim() : '');
+  };
+  const roll = () => {
+    const names = t('life.dec.petNames').split(',').map(n => n.trim()).filter(n => n && n !== name && n.length <= nameInput!.max);
+    // Имя для поля ввода, не игровой бросок: ГСЧ игры не тратится.
+    setName(names[Math.floor(Math.random() * names.length)] ?? name);
+  };
+
+  return (
+    <>
+      {open ? <div className="dc-outside" onClick={fold} aria-hidden="true" /> : null}
+      <div ref={trail} className="dc-trail" aria-hidden="true"><i /><i /><i /></div>
+      <div ref={bubble} className={`dc-thought${plain ? ' is-plain' : ''}${open ? ' is-open' : ''}`}>
+        <div className="dc-list" inert={open ? true : undefined}>
+          {answers.map((a, i) => (
+            <button
+              key={a.k} type="button" data-k={a.k}
+              className={`dc-row${a.locked ? ' is-locked' : ''}${open?.a.k === a.k ? ' is-chosen' : ''}`}
+              style={{ '--i': i } as React.CSSProperties} aria-expanded={open?.a.k === a.k}
+              onClick={e => unfold(a, e.currentTarget)}
+            ><Row a={a} /></button>
+          ))}
+        </div>
+        {open ? (
+          <div ref={detail} className={`dc-det${naming ? ' is-naming' : ''}`}>
+            <div className="dc-row dc-det__head" style={{ height: open.height }}><Row a={open.a} /></div>
+            <div className="dc-det__body">
+              {naming ? (
+                <>
+                  <div className="dc-photo"><span className="dc-pet"><PetArt k={open.a.k} size={84} /></span></div>
+                  <form className="dc-name" onSubmit={e => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); }}>
+                    <input
+                      value={name} maxLength={nameInput!.max} autoComplete="off" autoCapitalize="words" enterKeyHint="done"
+                      aria-label={t('life.dec.nameLabel')} placeholder={t('life.dec.nameLabel')} onChange={e => setName(e.target.value)}
+                    />
+                    <button type="button" className="dc-dice" aria-label={t('life.dec.randomName')} onClick={roll}><DiceArt size={46} /></button>
+                  </form>
+                </>
+              ) : (
+                <Notes a={open.a} />
+              )}
+            </div>
+            <div className="dc-acts">
+              <button type="button" className="dc-back" onClick={fold}>{t('life.dec.back')}</button>
+              {open.a.locked ? null : (
+                <button type="button" className="dc-yes" disabled={naming && !name.trim()} onClick={choose}>
+                  {t(naming ? 'life.dec.adopt' : 'life.dec.choose')}
+                </button>
+              )}
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+function Notes({ a }: { a: AnswerVM }) {
+  const notes = a.notes.length ? a.notes : a.locked ? [t('life.dec.locked')] : [];
+  return notes.length ? <ul className="dc-notes">{notes.map((n, i) => <li key={i}>{capital(n)}</li>)}</ul> : null;
+}
+
+/** Точки между головой и мыслью: две, а если места много — три, по возрастанию. */
+function setTrail(box: HTMLElement | null, head: number, gap: number): void {
+  if (!box) return;
+  const sizes = gap > 74 ? [8, 13, 19] : [7, 11];
+  const space = Math.max(2, (gap - sizes.reduce((a, b) => a + b, 0)) / (sizes.length + 0.6));
+  let y = space / 2;
+  [...box.children].forEach((el, i) => {
+    const s = sizes[i], d = el as HTMLElement;
+    d.hidden = s === undefined;
+    if (s === undefined) return;
+    Object.assign(d.style, { width: `${s}px`, height: `${s}px`, bottom: `${head + y}px`, marginLeft: `${4 + i * 7}px` });
+    y += s + space;
+  });
+}

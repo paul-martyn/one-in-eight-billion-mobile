@@ -102,6 +102,15 @@
   --color-kind-comp: #7656c0;
   --color-kind-death: #5a4a40;
   --color-kind-dec: #7b5a3a;
+  --color-sky-top: #fff2d0;
+  --color-sky-low: #ffd08a;
+  --color-sky-shine: rgba(255, 255, 255, 0.55);
+  --color-dec-side-a: #cdebf1;
+  --color-dec-side-b: #ffdcc9;
+  --color-dec-panel-a: #e0f3f7;
+  --color-dec-panel-b: #ffe6d9;
+  --color-dec-shade: rgba(42, 24, 10, 0.42);
+  --color-figure-shadow: rgba(107, 66, 38, 0.2);
 
   /* Показатели */
   --color-stat-health: #ff6f8a;
@@ -147,6 +156,9 @@
   --font-size-display: 40px;
   --font-size-caption: 13px;
   --font-size-row: 15px;
+  --font-size-answer: 17px;
+  --font-size-answer-big: 20px;
+  --font-size-question: 25px;
 
   /* Межстрочный интервал */
   --line-height-tight: 1.15;

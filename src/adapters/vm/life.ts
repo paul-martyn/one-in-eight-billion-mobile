@@ -4,6 +4,7 @@
 // старый интерфейс (номера строк — game.en.js эталона 0.8.98).
 import type { Top } from '../commands';
 import { plain } from '../text.ts';
+import { answerFacts, currencyMark, type AnswerVM } from './answers.ts';
 
 /** Перевод строки оригинала функцией L (1367): шаблон без подстановок. */
 function tr(T: Top, korean: string): string {
@@ -13,70 +14,52 @@ function tr(T: Top, korean: string): string {
   return /[가-힣]/.test(out) ? '' : out;
 }
 
-export type DecisionChoiceItem = { type: 'choice'; n: number; k: string; label: string; sub: string };
-export type DecisionGroupItem = {
-  type: 'group'; from: number; to: number; label: string; sub: string;
-  chips: { k: string; label: string; sub: string }[];
-};
-export type DecisionItem = DecisionChoiceItem | DecisionGroupItem;
-
 export type DecisionExtraVM = {
   /** Id открытого решения (сверяется с life.pending.id). */
   id: string;
-  /** Заголовок вида решения: «A big decision», «A small choice», «Decided with family». */
-  kind: string;
   /** Возраст членов семьи, упомянутых в тексте (decFa, 203083). */
   famLine: string;
-  /** Варианты в порядке и группировке decChoicesHTML (203092-203113). */
-  items: DecisionItem[];
-  /** Недоступные варианты (view.locked) — показываются выключенными (203137). */
-  locked: { label: string; sub: string }[];
+  /** Ответы в порядке decChoicesHTML (203092-203113) одним списком: варианты групп идут подряд, недоступные — в конце. */
+  answers: AnswerVM[];
   /** Поле имени питомца (view.name, 203133): текст уходит в choose как note. */
   nameInput: { placeholder: string; max: number } | null;
 };
 
-/** Дополнение к life.pending: вид решения, группы вариантов, недоступные варианты, поле имени. */
+/** Дополнение к life.pending: ответы с разобранными условиями, недоступные варианты, поле имени. */
 export function decisionExtra(T: Top): DecisionExtraVM | null {
   const pd = T.S?.pending;
   if (!pd || !pd.view) return null;
   const v = pd.view;
   const id = String(pd.id ?? '');
-  // Заголовок окна решения в showDecision (203129-203136).
-  const kind = id.startsWith('sm_')
-      ? tr(T, '작은 선택')
-      : typeof T.ddWithFam === 'function' && T.ddWithFam(pd.id)
-        ? tr(T, '가족과 함께 정해요')
-        : tr(T, '중대 결정');
   let famLine = '';
   try {
     famLine = typeof T.decFa === 'function' ? plain(T.decFa(v)) : '';
   } catch {
     famLine = '';
   }
+  // Знак валюты — из суммы, записанной самим ядром (небольшой, чтобы без «тыс.» и «млн»).
+  const mark = typeof T.wonStr === 'function' ? currencyMark(plain(T.wonStr(10))) : '';
   const choices: Record<string, unknown>[] = Array.isArray(v.choices) ? v.choices : [];
-  const items: DecisionItem[] = [];
+  const answers: AnswerVM[] = [];
   const seen = new Set<string>();
-  let n = 0;
+  const put = (c: Record<string, unknown>, label: string) => {
+    const k = String(c.k);
+    answers.push({ k, label, ...answerFacts(id, k, plain(c.sub), mark), locked: false });
+  };
   for (const c of choices) {
-    if (!c.g) {
-      n += 1;
-      items.push({ type: 'choice', n, k: String(c.k), label: plain(c.label), sub: plain(c.sub) });
-      continue;
-    }
+    if (!c.g) { put(c, plain(c.label)); continue; }
     const g = String(c.g);
     if (seen.has(g)) continue;
     seen.add(g);
-    const members = choices.filter(s => s.g === c.g);
-    const from = n + 1;
-    n += members.length;
-    items.push({
-      type: 'group', from, to: n, label: plain(c.gl), sub: plain(c.gs),
-      chips: members.map(s => ({ k: String(s.k), label: plain(s.chip || s.label), sub: plain(s.sub) })),
-    });
+    // Вариант группы без её названия непонятен («Клара» — кому дом?), поэтому название стоит перед ним.
+    for (const s of choices) if (s.g === c.g) put(s, c.gl ? `${plain(c.gl)}: ${plain(s.chip || s.label)}` : plain(s.chip || s.label));
   }
-  const locked = (Array.isArray(v.locked) ? v.locked : []).map((l: Record<string, unknown>) => ({ label: plain(l.label), sub: plain(l.sub) }));
+  (Array.isArray(v.locked) ? v.locked : []).forEach((l: Record<string, unknown>, i: number) => {
+    const sub = plain(l.sub);
+    answers.push({ k: `locked:${i}`, label: plain(l.label), value: null, notes: sub ? [sub] : [], locked: true });
+  });
   const nameInput = v.name && typeof v.name === 'object' ? { placeholder: plain(v.name.ph), max: Number(v.name.max) || 12 } : null;
-  return { id, kind, famLine, items, locked, nameInput };
+  return { id, famLine, answers, nameInput };
 }
 
 export type LifeNoticeTexts = {
