@@ -58,8 +58,8 @@
   "src/screens/life/lifeTab.css": {
     "hex": 5,
     "rgb": 6,
-    "duration": 10,
-    "easing": 1,
+    "duration": 8,
+    "easing": 0,
     "fontSize": 0
   },
   "src/screens/life/tabs/money.css": {

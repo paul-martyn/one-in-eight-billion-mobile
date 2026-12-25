@@ -4,6 +4,7 @@
 import { Fragment } from 'react';
 import { t } from '../../../i18n';
 import type { Fx, MoneyVM } from '../../../adapters/viewModels';
+import type { AnswerFx } from '../../../adapters/vm/answers';
 import type { StatKey } from '../../../ui/components';
 import { fxText, STAT_LABEL } from './lifeHooks';
 // Стрелки пользователя (холст 17.11, production-ui/icons/arrows v2): зелёная вверх, красная вниз.
@@ -65,6 +66,23 @@ export function FxArrows({ fx }: { fx: Fx }) {
 /** Сумма в журнале — просто число, цвет по знаку, без подложки и значка (единый вид денег, 25.12). */
 export function MoneyChip({ money }: { money: MoneyVM }) {
   return <b className={`sc-money ${money.up ? 'is-up' : 'is-down'}`} aria-label={t('life.card.money', { v: money.v })}>{money.v}</b>;
+}
+
+/** Что даст ответ: те же значки, что в журнале; числа ядро не назвало — стрелка вместо числа. */
+export function AnswerChips({ fx }: { fx: AnswerFx[] }) {
+  const list = ORDER.flatMap(k => fx.filter(f => f.k === k));
+  if (!list.length) return null;
+  return (
+    <span className="sc-row">
+      {list.map(f => (
+        <span key={f.k} className={`sc-chip ${f.up ? 'is-up' : 'is-down'}`}>
+          <span className="sr-only">{f.n === null ? `${t(STAT_LABEL[f.k])} ${f.up ? '↑' : '↓'}` : fxText(f.k, f.up ? f.n : -f.n)}</span>
+          {f.n === null ? <img className="sa-arrow" src={f.up ? arrowUp : arrowDown} alt="" /> : <span aria-hidden="true">{f.up ? '+' : '−'}{f.n}</span>}
+          <StatGlyph k={f.k} />
+        </span>
+      ))}
+    </span>
+  );
 }
 
 /** Ряд значков изменений («+3 ❤»): число и значок, цвет по знаку; в конце — деньги, если есть. */

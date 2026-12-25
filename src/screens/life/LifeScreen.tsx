@@ -36,6 +36,25 @@ const TABS: Record<LifeTabId, ComponentType<TabProps>> = {
 const TAB_MS = spec.screenTransitions.find(x => x.id === 'screen.tab')?.durationMs ?? 220;
 const TAB_EASE = spec.easing.ease as [number, number, number, number];
 
+/** Последняя запись прочитана; мысль над героем видна до открытия решения. */
+const CALL_AFTER_MS = 450, CALL_MS = 850;
+
+/**
+ * Решение не выскакивает: журнал сначала показывает накопившиеся записи, потом над героем всплывает мысль с вопросом, и
+ * только затем экран меняется. Время в игре уже стоит.
+ */
+function useDecisionCall(asking: boolean, busy: boolean, reduced: boolean): 'wait' | 'call' | 'open' {
+  const [step, setStep] = useState<'wait' | 'call' | 'open'>('wait');
+  if (!asking && step !== 'wait') setStep('wait');
+  const hold = busy && step === 'wait';
+  useEffect(() => {
+    if (!asking || hold || step === 'open') return;
+    const id = setTimeout(() => setStep(step === 'wait' && !reduced ? 'call' : 'open'), step === 'wait' ? CALL_AFTER_MS : CALL_MS);
+    return () => clearTimeout(id);
+  }, [asking, hold, step, reduced]);
+  return asking ? step : 'wait';
+}
+
 export function LifeScreen({ screen, nav, active }: ScreenProps) {
   const tab: LifeTabId = screen.id === 'life' ? screen.tab : 'life';
   const adapter = useAdapter();
@@ -82,7 +101,10 @@ export function LifeScreen({ screen, nav, active }: ScreenProps) {
   const asking = active && !!life && !dead && !skipping && !!pending;
   // Решение всегда на вкладке «Жизнь»: там герой, журнал и показатели, к которым летят изменения. Следующий вопрос
   // ждёт, пока начислится предыдущий.
-  const decisionOpen = asking && !snap.lastChoice && tab === 'life' && !panes.prev;
+  const [journalBusy, setJournalBusy] = useState(false);
+  const canAsk = asking && !snap.lastChoice && tab === 'life' && !panes.prev;
+  const step = useDecisionCall(canAsk, journalBusy, reduced);
+  const decisionOpen = canAsk && step === 'open';
   useEffect(() => {
     if (asking && tab !== 'life') openTab('life');
   }, [asking, tab, openTab]);
@@ -126,7 +148,7 @@ export function LifeScreen({ screen, nav, active }: ScreenProps) {
                 animate={{ opacity: 1 }}
                 transition={{ duration: TAB_MS / 1000, ease: TAB_EASE }}
               >
-                <Tab active={active && current && !blocked} nav={nav} openTab={openTab} />
+                <Tab active={active && current && !blocked} nav={nav} openTab={openTab} {...(id === 'life' && current ? { onBusy: setJournalBusy, calling: canAsk && step !== 'wait' } : null)} />
               </motion.div>
             );
           })}

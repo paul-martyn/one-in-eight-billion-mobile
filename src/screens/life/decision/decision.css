@@ -1,5 +1,5 @@
 /* Экран решений (макет «Экран решений», 25.12): единицы кадра 393 × H (масштаб — .screen--u). Герой мысли — человек из сцены,
-   его движение и уход показателей и журнала — в lifeTab.css (.lf.is-deciding). Всё появление — в пределах 1,3 с. */
+   его движение и уход показателей и журнала — в lifeTab.css (.lf.is-deciding). Всё появление — в пределах 1,6 с. */
 .dc-layer { position: absolute; inset: 0; z-index: 30; overflow: hidden; }
 .dc {
   position: absolute; inset: 0; overflow: hidden; color: var(--color-ink-dark); font-family: var(--font-display); font-size: var(--font-size-body); line-height: var(--line-height-snug);
@@ -74,8 +74,8 @@
   position: absolute; left: 28px; width: 337px; display: flex; flex-direction: column; overflow: hidden; padding: 5px 0;
   border: 2px solid var(--color-line); border-radius: 32px; background: var(--color-white);
 }
-.dc-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; transition: opacity var(--duration-fast); }
-.dc-thought.is-open .dc-list { opacity: 0; transition-duration: var(--duration-press); }
+.dc-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; transition: opacity var(--duration-state) var(--duration-fast) ease-out; }
+.dc-thought.is-open .dc-list { opacity: 0; transition: opacity var(--duration-fast); }
 .dc-row {
   position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: var(--row, 46px);
   padding: 6px 22px; color: var(--color-ink-dark); text-align: left; -webkit-touch-callout: none;
@@ -85,7 +85,8 @@
 .dc-row + .dc-row::before { content: ''; position: absolute; left: 22px; right: 22px; top: 0; border-top: 1.5px solid var(--color-track); }
 .dc .dc-list .dc-row:active { background: var(--color-focus-on); }
 .dc-list .dc-row:focus-visible { outline-offset: -4px; }
-.dc-row.is-chosen { visibility: hidden; }
+/* Прячется только подпись: разделители списка гаснут и проявляются все вместе. */
+.dc-row.is-chosen > * { visibility: hidden; }
 .dc-row.is-locked > * { opacity: 0.5; }
 .is-plain .dc-row { justify-content: center; text-align: center; }
 .is-plain .dc-label { text-wrap: balance; }
@@ -93,10 +94,17 @@
 .dc-det { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; padding: 5px 0 12px; }
 .dc-det__head { flex: none; }
 .dc-det__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 2px 22px 12px; line-height: var(--line-height-snug); transition: opacity var(--duration-press); }
+.dc-det__body .sc-row { margin: 1px 0 7px; gap: 7px; }
+.dc .sc-row .sa-arrow { width: 12px; height: 13px; }
+.dc-det__body .sc-chip { height: 30px; min-width: 58px; padding: 0 8px 0 9px; gap: 5px; border-radius: 10px; font-size: var(--font-size-row); }
+.dc-det__body .sc-glyph { width: 19px; height: 19px; }
 .dc-notes li { position: relative; padding-left: 15px; text-wrap: pretty; overflow-wrap: break-word; }
 .dc-notes li + li { margin-top: 3px; }
 .dc-notes li::before { content: ''; position: absolute; left: 1px; top: 0.56em; width: 5px; height: 5px; border-radius: 50%; background: var(--color-rule); }
 .is-plain .dc-det__body { text-align: center; }
+.is-plain .dc-det__body .sc-row { justify-content: center; }
+/* В строке с условиями значки стоят в тексте. */
+.dc-low .sc-row { display: inline-flex; vertical-align: middle; }
 .is-plain .dc-notes li { padding: 0; }
 .is-plain .dc-notes li::before { display: none; }
 .dc-acts { flex: none; display: flex; gap: 9px; padding: 0 13px; transition: opacity var(--duration-press); }
@@ -178,16 +186,17 @@
 .dc-confirm .dc-acts { margin-top: 10px; }
 
 /* ---- Появление: вопрос, герой, точки, ответы по одному ---- */
-.is-entering > .dc-q { animation: dc-say var(--duration-state) var(--ease-screen) backwards; }
+.dc { --dc-in: calc(var(--duration-fast) * 2); }
+.is-entering > .dc-q { animation: dc-say var(--duration-medium) var(--dc-in) var(--ease-screen) backwards; }
 @keyframes dc-say { from { opacity: 0; transform: translateY(-14px); } }
-.is-entering .dc-trail i { animation: dc-dot var(--duration-state) calc(var(--duration-fast) * 2.4) var(--ease-spring) backwards; }
-.is-entering .dc-trail i + i { animation-delay: calc(var(--duration-fast) * 2.8); }
+.is-entering .dc-trail i { animation: dc-dot var(--duration-state) calc(var(--dc-in) + var(--duration-fast) * 1.8) var(--ease-spring) backwards; }
+.is-entering .dc-trail i + i { animation-delay: calc(var(--dc-in) + var(--duration-fast) * 2.4); }
 @keyframes dc-dot { from { opacity: 0; transform: scale(0.4); } }
-.is-entering .dc-thought { animation: dc-bloom var(--duration-state) calc(var(--duration-fast) * 3.3) var(--ease-pop) backwards; }
+.is-entering .dc-thought { animation: dc-bloom var(--duration-medium) calc(var(--dc-in) + var(--duration-fast) * 2.8) var(--ease-screen) backwards; }
 @keyframes dc-bloom { from { opacity: 0; transform: translateY(20px) scale(0.86); } }
-.is-entering .dc-list .dc-row { animation: dc-row var(--duration-state) calc(var(--duration-fast) * (3.7 + var(--i) * 0.21)) var(--ease-screen) backwards; }
+.is-entering .dc-list .dc-row { animation: dc-row var(--duration-state) calc(var(--dc-in) + var(--duration-fast) * (3.4 + var(--i) * 0.3)) var(--ease-screen) backwards; }
 @keyframes dc-row { from { opacity: 0; transform: translateY(7px); } }
-.is-entering .dc-halves { animation: dc-fade var(--duration-state) backwards; }
-.is-entering .dc-card { animation: dc-deal var(--duration-medium) var(--duration-press) var(--ease-screen) backwards; }
+.is-entering .dc-halves { animation: dc-fade var(--duration-slow) ease backwards; }
+.is-entering .dc-card { animation: dc-deal var(--duration-slow) var(--duration-state) var(--ease-screen) backwards; }
 @keyframes dc-deal { from { opacity: 0; transform: translateY(170px) rotate(5deg); } }
-.is-entering .dc-low { animation: dc-bloom var(--duration-state) var(--duration-medium) var(--ease-pop) backwards; }
+.is-entering .dc-low { animation: dc-bloom var(--duration-medium) var(--duration-slow) var(--ease-screen) backwards; }

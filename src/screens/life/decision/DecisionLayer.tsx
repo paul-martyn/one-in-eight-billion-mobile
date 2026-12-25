@@ -2,7 +2,7 @@
 // (Thought). Показатели, полосы и журнал на это время уезжают, остаётся герой и вопрос (lf.is-deciding в lifeTab.css).
 // Окна с итогом нет: выбор сразу применяется командой adapter.choose, экран жизни возвращается, запись появляется в
 // журнале, изменения летят к показателям (useAward в LifeTab).
-// Защита от случайного нажатия: 700 мс после появления вопроса (DEC_ARM_MS, 203091).
+// Защита от случайного нажатия: у оригинала 700 мс (203091), здесь — пока ответы появляются.
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { gestureId, useAdapter, useCoreView, useSnapshot } from '../../../adapters/useGame';
@@ -21,11 +21,11 @@ import { SwipeCard } from './SwipeCard';
 import { Thought } from './Thought';
 import './decision.css';
 
-const DEC_ARM_MS = 700;
+const DEC_ARM_MS = 900;
 /** Уход экрана после выбора, с. */
-const LEAVE_S = 0.16;
+const LEAVE_S = 0.26;
 /** Вход закончен: класс is-entering снимается, и анимации появления больше не повторяются. */
-const ENTER_MS = 1250;
+const ENTER_MS = 1900;
 
 export function DecisionLayer({ open, life }: { open: boolean; life: LifeVM }) {
   const { lifeSeq } = useSnapshot();
@@ -63,7 +63,7 @@ function Stage({ pending, extra, look, initial, onAnswered }: {
   const q: Question = { id: pending.id, title: pending.title, body: pending.body, fact: pending.fact, famLine: extra?.famLine ?? '' };
   // Животные называются коротко и одним списком («Собака», «Кошка», «Рыбка»…).
   const answers = useMemo<AnswerVM[]>(() => (
-    extra?.answers ?? pending.choices.map(c => ({ k: c.k, label: c.label, value: null, notes: c.sub ? [c.sub] : [], locked: false }))
+    extra?.answers ?? pending.choices.map(c => ({ k: c.k, label: c.label, value: null, fx: [], notes: c.sub ? [c.sub] : [], locked: false }))
   ).map(a => (extra?.nameInput && isPet(a.k) ? { ...a, label: t(`life.dec.pet.${a.k}`) } : a)), [extra, pending]);
   const [first, second] = answers;
   const duo = answers.length === 2 && first && second && !first.locked && !second.locked && !extra?.nameInput ? [first, second] as const : null;

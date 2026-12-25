@@ -24,7 +24,8 @@ export function Value({ value }: { value: AnswerValue }) {
   );
 }
 
-export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** С заглавной буквы; стрелка не липнет к слову. */
+export const capital = (s: string) => (s.charAt(0).toUpperCase() + s.slice(1)).replace(/(\S)([↑↓])/g, '$1\u00a0$2');
 
 /** Строка ответа: подпись и величина. */
 export const Row = ({ a }: { a: AnswerVM }) => <><b className="dc-label">{a.label}</b>{a.value ? <Value value={a.value} /> : null}</>;
