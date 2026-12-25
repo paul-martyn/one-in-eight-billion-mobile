@@ -8,6 +8,7 @@ import type { DecisionExtraVM } from '../../../adapters/vm/life';
 import type { PersonLook } from '../../../adapters/vm/appearance';
 import { useBack } from '../../../flow/useBack';
 import { useFrame } from '../../../ui/frame/Frame';
+import { AnswerChips } from '../parts/StatChips';
 import { DiceArt, isPet, PetArt } from './art';
 import { placeHero } from './hero';
 import { capital, Row } from './parts';
@@ -21,7 +22,9 @@ const FIT: readonly (readonly [row: number, hero: number, foot: number, small: b
 const LOW = 640, LIFT = 0.3, RAISE = 64;
 /** Наименьший отступ от текста до пузыря, расстояние от головы до пузыря (всегда одно) и высота раскрытого ответа (с именем питомца — выше). */
 const AIR = 16, TRAIL = 44, DEEP = 196, DEEP_NAME = 268;
-const MOVE: KeyframeAnimationOptions = { duration: 230, easing: 'cubic-bezier(0.3, 0.9, 0.3, 1)', fill: 'backwards' };
+const MOVE: KeyframeAnimationOptions = { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' };
+/** Возврат к списку: условия уже погасли, строка мягко едет на своё место, остальные проявляются вслед за ней. */
+const BACK: KeyframeAnimationOptions = { duration: 340, easing: 'cubic-bezier(0.45, 0, 0.2, 1)', fill: 'both' };
 /** Второе касание сразу после раскрытия — это всё ещё первое. */
 const GUARD_MS = 200;
 
@@ -47,7 +50,7 @@ export function Thought({ root, answers, nameInput, look, reduced, ready, onChoo
     const el = root.current, b = bubble.current, q = el?.querySelector<HTMLElement>('.dc-q');
     const screen = el?.closest<HTMLElement>('.lf');
     if (!el || !b || !q || !screen) return;
-    const deepest = nameInput ? DEEP_NAME : answers.some(a => a.notes.length) ? DEEP : 0;
+    const deepest = nameInput ? DEEP_NAME : answers.some(a => a.notes.length || a.fx.length) ? DEEP : 0;
     b.style.height = '';
     const [row0, hero0, foot0] = FIT[0]!;
     const raised = foot0 + Math.round(Math.max(0, Math.min(RAISE, (H - LOW) * LIFT)));
@@ -94,7 +97,9 @@ export function Thought({ root, answers, nameInput, look, reduced, ready, onChoo
   const unfold = (a: AnswerVM, el: HTMLElement) => {
     if (open || !ready()) return;
     setName('');
-    setOpen({ a, top: el.offsetTop - el.parentElement!.scrollTop, height: el.offsetHeight, at: performance.now() });
+    // Место строки — от верха первой строки списка: у раскрытого ответа такое же поле сверху.
+    const list = el.parentElement!;
+    setOpen({ a, top: el.offsetTop - list.offsetTop - list.scrollTop, height: el.offsetHeight, at: performance.now() });
   };
   const fold = () => {
     const b = bubble.current, d = detail.current;
@@ -105,8 +110,8 @@ export function Thought({ root, answers, nameInput, look, reduced, ready, onChoo
     d.classList.add('is-out');
     b.classList.remove('is-open');
     const { top, height } = place.current;
-    b.animate([{ height: `${b.offsetHeight}px`, top: `${b.offsetTop}px` }, { height: `${height}px`, top: `${top}px` }], { ...MOVE, fill: 'both' });
-    const run = d.children[0]?.animate([{ transform: 'none' }, { transform: `translateY(${open.top}px)` }], { ...MOVE, fill: 'both' });
+    b.animate([{ height: `${b.offsetHeight}px`, top: `${b.offsetTop}px` }, { height: `${height}px`, top: `${top}px` }], BACK);
+    const run = d.children[0]?.animate([{ transform: 'none' }, { transform: `translateY(${open.top}px)` }], BACK);
     if (!run) return done();
     run.onfinish = () => { b.getAnimations().forEach(x => x.cancel()); done(); };
   };
@@ -175,7 +180,12 @@ export function Thought({ root, answers, nameInput, look, reduced, ready, onChoo
 
 function Notes({ a }: { a: AnswerVM }) {
   const notes = a.notes.length ? a.notes : a.locked ? [t('life.dec.locked')] : [];
-  return notes.length ? <ul className="dc-notes">{notes.map((n, i) => <li key={i}>{capital(n)}</li>)}</ul> : null;
+  return (
+    <>
+      <AnswerChips fx={a.fx} />
+      {notes.length ? <ul className="dc-notes">{notes.map((n, i) => <li key={i}>{capital(n)}</li>)}</ul> : null}
+    </>
+  );
 }
 
 /** Две точки между головой и мыслью, по возрастанию. */

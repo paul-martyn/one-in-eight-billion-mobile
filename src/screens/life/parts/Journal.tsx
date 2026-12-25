@@ -105,10 +105,11 @@ function JournalList({ id, tab, journal, offset, freshFrom, reduced, lifeSeq, ov
     const s = scrollRef.current;
     if (!s) return;
     const a = anchor.current;
-    if (award && a && topKey > a.top) {
+    const came = !!a && topKey > a.top;
+    if (came && (award || s.scrollTop <= 4)) {
       s.scrollTop = 0;
-      if (!reduced) shiftIn(s, a.top);
-    } else if (a && topKey > a.top && s.scrollTop > 4) {
+      if (items[0]!.fresh) shiftIn(s, a.top, award);
+    } else if (a && came) {
       const el = s.querySelector<HTMLElement>(`[data-k="${a.key}"]`);
       if (el) s.scrollTop = el.offsetTop - a.dy;
     }
@@ -127,7 +128,7 @@ function JournalList({ id, tab, journal, offset, freshFrom, reduced, lifeSeq, ov
         <div className="lb__content">
           {total === 0 && <p className="lb__empty">{t('life.journalEmpty')}</p>}
           <ol className="lc" aria-label={t('life.newestFirst')}>
-            {items.map(({ e, abs, out, fresh }) => <Card key={abs} k={abs} e={e} out={out} fresh={fresh} />)}
+            {items.map(({ e, abs, out }) => <Card key={abs} k={abs} e={e} out={out} />)}
           </ol>
           {from > 0 && (
             <button type="button" className="lb__more" onClick={() => setLimit({ seq: lifeSeq, n: n + PAGE })}>
@@ -141,21 +142,41 @@ function JournalList({ id, tab, journal, offset, freshFrom, reduced, lifeSeq, ov
   );
 }
 
-/** Запись о решении входит сверху, пока экран жизни возвращается на место, а прежние карточки плавно сдвигаются вниз. */
-function shiftIn(s: HTMLElement, top: number) {
+/**
+ * Новая запись: прежние карточки мягко расступаются вниз, и на освободившееся место сверху опускается новая. Запись о
+ * решении ждёт, пока вернётся экран жизни, и раскрывается по частям: ответ, что из него вышло, значки.
+ */
+function shiftIn(s: HTMLElement, top: number, award: boolean) {
   const cards = [...s.querySelectorAll<HTMLElement>('.lc__card')];
   const n = cards.filter(c => Number(c.dataset.k) > top).length;
   const from = cards[0], to = cards[n];
   if (!from || !n) return;
-  const move: KeyframeAnimationOptions = { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' };
+  const wait = award ? AWARD_IN_MS : 0;
+  const show = (el: Element, y: number, delay: number, duration: number) => {
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration, delay, easing: 'ease-out', fill: 'backwards' });
+    el.animate([{ transform: `translateY(${y}px)` }, { transform: 'none' }], { duration, delay, easing: SETTLE, fill: 'backwards' });
+  };
   if (to) {
     const dy = to.offsetTop - from.offsetTop;
-    for (const c of cards.slice(n, n + 5)) c.animate([{ transform: `translateY(${-dy}px)` }, { transform: 'none' }], { ...move, delay: 170 });
+    // Сдвиги складываются: следующая запись может прийти, пока прежние карточки ещё едут.
+    for (const c of cards.slice(n, n + 6)) {
+      c.animate([{ transform: `translateY(${-dy}px)` }, { transform: 'translateY(0)' }], { duration: 460, delay: wait, easing: SETTLE, fill: 'backwards', composite: 'add' });
+    }
   }
-  cards.slice(0, n).forEach((c, i) => {
-    c.animate([{ opacity: 0, transform: 'translateY(-22px) scale(0.94)' }, { opacity: 1, transform: 'none' }], { ...move, delay: 230 + i * 90 });
-  });
+  for (const c of cards.slice(0, n)) {
+    show(c, -18, wait + 110, 420);
+    if (!award) continue;
+    const res = c.querySelector('.lc__res');
+    if (res) show(res, -6, wait + 420, 320);
+    c.querySelectorAll('.sc-chip').forEach((chip, i) => chip.animate(
+      [{ opacity: 0, transform: 'scale(0.5)' }, { opacity: 1, transform: 'scale(1.08)', offset: 0.7 }, { opacity: 1, transform: 'none' }],
+      { duration: 260, delay: wait + 620 + i * 70, easing: 'ease-out', fill: 'backwards' },
+    ));
+  }
 }
+const SETTLE = 'cubic-bezier(0.3, 0.7, 0.2, 1)';
+/** Экран жизни уже почти на месте. */
+const AWARD_IN_MS = 420;
 
 /** Первая видимая карточка ленты и её расстояние от верха видимой части. */
 function readAnchor(s: HTMLElement, top: number): { top: number; key: string; dy: number } | null {
@@ -241,11 +262,11 @@ const BagGlyph = () => (
   </svg>
 );
 
-const Card = memo(function Card({ k, e, out, fresh }: { k: number; e: JournalEntryVM; out: JournalEntryVM | null; fresh: boolean }) {
+const Card = memo(function Card({ k, e, out }: { k: number; e: JournalEntryVM; out: JournalEntryVM | null }) {
   const kind = kindOf(e, out);
   const quiet = kind === 'loss' || kind === 'death';
   return (
-    <li data-k={k} className={`lc__card${quiet ? ' is-quiet' : ''}${fresh ? ' is-new' : ''}`}>
+    <li data-k={k} className={`lc__card${quiet ? ' is-quiet' : ''}`}>
       <span className="lc__head">
         <span className="lc__age">{ageLabel(e.age)}</span>
         {KINDS.has(kind) ? <span className={`lc__kind lc__kind--${kind}`}>{t(`life.kind.${kind}`)}</span> : null}

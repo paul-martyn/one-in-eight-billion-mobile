@@ -15,8 +15,8 @@ export type AwardView = { held: PerStat<number>; landed: PerStat<Landed>; hot: P
 type Point = { x: number; y: number };
 export type Flight = { id: number; k: StatKey; d: number; from: Point; to: Point };
 
-/** Экран жизни вернулся на место, полёт, промежуток между значками, показатель меняется чуть раньше конца полёта. */
-const RETURN_MS = 560, FLY_MS = 820, GAP_MS = 260, LAND_EARLY_MS = 90, REST_MS = 450;
+/** Экран жизни вернулся на место и запись раскрылась (Journal.shiftIn), полёт, промежуток между значками, показатель меняется чуть раньше конца полёта. */
+const RETURN_MS = 1420, FLY_MS = 820, GAP_MS = 260, LAND_EARLY_MS = 90, REST_MS = 450;
 /** Сколько ещё видны прилетевшие изменения. */
 const KEEP_MS = 1300;
 const SIZE = 34;

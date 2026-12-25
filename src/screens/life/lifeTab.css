@@ -32,7 +32,7 @@
 .lt-stat { position: relative; display: block; flex: none; width: 58px; height: 58px; }
 .lt-stat__sil { position: absolute; left: 0; top: 0; display: block; transform-origin: 0 0; }
 .lt-stat__sil svg { display: block; overflow: visible; }
-.lt-stat__fill { position: absolute; left: 0; right: 0; bottom: 0; overflow: hidden; transition: height 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+.lt-stat__fill { position: absolute; left: 0; right: 0; bottom: 0; overflow: hidden; }
 .lt-stat__fill > span { position: absolute; left: 0; bottom: 0; }
 .lt-stat__n {
   position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center;
@@ -71,17 +71,17 @@
  * (--hero-* пишет decision/hero.ts) — и так же возвращаются после выбора. Двигаются только transform и opacity.
  */
 .lt__sky {
-  position: absolute; inset: 0; opacity: 0; transition: opacity var(--duration-state);
+  position: absolute; inset: 0; opacity: 0; transition: opacity var(--duration-slow) ease;
   background: radial-gradient(90% 34% at 50% 84%, var(--color-sky-shine), transparent), linear-gradient(var(--color-sky-top), var(--color-sky-low));
 }
-.lt-top { transition: transform var(--duration-state) var(--ease-screen), opacity var(--duration-fast); }
-.yb, .lp, .lb, .lf .stickers { transition: transform var(--duration-medium) var(--ease-screen); }
-.lt-art, .lt-time, .lt-ffbadge, .pa-home__badge { transition: opacity var(--duration-fast), filter var(--over-fade) ease; }
+.lt-top { transition: transform var(--duration-slow) var(--ease-sine-in-out), opacity var(--duration-medium) ease; }
+.yb, .lp, .lb, .lf .stickers { transition: transform var(--duration-slow) var(--ease-sine-in-out); }
+.lt-art, .lt-time, .lt-ffbadge, .pa-home__badge { transition: opacity var(--duration-medium) ease, filter var(--over-fade) ease; }
 /* Герой поверх журнала, пока едет туда и обратно (z-index возвращается, когда он встал на место). */
-.lt-scene .pa-home { transition: filter var(--over-fade) ease, z-index 0s var(--duration-medium); }
+.lt-scene .pa-home { transition: filter var(--over-fade) ease, z-index 0s var(--duration-slow); }
 .is-deciding .lt-scene .pa-home { z-index: 3; transition-delay: 0s; }
-.lt-scene .pa-home__p, .lt-hero { transform-origin: 50% 98%; transition: translate var(--duration-medium) var(--ease-glide), scale var(--duration-medium) var(--ease-glide), opacity var(--duration-fast), filter var(--over-fade) ease; }
-.lt-scene { transition: border-color var(--duration-fast); }
+.lt-scene .pa-home__p, .lt-hero { transform-origin: 50% 98%; transition: translate var(--duration-slow) var(--ease-sine-in-out), scale var(--duration-slow) var(--ease-sine-in-out), opacity var(--duration-state) ease, filter var(--over-fade) ease; }
+.lt-scene { transition: border-color var(--duration-medium); }
 /* Уехавшее вниз не должно прокручивать экран, если на него попадёт фокус. */
 .screen.lf, .lf .lt { overflow: clip; }
 .is-deciding .lt__sky { opacity: 1; }
@@ -139,6 +139,18 @@
 /* Кристалл над игроком (холст v322) */
 .lt-gem { display: block; width: 14px; height: 20px; filter: drop-shadow(0 2px 2px var(--color-gem-shadow)); animation: lt-gem 2.4s ease-in-out infinite; }
 .lt-gem svg { display: block; overflow: visible; }
+/* Перед решением вместо кристалла всплывает мысль с вопросом (LifeScreen.useDecisionCall). */
+.lt-mark { position: relative; display: block; }
+.lt-mark .lt-gem { transition: opacity var(--duration-state); }
+.lt-mark.is-calling .lt-gem { opacity: 0; }
+.lt-idea {
+  position: absolute; left: 50%; bottom: 4px; display: flex; align-items: center; justify-content: center; width: 38px; height: 32px; margin-left: -19px;
+  border: 2px solid var(--color-line); border-radius: 16px; background: var(--color-white); color: var(--color-ink-dark); transform-origin: 50% 120%;
+  animation: lt-idea var(--duration-medium) var(--ease-pop) both;
+}
+.lt-idea b { font-family: var(--font-display); font-size: var(--font-size-lead); font-weight: 700; line-height: 1; }
+.lt-idea i { position: absolute; left: 50%; bottom: -9px; width: 7px; height: 7px; margin-left: -3px; border: 1.5px solid var(--color-line); border-radius: 50%; background: var(--color-white); }
+@keyframes lt-idea { from { opacity: 0; transform: translateY(8px) scale(0.4); } }
 @keyframes lt-gem { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 
 /* ---- Полоса года (холст «Жизнь · шаги», шаг 4, 17.11) ----
@@ -244,8 +256,6 @@
 .lc { display: flex; flex-direction: column; gap: 7px; margin: 0; padding: 0; list-style: none; }
 .lc__card { display: block; border-radius: 12px; background: var(--color-white); box-shadow: var(--shadow-card-soft); overflow: hidden; }
 .lc__card.is-quiet { background: var(--color-journal-card-quiet); }
-.lc__card.is-new { animation: lc-in 260ms var(--ease-glide) both; }
-@keyframes lc-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 .lc__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 11px 0; }
 .lc__age { font-size: var(--font-size-label); font-weight: 700; line-height: 16px; color: var(--color-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lc__kind { display: inline-flex; align-items: center; gap: 5px; min-width: 0; font-size: var(--font-size-label); font-weight: 700; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

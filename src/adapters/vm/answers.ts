@@ -8,10 +8,15 @@ export type AnswerValue =
   | { type: 'percent'; text: string }
   | { type: 'chance'; level: 1 | 2 | 3 };
 
+/** Что ответ даёт показателю: число, если ядро его назвало, иначе только направление. */
+export type AnswerFx = { k: 'hl' | 'h' | 'sm' | 'so'; up: boolean; n: number | null };
+
 export type AnswerVM = {
   k: string;
   label: string;
   value: AnswerValue | null;
+  /** Показатели, которые ответ меняет: значками, как в журнале. */
+  fx: AnswerFx[];
   /** Условия, которых не видно в самой строке. */
   notes: string[];
   locked: boolean;
@@ -30,6 +35,38 @@ const PAY_RE = new RegExp(`^${ABOUT}(\\D{0,4}\\d.*?)${S}+(?:${MONTH})(?:${S}.*)?
 const PARITY_RE = /\b(?:PP[PA]|KKP)\b/;
 const PERCENT_RE = new RegExp(`(\\d[\\d.,]*(?:${S}?(?:[-–]|à)${S}?\\d[\\d.,]*)?)${S}?%`);
 const CHANCE_RE = new RegExp(`(?:шанс|chance|posibilidad)[^:]*:${S}*(.+)$`, 'i');
+
+const STAT_WORDS: Record<AnswerFx['k'], string> = {
+  hl: 'здоровье|health|gesundheit|salud|santé',
+  h: 'счастье|happiness|glück|felicidad|bonheur',
+  sm: 'знания|knowledge|wissen|conocimientos?|savoir',
+  so: 'отношения|relationships?|relations|beziehungen|relaciones',
+};
+const ANY_STAT = Object.values(STAT_WORDS).join('|');
+/** «Отношения +4», «Счастье↑», «Здоровье·Счастье↓» — с начала строки. */
+const FX_RE = new RegExp(`^[\\s,]*(${ANY_STAT})(?:·(${ANY_STAT}))?${S}*([+−-]${S}?\\d+|[+−↑↓-])(?=$|[\\s,])`, 'i');
+/** Другая величина со стрелкой в том же ряду: «Доход↓ Здоровье↑». */
+const OTHER_RE = /^[^↑↓]*[↑↓](?=$|[\s,])/;
+const statOf = (word: string) => (Object.keys(STAT_WORDS) as AnswerFx['k'][]).find(k => new RegExp(`^(?:${STAT_WORDS[k]})$`, 'i').test(word))!;
+
+/** Показатели из одного условия и то, что осталось словами. Показатель внутри фразы («если ездить, здоровье ↑») не вынимается. */
+export function statFacts(part: string): { fx: AnswerFx[]; rest: string } {
+  const fx: AnswerFx[] = [];
+  let rest = '', tail = part;
+  while (tail) {
+    const m = tail.match(FX_RE);
+    if (m) {
+      const digits = m[3]!.replace(/\D/g, ''), up = /[+↑]/.test(m[3]!);
+      for (const word of [m[1], m[2]]) if (word) fx.push({ k: statOf(word), up, n: digits ? Number(digits) : null });
+      tail = tail.slice(m[0].length);
+      continue;
+    }
+    const other = tail.match(OTHER_RE)?.[0] ?? tail;
+    rest += other;
+    tail = tail.slice(other.length);
+  }
+  return { fx, rest: rest.replace(/^[\s,]+/, '').trim() };
+}
 
 /** Решения, где сумма — заработок, а не трата. */
 const isPay = (id: string, k: string) => id === 'job' || id === 'jobchange' || (id === 'mandret' && k === 'rehire');
@@ -52,8 +89,8 @@ function money(text: string, mark: string): string | null {
 }
 
 /** Разбор пояснения варианта. id и k — решение и ключ варианта, mark — знак валюты игры. */
-export function answerFacts(id: string, k: string, sub: string, mark: string): { value: AnswerValue | null; notes: string[] } {
-  const notes: string[] = [];
+export function answerFacts(id: string, k: string, sub: string, mark: string): Pick<AnswerVM, 'value' | 'fx' | 'notes'> {
+  const notes: string[] = [], fx: AnswerFx[] = [];
   let sum: AnswerValue | null = null, percent: AnswerValue | null = null, chance: AnswerValue | null = null;
   for (const part of sub.split(' · ').map(p => p.trim()).filter(Boolean)) {
     if (isPay(id, k)) {
@@ -71,6 +108,12 @@ export function answerFacts(id: string, k: string, sub: string, mark: string): {
         continue;
       }
     }
+    const stats = statFacts(part);
+    if (stats.fx.length) {
+      fx.push(...stats.fx);
+      if (stats.rest) notes.push(stats.rest);
+      continue;
+    }
     if (id === 'invest' && !percent) {
       const m = part.match(PERCENT_RE);
       if (m) percent = { type: 'percent', text: m[1]!.replace(/\s*(?:-|à)\s*/, '–') };
@@ -81,5 +124,5 @@ export function answerFacts(id: string, k: string, sub: string, mark: string): {
     }
     notes.push(part);
   }
-  return { value: sum ?? percent ?? chance, notes };
+  return { value: sum ?? percent ?? chance, fx, notes };
 }

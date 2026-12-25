@@ -56,7 +56,7 @@ export function decisionExtra(T: Top): DecisionExtraVM | null {
   }
   (Array.isArray(v.locked) ? v.locked : []).forEach((l: Record<string, unknown>, i: number) => {
     const sub = plain(l.sub);
-    answers.push({ k: `locked:${i}`, label: plain(l.label), value: null, notes: sub ? [sub] : [], locked: true });
+    answers.push({ k: `locked:${i}`, label: plain(l.label), value: null, fx: [], notes: sub ? [sub] : [], locked: true });
   });
   const nameInput = v.name && typeof v.name === 'object' ? { placeholder: plain(v.name.ph), max: Number(v.name.max) || 12 } : null;
   return { id, famLine, answers, nameInput };

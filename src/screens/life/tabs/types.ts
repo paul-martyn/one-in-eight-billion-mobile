@@ -8,4 +8,8 @@ export type TabProps = {
   nav: Nav;
   /** Переход на другую вкладку жизни (ссылки «Work ›», «Help your family ›»). */
   openTab(tab: LifeTab): void;
+  /** «Жизнь»: журнал ещё показывает накопившиеся записи. */
+  onBusy?(busy: boolean): void;
+  /** «Жизнь»: сейчас откроется решение — герой задумался. */
+  calling?: boolean;
 };
