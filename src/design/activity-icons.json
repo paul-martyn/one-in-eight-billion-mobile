@@ -1,10 +1,9 @@
 {
   "drawn": [
-    "work", "balance", "family", "health", "learn", "hobby", "play", "help", "sport", "mind", "faith", "rest",
-    "jobhunt", "near", "jabroad", "biz", "run", "dream", "cert", "tech", "food", "care", "office", "fly", "night", "openu",
-    "gear", "new", "check", "usual", "good", "out", "trip", "abroad", "again", "now"
-  ],
-  "wanted": [
+    "work", "balance", "family", "health", "learn", "hobby", "play", "help", "sport",
+    "mind", "faith", "rest", "jobhunt", "near", "jabroad", "biz", "run", "dream",
+    "cert", "tech", "food", "care", "office", "fly", "night", "openu", "gear",
+    "new", "check", "usual", "good", "out", "trip", "abroad", "again", "now",
     "parttime", "career", "lang", "ged", "master", "tutor", "school", "city", "gohome",
     "meet", "match", "intl", "propose", "split", "baby", "ivf", "adopt", "custody",
     "dinner", "party", "hometrip", "pet", "hobpause", "moveout", "parhome", "retire", "will",
@@ -15,6 +14,7 @@
     "car", "moto", "tv", "phone", "pc", "house", "bighouse", "smallhouse", "sellhouse",
     "remodel", "rental", "bizsell", "bizclose", "parents", "kidmoney", "donate", "remit", "lotto"
   ],
+  "wanted": [],
   "focus": {
     "study": "learn", "play": "play", "help": "help", "sport": "sport", "hobby": "hobby", "work": "work", "balance": "balance",
     "family": "family", "health": "health", "learn": "learn", "faith": "faith", "rest": "rest", "mind": "mind",
