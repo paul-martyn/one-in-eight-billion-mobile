@@ -137,44 +137,45 @@ function JournalList({ id, tab, journal, offset, freshFrom, reduced, lifeSeq, ov
           )}
         </div>
       </div>
+      <span className="lb__fade" aria-hidden="true" /><span className="lb__fade lb__fade--low" aria-hidden="true" />
       <ScrollRail el={scrollRef} />
     </>
   );
 }
 
 /**
- * Новая запись: прежние карточки мягко расступаются вниз, и на освободившееся место сверху опускается новая. Запись о
- * решении ждёт, пока вернётся экран жизни, и раскрывается по частям: ответ, что из него вышло, значки.
+ * Новая запись выезжает сверху и толкает вниз прежние: вся видимая лента едет одним движением. Двигаются только
+ * transform и opacity с обычным замещением — такие анимации телефон ведёт сам, без пересчёта страницы в каждом кадре.
+ * Запись о решении ждёт, пока вернётся экран жизни, и раскрывается по частям: ответ, что из него вышло, значки.
  */
 function shiftIn(s: HTMLElement, top: number, award: boolean) {
   const cards = [...s.querySelectorAll<HTMLElement>('.lc__card')];
   const n = cards.filter(c => Number(c.dataset.k) > top).length;
   const from = cards[0], to = cards[n];
   if (!from || !n) return;
-  const wait = award ? AWARD_IN_MS : 0;
-  const show = (el: Element, y: number, delay: number, duration: number) => {
-    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration, delay, easing: 'ease-out', fill: 'backwards' });
-    el.animate([{ transform: `translateY(${y}px)` }, { transform: 'none' }], { duration, delay, easing: SETTLE, fill: 'backwards' });
-  };
-  if (to) {
-    const dy = to.offsetTop - from.offsetTop;
-    // Сдвиги складываются: следующая запись может прийти, пока прежние карточки ещё едут.
-    for (const c of cards.slice(n, n + 6)) {
-      c.animate([{ transform: `translateY(${-dy}px)` }, { transform: 'translateY(0)' }], { duration: 460, delay: wait, easing: SETTLE, fill: 'backwards', composite: 'add' });
-    }
+  const delay = award ? AWARD_IN_MS : 0;
+  // Лента ещё едет от прошлой записи — продолжаем с того места, где она сейчас.
+  const now = to ? new DOMMatrixReadOnly(getComputedStyle(to).transform).m42 : 0;
+  const dy = (to ? to.offsetTop - from.offsetTop : from.offsetHeight) - now;
+  const seen = s.clientHeight;
+  for (const c of cards.slice(0, n + 8)) {
+    if (c.offsetTop - dy > seen) break;
+    c.getAnimations().forEach(a => { if (a.id === 'shift') a.cancel(); });
+    c.animate([{ transform: `translateY(${-dy}px)` }, { transform: 'none' }], { id: 'shift', duration: SHIFT_MS, delay, easing: SHIFT_EASE, fill: 'backwards' });
   }
+  const show = (el: Element, wait: number, duration: number) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration, delay: wait, easing: 'ease-out', fill: 'backwards' });
   for (const c of cards.slice(0, n)) {
-    show(c, -18, wait + 110, 420);
+    show(c, delay, 180);
     if (!award) continue;
     const res = c.querySelector('.lc__res');
-    if (res) show(res, -6, wait + 420, 320);
+    if (res) show(res, delay + 280, 220);
     c.querySelectorAll('.sc-chip').forEach((chip, i) => chip.animate(
       [{ opacity: 0, transform: 'scale(0.5)' }, { opacity: 1, transform: 'scale(1.08)', offset: 0.7 }, { opacity: 1, transform: 'none' }],
-      { duration: 260, delay: wait + 620 + i * 70, easing: 'ease-out', fill: 'backwards' },
+      { duration: 240, delay: delay + 420 + i * 60, easing: 'ease-out', fill: 'backwards' },
     ));
   }
 }
-const SETTLE = 'cubic-bezier(0.3, 0.7, 0.2, 1)';
+const SHIFT_MS = 340, SHIFT_EASE = 'cubic-bezier(0.25, 0.8, 0.3, 1)';
 /** Экран жизни уже почти на месте. */
 const AWARD_IN_MS = 420;
 
@@ -336,7 +337,8 @@ function FocusList({ id, tab, life, enabled }: { id: string; tab: string; life: 
       )}
       </div>
     </div>
-    <ScrollRail el={scrollRef} />
+    <span className="lb__fade" aria-hidden="true" /><span className="lb__fade lb__fade--low" aria-hidden="true" />
+      <ScrollRail el={scrollRef} />
     </>
   );
 }

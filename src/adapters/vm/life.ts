@@ -4,6 +4,7 @@
 // старый интерфейс (номера строк — game.en.js эталона 0.8.98).
 import type { Top } from '../commands';
 import { plain } from '../text.ts';
+import { answerEffects } from './answerEffects.ts';
 import { answerFacts, currencyMark, type AnswerVM } from './answers.ts';
 
 /** Перевод строки оригинала функцией L (1367): шаблон без подстановок. */
@@ -44,7 +45,8 @@ export function decisionExtra(T: Top): DecisionExtraVM | null {
   const seen = new Set<string>();
   const put = (c: Record<string, unknown>, label: string) => {
     const k = String(c.k);
-    answers.push({ k, label, ...answerFacts(id, k, plain(c.sub), mark), locked: false });
+    const facts = answerFacts(id, k, plain(c.sub), mark);
+    answers.push({ k, label, ...facts, ...answerEffects(T, id, k, facts.fx), locked: false });
   };
   for (const c of choices) {
     if (!c.g) { put(c, plain(c.label)); continue; }
@@ -56,7 +58,7 @@ export function decisionExtra(T: Top): DecisionExtraVM | null {
   }
   (Array.isArray(v.locked) ? v.locked : []).forEach((l: Record<string, unknown>, i: number) => {
     const sub = plain(l.sub);
-    answers.push({ k: `locked:${i}`, label: plain(l.label), value: null, fx: [], notes: sub ? [sub] : [], locked: true });
+    answers.push({ k: `locked:${i}`, label: plain(l.label), value: null, fx: [], later: [], notes: sub ? [sub] : [], locked: true });
   });
   const nameInput = v.name && typeof v.name === 'object' ? { placeholder: plain(v.name.ph), max: Number(v.name.max) || 12 } : null;
   return { id, famLine, answers, nameInput };

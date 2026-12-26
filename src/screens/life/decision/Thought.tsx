@@ -8,10 +8,9 @@ import type { DecisionExtraVM } from '../../../adapters/vm/life';
 import type { PersonLook } from '../../../adapters/vm/appearance';
 import { useBack } from '../../../flow/useBack';
 import { useFrame } from '../../../ui/frame/Frame';
-import { AnswerChips } from '../parts/StatChips';
 import { DiceArt, isPet, PetArt } from './art';
 import { placeHero } from './hero';
-import { capital, Row } from './parts';
+import { capital, Effects, hasMore, Row } from './parts';
 
 /** Шаги подгонки, если тесно: высота строки, рост героя, поле под ним, мелкий ли шрифт. Текст всегда целиком. */
 const FIT: readonly (readonly [row: number, hero: number, foot: number, small: boolean])[] = [
@@ -28,7 +27,10 @@ const BACK: KeyframeAnimationOptions = { duration: 340, easing: 'cubic-bezier(0.
 /** Второе касание сразу после раскрытия — это всё ещё первое. */
 const GUARD_MS = 200;
 
-type Open = { a: AnswerVM; top: number; height: number; at: number };
+/** Заголовок без пояснений крупнее во столько раз; поле пузыря по бокам. */
+const ALONE = 1.25, EDGE = 22;
+
+type Open = { a: AnswerVM; top: number; left: number; height: number; at: number };
 
 export function Thought({ root, answers, nameInput, look, reduced, ready, onChoose }: {
   root: RefObject<HTMLDivElement | null>;
@@ -43,6 +45,8 @@ export function Thought({ root, answers, nameInput, look, reduced, ready, onChoo
   const place = useRef({ top: 0, height: 0, max: 0 });
   const [open, setOpen] = useState<Open | null>(null);
   const [name, setName] = useState('');
+  /** Откуда приехала строка раскрытого ответа — туда же она и возвращается. */
+  const shift = useRef('none');
   const folding = useRef(false);
   const plain = !answers.some(a => a.value);
 
@@ -50,7 +54,7 @@ export function Thought({ root, answers, nameInput, look, reduced, ready, onChoo
     const el = root.current, b = bubble.current, q = el?.querySelector<HTMLElement>('.dc-q');
     const screen = el?.closest<HTMLElement>('.lf');
     if (!el || !b || !q || !screen) return;
-    const deepest = nameInput ? DEEP_NAME : answers.some(a => a.notes.length || a.fx.length) ? DEEP : 0;
+    const deepest = nameInput ? DEEP_NAME : answers.some(hasMore) ? DEEP : 0;
     b.style.height = '';
     const [row0, hero0, foot0] = FIT[0]!;
     const raised = foot0 + Math.round(Math.max(0, Math.min(RAISE, (H - LOW) * LIFT)));
@@ -86,10 +90,17 @@ export function Thought({ root, answers, nameInput, look, reduced, ready, onChoo
     b.style.height = `${next}px`;
     b.style.top = `${top - up}px`;
     d.style.height = `${next - 4}px`;
+    const [main, acts] = d.children as HTMLCollectionOf<HTMLElement>;
+    const [head, body] = main!.children as HTMLCollectionOf<HTMLElement>;
+    // Кроме заголовка показать нечего — он встаёт в середину и подрастает, насколько хватает ширины.
+    const grow = body ? 1 : Math.min(ALONE, (head!.clientWidth - 2 * EDGE) / textWidth(head!));
+    head!.style.scale = grow > 1 ? String(grow) : '';
+    // offsetLeft и offsetTop не знают о transform, поэтому расчёт верен и посреди движения.
+    const x = open.left - head!.querySelector<HTMLElement>('.dc-label')!.offsetLeft;
+    const from = shift.current = `translate(${x}px, ${open.top - (head!.offsetTop - main!.offsetTop)}px)`;
     if (reduced) return;
     if (next !== height) b.animate([{ height: `${height}px`, top: `${top}px` }, { height: `${next}px`, top: `${top - up}px` }], MOVE);
-    const [head, body, acts] = d.children;
-    head?.animate([{ transform: `translateY(${open.top}px)` }, { transform: 'none' }], MOVE);
+    head!.animate([{ transform: from, scale: '1' }, { transform: 'none', scale: String(Math.max(1, grow)) }], MOVE);
     body?.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { ...MOVE, delay: 70 });
     acts?.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { ...MOVE, delay: 100 });
   }, [open, reduced]);
@@ -99,7 +110,7 @@ export function Thought({ root, answers, nameInput, look, reduced, ready, onChoo
     setName('');
     // Место строки — от верха первой строки списка: у раскрытого ответа такое же поле сверху.
     const list = el.parentElement!;
-    setOpen({ a, top: el.offsetTop - list.offsetTop - list.scrollTop, height: el.offsetHeight, at: performance.now() });
+    setOpen({ a, top: el.offsetTop - list.offsetTop - list.scrollTop, left: el.querySelector<HTMLElement>('.dc-label')!.offsetLeft, height: el.offsetHeight, at: performance.now() });
   };
   const fold = () => {
     const b = bubble.current, d = detail.current;
@@ -111,7 +122,8 @@ export function Thought({ root, answers, nameInput, look, reduced, ready, onChoo
     b.classList.remove('is-open');
     const { top, height } = place.current;
     b.animate([{ height: `${b.offsetHeight}px`, top: `${b.offsetTop}px` }, { height: `${height}px`, top: `${top}px` }], BACK);
-    const run = d.children[0]?.animate([{ transform: 'none' }, { transform: `translateY(${open.top}px)` }], BACK);
+    const head = d.querySelector<HTMLElement>('.dc-det__head');
+    const run = head?.animate([{ transform: 'none', scale: head.style.scale || '1' }, { transform: shift.current, scale: '1' }], BACK);
     if (!run) return done();
     run.onfinish = () => { b.getAnimations().forEach(x => x.cancel()); done(); };
   };
@@ -145,9 +157,10 @@ export function Thought({ root, answers, nameInput, look, reduced, ready, onChoo
           ))}
         </div>
         {open ? (
-          <div ref={detail} className={`dc-det${naming ? ' is-naming' : ''}`}>
+          <div ref={detail} className={`dc-det${naming ? ' is-naming' : ''}${!naming && !open.a.value && !(hasMore(open.a) || open.a.locked) ? ' is-alone' : ''}`}>
+            <div className="dc-det__main">
             <div className="dc-row dc-det__head" style={{ height: open.height }}><Row a={open.a} /></div>
-            <div className="dc-det__body">
+            {naming || (hasMore(open.a) || open.a.locked) ? <div className="dc-det__body">
               {naming ? (
                 <>
                   <div className="dc-photo"><span className="dc-pet"><PetArt k={open.a.k} size={84} /></span></div>
@@ -162,6 +175,7 @@ export function Thought({ root, answers, nameInput, look, reduced, ready, onChoo
               ) : (
                 <Notes a={open.a} />
               )}
+            </div> : null}
             </div>
             <div className="dc-acts">
               <button type="button" className="dc-back" onClick={fold}>{t('life.dec.back')}</button>
@@ -178,11 +192,19 @@ export function Thought({ root, answers, nameInput, look, reduced, ready, onChoo
   );
 }
 
+/** Ширина содержимого строки: подпись и величина. */
+function textWidth(row: HTMLElement): number {
+  const range = document.createRange();
+  range.selectNodeContents(row);
+  const zoom = row.getBoundingClientRect().width / row.offsetWidth || 1;
+  return row.querySelector('.dc-val, .dc-chance') ? row.clientWidth : range.getBoundingClientRect().width / zoom;
+}
+
 function Notes({ a }: { a: AnswerVM }) {
   const notes = a.notes.length ? a.notes : a.locked ? [t('life.dec.locked')] : [];
   return (
     <>
-      <AnswerChips fx={a.fx} />
+      <Effects a={a} />
       {notes.length ? <ul className="dc-notes">{notes.map((n, i) => <li key={i}>{capital(n)}</li>)}</ul> : null}
     </>
   );

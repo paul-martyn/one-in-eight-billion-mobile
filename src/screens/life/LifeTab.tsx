@@ -116,7 +116,7 @@ function useJournalTrack(journal: JournalEntryVM[], seq: number): JournalTrack {
 // встала на место. Чем больше накопилось, тем короче пауза, чтобы журнал не отставал от жизни. Решение игрока и конец
 // жизни очередь не ждут (now).
 
-const QUEUE_MS = 800, QUEUE_LONG_MS = 420, QUEUE_FAST_MS = 160;
+const QUEUE_MS = 650, QUEUE_LONG_MS = 400, QUEUE_FAST_MS = 160;
 /** Накопилось больше — это уже не новости, а прожитые годы: показываются сразу. */
 const QUEUE_MAX = 12;
 const NOBODY: JournalEntryVM[] = [];

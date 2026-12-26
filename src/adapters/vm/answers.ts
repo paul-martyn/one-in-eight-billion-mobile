@@ -17,6 +17,8 @@ export type AnswerVM = {
   value: AnswerValue | null;
   /** Показатели, которые ответ меняет: значками, как в журнале. */
   fx: AnswerFx[];
+  /** Показатели, которые ответ меняет понемногу каждый год (увлечения). */
+  later: AnswerFx[];
   /** Условия, которых не видно в самой строке. */
   notes: string[];
   locked: boolean;
