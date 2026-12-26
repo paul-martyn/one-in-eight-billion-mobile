@@ -1,0 +1,67 @@
+{
+  "drawn": [
+    "work", "balance", "family", "health", "learn", "hobby", "play", "help", "sport",
+    "mind", "faith", "rest", "jobhunt", "near", "jabroad", "biz", "run", "dream",
+    "cert", "tech", "food", "care", "office", "fly", "night", "openu", "gear",
+    "new", "check", "usual", "good", "out", "trip", "abroad", "again", "now",
+    "parttime", "career", "lang", "ged", "master", "tutor", "school", "city", "gohome",
+    "meet", "match", "intl", "propose", "split", "baby", "ivf", "adopt", "custody",
+    "dinner", "party", "hometrip", "pet", "hobpause", "moveout", "parhome", "retire", "will",
+    "music", "dance", "screen", "sns", "games", "reading", "cooking", "garden", "fishing",
+    "hiking", "crafts", "writing", "drama", "photo", "karaoke", "board", "tiles", "running",
+    "football", "basketball", "volleyball", "ball", "rugby", "baseball", "cricket", "badminton", "tabletennis",
+    "boxing", "wrestling", "rattan", "horse", "archery", "cycling", "ski", "surf", "fieldhockey",
+    "car", "moto", "tv", "phone", "pc", "house", "bighouse", "smallhouse", "sellhouse",
+    "remodel", "rental", "bizsell", "bizclose", "parents", "kidmoney", "donate", "remit", "lotto"
+  ],
+  "wanted": [],
+  "focus": {
+    "study": "learn", "play": "play", "help": "help", "sport": "sport", "hobby": "hobby", "work": "work", "balance": "balance",
+    "family": "family", "health": "health", "learn": "learn", "faith": "faith", "rest": "rest", "mind": "mind",
+    "parttime": "parttime", "career": "career"
+  },
+  "hobby": {
+    "sport": "sport", "music": "music", "dance": "dance", "screen": "screen", "sns": "sns", "games": "games", "reading": "reading",
+    "faith": "faith", "fishing": "fishing", "cooking": "cooking", "garden": "garden", "hiking": "hiking", "travel": "trip",
+    "board": "board", "crafts": "crafts", "art": "hobby", "writing": "writing", "drama": "drama", "photo": "photo",
+    "gym": "sport", "karaoke": "karaoke"
+  },
+  "sport": {
+    "football": "football", "cricket": "cricket", "baseball": "baseball", "basketball": "basketball", "running": "running",
+    "badminton": "badminton", "tabletennis": "tabletennis", "volleyball": "volleyball", "wrestling": "wrestling", "icehockey": "gear",
+    "rugby": "rugby", "muaythai": "boxing", "boxing": "boxing", "ski": "ski", "cycling": "cycling", "kabaddi": "wrestling",
+    "chinlone": "rattan", "takraw": "rattan", "laamb": "wrestling", "kokboru": "horse", "archery": "archery", "aussie": "rugby",
+    "amfootball": "rugby", "gaelic": "ball", "handball": "ball", "waterpolo": "ball", "netball": "ball", "polo": "horse",
+    "surf": "surf", "hockey": "fieldhockey", "kunkhmer": "boxing"
+  },
+  "boardByCountry": {
+    "CHN": "tiles", "TWN": "tiles", "SGP": "tiles", "HKG": "tiles", "MAC": "tiles",
+    "MEX": "tiles", "CUB": "tiles", "DOM": "tiles", "VEN": "tiles", "TUR": "tiles"
+  },
+  "diet": { "usual": "usual", "good": "good", "out": "out" },
+  "action": {
+    "dinner": "dinner", "party": "party", "parbring": "parhome", "trip": "trip", "abroad": "abroad", "hometrip": "hometrip",
+    "visittrip": "hometrip", "broker": "gohome", "checkup": "check", "assess": "check", "willwrite": "will", "hobpause": "hobpause",
+    "course": "cert", "course@c": "cert", "course@tech": "tech", "course@food": "food", "course@care": "care",
+    "course@office": "office", "course@fly": "fly", "course@flyc": "fly", "course@lang": "lang",
+    "jobhunt": "jobhunt", "bizplan": "biz", "runprep": "run", "dreamjob": "dream", "workback": "jobhunt", "workagain": "again",
+    "meet": "meet", "meet@meet": "meet", "meet@match": "match", "meet@wide": "meet", "meet@ss": "meet", "meet@intl": "intl",
+    "propose": "propose", "propose@ask": "propose", "propose@part": "split", "split": "split", "affend": "split",
+    "ged": "ged", "nightgrad": "master", "openuni": "openu", "nightuni": "night", "nightuni@night": "night", "nightuni@open": "openu",
+    "moveout": "moveout", "movehome": "parhome", "custback": "custody", "kidsur": "will",
+    "kidtalk": "baby", "kidtalk@talk": "baby", "kidtalk@talk2": "baby", "kidtalk@ivf": "ivf", "kidtalk@adopt": "adopt",
+    "kidpub": "school", "kidpriv": "school", "tutor": "tutor",
+    "gear": "hobby", "gear@new": "new", "gear@pet": "pet",
+    "moveplan": "near", "moveplan@city": "city", "moveplan@near": "near", "moveplan@abroad": "jabroad", "moveplan@home": "gohome",
+    "moveplan@ret": "retire", "moveplan@retback": "gohome",
+    "checkauto": "check", "courseauto": "cert", "huntauto": "jobhunt", "meetauto": "meet", "dinnerauto": "dinner",
+    "tripauto": "trip", "abroadauto": "abroad", "gearauto": "hobby", "tutorauto": "tutor", "askeach": "tutor",
+    "own_bike": "cycling", "own_moto": "moto", "own_car": "car", "own_tv": "tv", "own_phone": "phone", "own_cell": "phone",
+    "own_pc": "pc", "own_house": "house", "sellcar": "car", "sellmoto": "moto", "sellhouse": "sellhouse", "bigger": "bighouse",
+    "smaller": "smallhouse", "remodel": "remodel", "rental": "rental", "bizsell": "bizsell", "bizclose": "bizclose",
+    "parents": "parents", "parentsauto": "parents", "kidmoney": "kidmoney", "kidmoneyauto": "kidmoney", "askkids": "kidmoney",
+    "donate": "donate", "donateauto": "donate", "remitstop": "remit", "remitagain": "remit", "hschagain": "remit", "hschend": "remit",
+    "lottostop": "lotto"
+  },
+  "oneIconForAllOptions": ["trip", "abroad", "hometrip", "visittrip", "tutor", "kidmoney", "own_house", "rental", "bizsell"]
+}
