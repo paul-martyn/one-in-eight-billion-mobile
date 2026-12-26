@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { t } from '../../../i18n';
 import type { AnswerValue, AnswerVM } from '../../../adapters/vm/answers';
 import { useBack } from '../../../flow/useBack';
+import { AnswerChips } from '../parts/StatChips';
 import { GlobeArt } from './art';
 
 export type Question = { id: string; title: string; body: string; fact: string; famLine: string };
@@ -29,6 +30,19 @@ export const capital = (s: string) => (s.charAt(0).toUpperCase() + s.slice(1)).r
 
 /** Строка ответа: подпись и величина. */
 export const Row = ({ a }: { a: AnswerVM }) => <><b className="dc-label">{a.label}</b>{a.value ? <Value value={a.value} /> : null}</>;
+
+/** Кроме самой подписи об ответе есть что сказать. */
+export const hasMore = (a: AnswerVM) => a.notes.length > 0 || a.fx.length > 0 || a.later.length > 0;
+
+/** Показатели ответа: что даётся сразу и, отдельно, что копится годами. */
+export function Effects({ a }: { a: AnswerVM }) {
+  return (
+    <>
+      <AnswerChips fx={a.fx} />
+      {a.later.length ? <span className="dc-later"><span>{t('life.dec.later')}</span><AnswerChips fx={a.later} /></span> : null}
+    </>
+  );
+}
 
 /** Вопрос и ситуация целиком: простой текст, без панели. */
 export function Situation({ q, titleId, onHint }: { q: Question; titleId: string; onHint: (from: HTMLElement) => void }) {

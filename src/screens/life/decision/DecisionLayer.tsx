@@ -63,7 +63,7 @@ function Stage({ pending, extra, look, initial, onAnswered }: {
   const q: Question = { id: pending.id, title: pending.title, body: pending.body, fact: pending.fact, famLine: extra?.famLine ?? '' };
   // Животные называются коротко и одним списком («Собака», «Кошка», «Рыбка»…).
   const answers = useMemo<AnswerVM[]>(() => (
-    extra?.answers ?? pending.choices.map(c => ({ k: c.k, label: c.label, value: null, fx: [], notes: c.sub ? [c.sub] : [], locked: false }))
+    extra?.answers ?? pending.choices.map(c => ({ k: c.k, label: c.label, value: null, fx: [], later: [], notes: c.sub ? [c.sub] : [], locked: false }))
   ).map(a => (extra?.nameInput && isPet(a.k) ? { ...a, label: t(`life.dec.pet.${a.k}`) } : a)), [extra, pending]);
   const [first, second] = answers;
   const duo = answers.length === 2 && first && second && !first.locked && !second.locked && !extra?.nameInput ? [first, second] as const : null;

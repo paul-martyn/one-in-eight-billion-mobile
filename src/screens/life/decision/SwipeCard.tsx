@@ -10,9 +10,8 @@ import { useBack } from '../../../flow/useBack';
 import { useFrame } from '../../../ui/frame/Frame';
 import { PersonFigure } from '../../../ui/people/PersonArt';
 import { BODY_BOX } from '../../../ui/peeps/peeps';
-import { AnswerChips } from '../parts/StatChips';
 import { tallOf } from './hero';
-import { capital, Row } from './parts';
+import { capital, Effects, hasMore, Row } from './parts';
 
 type Side = -1 | 1;
 /** Карточку увели на столько — ответ раскрыт целиком; чуть раньше отпускание уже решает. */
@@ -184,14 +183,14 @@ export function SwipeCard({ root, answers, look, reduced, ready, busy, onChoose,
         </div>
         <div className="dc-why" aria-hidden="true">
           <p className="is-tip">{t('life.dec.swipe')}</p>
-          {answers.map((a, i) => <p key={a.k} className={`${i ? 'is-r' : 'is-l'}${a.notes.length || a.fx.length ? '' : ' is-release'}`}><span><AnswerChips fx={a.fx} /> {about(a) || (a.fx.length ? '' : t('life.dec.release'))}</span></p>)}
+          {answers.map((a, i) => <p key={a.k} className={`${i ? 'is-r' : 'is-l'}${hasMore(a) ? '' : ' is-release'}`}><span><Effects a={a} /> {about(a) || (hasMore(a) ? '' : t('life.dec.release'))}</span></p>)}
         </div>
         {answers.map((a, i) => {
           const on = lean === (i ? 1 : -1);
           return (
             <div key={a.k} className={`dc-confirm ${i ? 'is-r' : 'is-l'}`} inert={on ? undefined : true}>
               <div className="dc-confirm__head"><Row a={a} /></div>
-              {a.notes.length || a.fx.length ? <p><AnswerChips fx={a.fx} /> {about(a)}</p> : null}
+              {hasMore(a) ? <p><Effects a={a} /> {about(a)}</p> : null}
               <div className="dc-acts">
                 <button type="button" className="dc-back" onClick={unlean}>{t('life.dec.back')}</button>
                 <button type="button" className="dc-yes" onClick={() => toss(i ? 1 : -1)}>{t('life.dec.choose')}</button>
