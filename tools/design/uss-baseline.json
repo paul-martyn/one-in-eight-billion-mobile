@@ -98,7 +98,7 @@
     "!important": 2
   },
   "src/screens/life/lifeTab.css": {
-    "grid": 10,
+    "grid": 11,
     "pseudo-element": 5,
     "keyframes": 20,
     "box-shadow": 19,
@@ -111,6 +111,20 @@
     "sibling combinator": 1,
     "filter / backdrop-filter": 2,
     "@media / @container / @supports": 2
+  },
+  "src/screens/life/tabs/acts/acts.css": {
+    "grid": 4,
+    "pseudo-element": 8,
+    "keyframes": 39,
+    "box-shadow": 9,
+    "gradient": 1,
+    "calc / clamp / min / max": 7,
+    "z-index": 17,
+    "attribute selector": 2,
+    "structural pseudo-class": 3,
+    "sibling combinator": 1,
+    "!important": 6,
+    "filter / backdrop-filter": 4
   },
   "src/screens/life/tabs/money.css": {
     "grid": 5,
@@ -236,5 +250,14 @@
     "attribute selector": 1,
     "structural pseudo-class": 3,
     "filter / backdrop-filter": 1
+  },
+  "src/ui/wallet.css": {
+    "pseudo-element": 1,
+    "keyframes": 4,
+    "box-shadow": 1,
+    "gradient": 3,
+    "calc / clamp / min / max": 1,
+    "z-index": 2,
+    "attribute selector": 2
   }
 }

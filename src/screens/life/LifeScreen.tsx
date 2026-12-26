@@ -161,8 +161,8 @@ export function LifeScreen({ screen, nav, active }: ScreenProps) {
             active={tab}
             labels={labels}
             onSelect={to => {
-              // Переход на Activities или Money открывает лист «Spend & invest» оригинала (openShop).
-              if ((to === 'activities' || to === 'money') && to !== tab) adapter.openSpend(gestureId());
+              // Переход на People, Activities или Money открывает лист «Spend & invest» оригинала (openShop).
+              if (to !== 'life' && to !== 'odds' && to !== tab) adapter.openSpend(gestureId());
               openTab(to);
             }}
           />

@@ -1,12 +1,12 @@
 // «Spend & invest» оригинала (openShop, game.en.js 208723-208891), разделённый
-// между вкладками Activities и Money. Только чтение: функции и тексты оригинала
+// между вкладками People, Activities и Money. Activities показывает свою часть картами (vm/acts.ts). Только чтение: функции и тексты оригинала
 // (shopItems, shopTop, shopSets, invOK, INV_KS, wonStr, словарь L). Выполняется в
 // песочнице useCoreView: shopItems() разыгрывает варианты хобби — здесь это не
 // затрагивает игровой поток. Покупка — команда buy на настоящем S.
 import type { Top } from '../commands';
 import { plain } from '../text.ts';
 
-export type SpendTab = 'activities' | 'money';
+export type SpendTab = 'activities' | 'money' | 'people';
 
 export type SpendOption = { key: string; name: string; price: string; credit: boolean; avail: boolean; confirm: string | null };
 export type SpendItem = {
@@ -41,9 +41,18 @@ export type SpendView = {
 const MONEY_IDS = new Set([
   'sellcar', 'sellmoto', 'sellhouse', 'smaller', 'bigger', 'remodel', 'rental', 'bizsell', 'bizclose',
   'parents', 'kidmoney', 'donate', 'askkids', 'remitstop', 'remitagain', 'hschagain', 'hschend', 'lottostop',
+  'moveout', 'movehome', 'willwrite', 'parentsauto', 'kidmoneyauto', 'donateauto',
 ]);
-const MONEY_HABITS = new Set(['parentsauto', 'kidmoneyauto', 'donateauto']);
-export const spendTabOf = (id: string): SpendTab => (id.startsWith('own_') || MONEY_IDS.has(id.split('@')[0]!) ? 'money' : 'activities');
+/** Всё, что делается с человеком: ужин, знакомства, брак, дети, родители. */
+const PEOPLE_IDS = new Set([
+  'dinner', 'party', 'meet', 'propose', 'split', 'affend', 'kidtalk', 'kidpub', 'kidpriv', 'kidsur', 'custback', 'tutor', 'parbring',
+  'dinnerauto', 'meetauto', 'tutorauto', 'askeach',
+]);
+/** Вкладка пункта SHOP или автопривычки. */
+export function spendTabOf(id: string): SpendTab {
+  const item = id.split('@')[0]!;
+  return id.startsWith('own_') || MONEY_IDS.has(item) ? 'money' : PEOPLE_IDS.has(item) || item.startsWith('tutor_') ? 'people' : 'activities';
+}
 
 /** Перевод шаблона L оригинала по его корейскому тексту (тот же ключ словаря). */
 const tl = (T: Top, ...parts: string[]) => (args: unknown[] = []) => plain(T.L(Object.assign([...parts], { raw: [...parts] }), ...args));
@@ -121,7 +130,7 @@ export function spendView(T: Top, tab: SpendTab): SpendView | null {
         note: '',
       });
     }
-  } else if (adult) {
+  } else if (tab === 'activities' && adult) {
     settings.push({
       id: 'diet', title: L1('식습관'), value: S.flags.diet || 'usual',
       options: [{ value: 'usual', label: L1('주변 사람들처럼 먹기') }, { value: 'good', label: L1('싱겁게, 채소·잡곡 챙겨 먹기') }, { value: 'out', label: L1('외식·배달이 잦은 편') }],
@@ -130,7 +139,7 @@ export function spendView(T: Top, tab: SpendTab): SpendView | null {
   }
 
   const habits: SpendHabit[] = (T.shopSets() as Record<string, any>[])
-    .filter(h => (tab === 'money') === MONEY_HABITS.has(h.id))
+    .filter(h => spendTabOf(h.id) === tab)
     .map(h => ({ id: h.id, name: plain(h.n), on: !!h.on, note: plain(h.ev) }));
 
   return {

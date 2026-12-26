@@ -1,0 +1,212 @@
+/* Экран активностей (acts/ActsScreen). Размеры в единицах кадра 393 × H, места считает actsLayout.ts. */
+.ax-tab { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(75% 40% at 50% 38%, var(--color-act-table-hi), var(--color-act-table-mid) 60%, var(--color-act-table-low)); }
+.ax-tab__none { margin: 40% 40px 0; text-align: center; font-size: var(--font-size-body); color: var(--color-ink-dark); }
+.ax { position: absolute; left: 0; top: 0; width: 393px; font-family: var(--font-display); font-weight: 500; line-height: 1.3; color: var(--color-ink-dark); user-select: none; -webkit-user-select: none; }
+.ax button { margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+.ax button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.ax-ic { display: block; flex: none; object-fit: contain; pointer-events: none; }
+
+/* Верхняя строка: показатели и кошелёк */
+.ax-stats { position: absolute; left: 12px; z-index: 50; display: flex; gap: 4px; pointer-events: none; }
+.ax-stat { position: relative; display: flex; align-items: center; justify-content: center; gap: 2px; width: 60px; height: 36px; border-radius: 18px; background: var(--color-act-glass); font-size: var(--font-size-body); font-weight: 700; font-variant-numeric: tabular-nums; }
+.ax-stat .ax-ic { width: 24px; height: 24px; }
+.ax-stat em {
+  position: absolute; left: 50%; top: 100%; z-index: 2; margin: 2px 0 0 -18px; width: 36px; border: 1.5px solid var(--color-chip-up-line); border-radius: 8px;
+  background: var(--color-chip-up-bg); color: var(--color-chip-up-ink); font-size: var(--font-size-small); font-style: normal; font-weight: 700; line-height: 20px; text-align: center; animation: ax-pop var(--duration-act-open) var(--ease-slam);
+}
+.ax-stat.is-down em { border-color: var(--color-chip-down-line); background: var(--color-chip-down-bg); color: var(--color-chip-down-ink); }
+/* Два имени одной анимации: каждый прилетевший показатель начинает её заново. */
+.ax-stat.is-beat0 { animation: ax-beat-a var(--duration-act-open) ease-out; }
+.ax-stat.is-beat1 { animation: ax-beat-b var(--duration-act-open) ease-out; }
+.ax-stat.is-down { animation: ax-shake var(--duration-medium); }
+.ax-wallet { position: absolute; z-index: 50; right: 12px; pointer-events: none; }
+@keyframes ax-beat-a { 40% { transform: scale(1.22); } }
+@keyframes ax-beat-b { 40% { transform: scale(1.18); } }
+@keyframes ax-pop { from { transform: scale(0.3); opacity: 0; } }
+@keyframes ax-shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+@keyframes ax-fade { from { opacity: 0; } }
+
+/* Показатели летят от карты к своему месту по дуге: вбок и вверх движутся разные слои. */
+.ax-fly { position: absolute; z-index: 70; width: 26px; height: 26px; pointer-events: none; animation: ax-fly-x var(--duration-act-fly) var(--ease-fly-over) both; }
+.ax-fly img { display: block; width: 26px; height: 26px; animation: ax-fly-y var(--duration-act-fly) var(--ease-fly-up) both; }
+.ax-fly.is-fall, .ax-fly.is-fall img { animation-duration: var(--duration-act-fall); animation-timing-function: ease-in; }
+@keyframes ax-fly-x { 0% { transform: translateX(0); opacity: 0; } 12%, 92% { opacity: 1; } 100% { transform: translateX(var(--ax-dx)); opacity: 0; } }
+@keyframes ax-fly-y { 0% { transform: translateY(0) scale(0.5); } 100% { transform: translateY(var(--ax-dy)) scale(1); } }
+
+/* Запись о сделанном: тихая, под деньгами и летящими показателями */
+.ax-note-at { position: absolute; left: 20px; right: 20px; z-index: 22; }
+.ax-note { display: flex; align-items: flex-start; gap: 8px; padding: 8px 12px 9px 8px; border-radius: 18px; background: var(--color-act-note); color: var(--color-act-term-ink); animation: ax-note-in var(--duration-medium) ease-out both; }
+.ax-note .ax-art { flex: none; width: 34px; opacity: 0.85; }
+.ax-note .ax-ic, .ax-note .ax-who { width: 34px; height: 34px; }
+.ax-note .ax-note__text { display: block; min-height: 34px; text-align: left; font-size: var(--font-size-small); line-height: 18px; text-wrap: pretty; }
+.ax-note .ax-rep { height: 40px; margin: 0 0 -5px; }
+.is-low .ax-note { background: var(--color-act-table-hi); } /* на невысоком телефоне запись заходит на героя */
+.ax-note.is-bye { pointer-events: none; animation: ax-note-out var(--duration-medium) ease-in both; }
+@keyframes ax-note-in { from { transform: translateY(-10px); opacity: 0; } }
+@keyframes ax-note-out { to { transform: translateY(-14px); opacity: 0; } }
+
+/* Сцена: пока карта раскрыта, герой за ней темнеет */
+.ax-scene { position: absolute; inset: 0; transition: filter var(--duration-act-quick); }
+.is-opened .ax-scene { filter: brightness(0.86) saturate(0.85); transition-duration: var(--duration-state); }
+.ax-shade { position: absolute; left: 50%; height: 20px; border-radius: 50%; background: var(--color-act-shade); }
+.ax-hero { position: absolute; transform-origin: 50% 98%; pointer-events: none; }
+.is-joy .ax-hero { animation: ax-hop var(--duration-choice) 3; }
+@keyframes ax-hop { 40% { transform: translateY(-16px) scaleY(1.05); } }
+.ax .ax-empty { position: absolute; inset: 0; z-index: 20; width: 100%; cursor: default; }
+
+/* Фокус года: мысль. Шарики по одному от головы, потом карточка; исчезает в обратном порядке */
+.ax-mind { position: absolute; inset: 0; z-index: 6; pointer-events: none; filter: drop-shadow(var(--shadow-thought)); }
+.ax-mind > i { position: absolute; border-radius: 50%; background: var(--color-act-thought); transition: transform var(--duration-state) var(--ease-slam), opacity var(--duration-act-quick); transition-delay: calc(var(--ax-in) * var(--duration-act-step)); }
+.ax .ax-aim {
+  position: absolute; display: flex; flex-direction: column; width: 104px; height: 110px; overflow: hidden; border-radius: 20px; background: var(--color-act-thought); pointer-events: auto;
+  transform-origin: 10% 100%; transition: transform var(--duration-act-open) var(--ease-slam), opacity var(--duration-act-quick); transition-delay: calc(var(--duration-act-quick) * 2.6);
+}
+.ax .ax-aim:active { transform: scale(0.95); transition-delay: 0s; }
+.ax-aim small { flex: none; height: 26px; background: var(--color-act-tab); color: var(--color-card); font-weight: 600; line-height: 26px; white-space: nowrap; text-align: center; }
+.ax-aim__body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 4px 1px; }
+.ax-aim .ax-ic { width: 42px; height: 42px; }
+.ax-aim b, .ax-tile b { line-height: 15px; font-weight: 700; text-align: center; }
+.ax .ax-mind.is-hidden > * { pointer-events: none; opacity: 0; transform: scale(0.2); transition: transform var(--duration-fast) ease-in, opacity var(--duration-press) linear; transition-delay: calc(var(--ax-out, 0) * var(--duration-act-step)); }
+/* сразу после «Сделать» мысль пропадает целиком, вместе с уменьшением карты */
+.ax .ax-mind.is-quick > * { transition: transform var(--duration-act-quick) ease-in, opacity var(--duration-act-quick) linear; transition-delay: 0s; }
+/* Плитки фокуса */
+.ax-scene.is-focus { z-index: 43; }
+.is-focus .ax-hero { z-index: 21; }
+.is-focus .ax-empty { background: var(--color-act-veil); animation: ax-fade var(--duration-state) both; }
+.is-focus.is-out .ax-empty { animation: ax-veil-out var(--duration-act-close) both; pointer-events: none; }
+@keyframes ax-veil-out { to { opacity: 0; } }
+.ax .ax-tile {
+  position: absolute; z-index: 23; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 20px;
+  background: var(--color-act-thought); box-shadow: var(--shadow-act-tile); transition: background-color var(--duration-fast); animation: ax-tile-in var(--duration-medium) var(--ease-slam) backwards; animation-delay: calc(var(--ax-n) * 0.28 * var(--duration-act-step));
+}
+.ax .ax-tile.is-on { background: var(--color-act-tile-on); }
+.ax-tile:active { transform: scale(0.94); }
+.ax-tile .ax-ic { width: 38px; height: 38px; }
+@keyframes ax-tile-in { from { transform: translate(var(--ax-fx), var(--ax-fy)) scale(0.2); opacity: 0; } }
+.is-chose .ax-tile, .is-out .ax-tile { pointer-events: none; }
+.is-chose .ax-tile.is-on { z-index: 26; animation: ax-tile-pop var(--duration-act-open) ease-out both; }
+@keyframes ax-tile-pop { 45% { transform: scale(1.14); } 100% { transform: scale(1.06); } }
+.is-out .ax-tiles .ax-tile { animation: ax-tile-out var(--duration-state) ease-in both; }
+@keyframes ax-tile-out { to { transform: translate(calc(var(--ax-fx) * 0.18), calc(var(--ax-fy) * 0.18)) scale(0.7); opacity: 0; } }
+
+/* Рука карт */
+.ax-hand { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
+.is-opened .ax-hand { z-index: 42; }
+.ax-hand.is-dealing { z-index: 15; }
+.ax-deck, .ax-arc { position: absolute; inset: 0; pointer-events: none; }
+/* Пока карта уменьшается, она остаётся поверх соседних. */
+.ax-hand:not(.is-dealing) .ax-arc { transition: z-index var(--duration-fast) step-end; }
+.is-opened .ax-hand .ax-arc { transition: none; }
+.ax-none { position: absolute; left: 40px; right: 40px; margin: 0; text-align: center; font-size: var(--font-size-body); line-height: 21px; }
+
+.ax-card {
+  --ax-r: 13px; --ax-drop: var(--shadow-act-card); --ax-tint: var(--color-act-work);
+  position: absolute; pointer-events: auto; touch-action: none; cursor: pointer; transform-origin: 50% 130%; outline: 0;
+  transition-property: left, top, width, height, transform; transition-duration: var(--duration-act-close); transition-timing-function: var(--ease-screen);
+}
+.ax-card.is-trip { --ax-tint: var(--color-act-trip); }
+.ax-card.is-study { --ax-tint: var(--color-act-study); }
+.ax-card.is-hobby { --ax-tint: var(--color-act-hobby); }
+.ax-card.is-health { --ax-tint: var(--color-act-health); }
+.ax-card.is-sm { --ax-r: 9px; }
+.ax-card.is-on { --ax-r: 20px; --ax-drop: var(--shadow-act-card-open); }
+.is-opened .ax-card { transition-duration: var(--duration-act-open); }
+.ax-card:focus-visible .ax-card__in { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+.ax-card__in {
+  position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: var(--ax-r); background: var(--color-act-card); isolation: isolate;
+  box-shadow: 0 0 0 1.5px var(--color-act-line), var(--ax-drop); transition: filter var(--duration-act-quick), box-shadow var(--duration-act-quick), border-radius var(--duration-act-close);
+}
+.is-opened .ax-card__in { transition-duration: var(--duration-state); }
+.ax-card.is-box .ax-card__in {
+  box-shadow: 0 0 0 1.5px var(--color-act-line), 4px -3px 0 0 var(--color-act-card), 4px -3px 0 1.5px var(--color-act-line), 8px -6px 0 0 var(--color-act-card), 8px -6px 0 1.5px var(--color-act-line), var(--ax-drop);
+}
+.ax-card.is-off .ax-card__in { filter: brightness(0.8) saturate(0.75); }
+.ax-card.is-ready .ax-card__in { box-shadow: 0 0 0 5px var(--color-cta-green), var(--ax-drop); }
+.ax-card.is-shaking .ax-card__in { animation: ax-shake var(--duration-medium); }
+
+/* Закрытая карта: сверху картинка на цвете раздела, под ней название и цена */
+.ax-shut { position: relative; display: flex; flex-direction: column; align-items: center; height: 100%; text-align: center; animation: ax-shut-in var(--duration-press) linear; }
+@keyframes ax-shut-in { from { opacity: 0.55; } }
+.ax-shut::before { content: ''; position: absolute; z-index: -1; left: 0; top: 0; width: 300px; height: 47%; background: var(--ax-tint); }
+.ax-art { flex: none; display: grid; place-items: center; }
+.ax-shut .ax-art { width: 100%; height: 47%; }
+.ax-shut .ax-ic { width: 62px; height: 62px; }
+.is-sm .ax-shut .ax-ic { width: 52px; height: 52px; }
+.is-low .ax-shut .ax-ic { width: 54px; height: 54px; }
+.is-low .is-sm .ax-shut .ax-ic { width: 48px; height: 48px; }
+/* Люди нарисованы во весь рост: стоят на нижнем краю цветного поля. */
+.ax-who { position: relative; display: grid; place-items: center; width: 72px; height: 72px; }
+.ax-who > .pa-portrait { width: 100% !important; height: 100% !important; }
+.ax-shut .ax-who { align-self: end; }
+.is-sm .ax-shut .ax-who, .is-low .ax-shut .ax-who { width: 62px; height: 62px; }
+.ax-shut__name { display: flex; align-items: center; justify-content: center; flex: 1 1 auto; padding: 0 4px; line-height: 17px; font-weight: 600; }
+.is-sm .ax-shut__name { padding: 0 2px; line-height: 14.5px; white-space: pre-line; }
+.st-lock .ax-shut .ax-art > * { filter: grayscale(0.8); opacity: 0.55; }
+.st-done .ax-shut .ax-art, .st-done .ax-shut__name, .st-wait .ax-shut .ax-art, .st-wait .ax-shut__name { opacity: 0.6; }
+
+.ax-chip { flex: none; display: flex; align-items: center; gap: 4px; max-width: calc(100% - 6px); height: 23px; padding: 0 7px; border-radius: 7px; font-weight: 700; line-height: 23px; white-space: nowrap; }
+.ax-chip.is-pay { background: var(--color-act-price-bg); color: var(--color-act-price-ink); }
+.ax-chip.is-debt { background: var(--color-act-debt-bg); color: var(--color-act-debt-ink); }
+.ax-chip.is-term { background: var(--color-act-term-bg); color: var(--color-act-term-ink); font-weight: 600; }
+.ax-shut .ax-chip { margin: 0 0 8px; }
+.is-sm .ax-shut .ax-chip { padding: 0 3px; }
+.ax-clock { position: relative; flex: none; width: 9px; height: 9px; border: 1.5px solid; border-radius: 50%; }
+.ax-clock::after { content: ''; position: absolute; left: 3.5px; top: 1.5px; width: 2.5px; height: 3.5px; border: solid; border-width: 0 0 1.5px 1.5px; }
+
+/* Отметки: сделано и повторяется */
+.ax-ok { position: absolute; top: 5px; width: 22px; height: 22px; border-radius: 50%; background: var(--color-act-check); box-shadow: 0 0 0 2px var(--color-act-card); animation: ax-slam var(--duration-medium) var(--ease-slam) both; }
+.ax-ok::after { content: ''; position: absolute; left: 8px; top: 4px; width: 5px; height: 10px; border: solid var(--color-white); border-width: 0 3px 3px 0; border-radius: 1px; transform: rotate(42deg); }
+.is-on .ax-ok { top: 9px; width: 28px; height: 28px; }
+.is-on .ax-ok::after { left: 10px; top: 5px; width: 7px; height: 13px; }
+@keyframes ax-slam { 0% { transform: scale(3.2) rotate(-30deg); opacity: 0; } 60% { transform: scale(0.8); } }
+.ax-loop { position: absolute; left: 5px; top: 5px; width: 22px; height: 22px; border-radius: 50%; background: var(--color-act-trip); box-shadow: 0 0 0 2px var(--color-act-card); animation: ax-pop var(--duration-act-open) var(--ease-slam); }
+
+/* Раскрытая карта вырастает из закрытой */
+.ax-open { position: absolute; left: 0; top: 0; transform-origin: 0 0; animation: ax-grow var(--duration-act-open) var(--ease-screen); }
+@keyframes ax-grow { from { transform: scale(var(--ax-from)); opacity: 0; } 45% { opacity: 1; } }
+.ax-open__head { display: flex; align-items: center; gap: 10px; padding: 9px 42px 9px 12px; background: var(--ax-tint); }
+.ax-open__head .ax-ic { width: 62px; height: 62px; }
+.ax-open__head .ax-who { width: 66px; height: 66px; }
+.ax-open__head b { flex: 1; min-width: 0; line-height: 22px; font-weight: 700; text-wrap: balance; }
+.ax-open__body { display: flex; flex-direction: column; padding: 12px 14px 14px; }
+.ax-open p { margin: 0; font-size: var(--font-size-small); line-height: 18px; font-weight: 500; color: var(--color-muted); text-wrap: pretty; }
+.ax-open .ax-fx { gap: 7px; margin: 0 0 9px; }
+.ax-open .ax-fx .sc-chip { gap: 5px; min-width: 58px; height: 30px; padding: 0 8px 0 9px; border-radius: 10px; font-size: var(--font-size-row); }
+.ax-open .ax-fx .sc-glyph { width: 19px; height: 19px; }
+.ax-open .ax-fx + p { padding-top: 9px; border-top: 1px dashed var(--color-act-line); }
+.ax .ax-rep { display: inline-flex; align-items: center; gap: 6px; height: 44px; font-size: var(--font-size-row); font-weight: 700; color: var(--color-focus); white-space: nowrap; }
+.ax-rep .ax-ic { width: 22px; height: 22px; transition: transform var(--duration-choice) var(--ease-screen); }
+.ax-rep.is-on .ax-ic { transform: rotate(360deg); }
+.ax .ax-open .ax-rep { width: 100%; margin: 4px 0 -4px; }
+.ax-open .ax-sw { margin-left: auto; }
+.ax-sw { position: relative; flex: none; width: 40px; height: 24px; border-radius: 12px; background: var(--color-act-off); box-shadow: inset 0 0 0 1px var(--color-act-line); transition: background var(--duration-fast); }
+.ax-sw::after { content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--color-white); box-shadow: 0 0 0 1px var(--color-act-line); transition: transform var(--duration-state) var(--ease-slam); }
+.is-on > .ax-sw { background: var(--color-chip-up-line); }
+.is-on > .ax-sw::after { transform: translateX(16px); }
+.ax-rule { display: block; margin: 8px 0 -2px; font-size: var(--font-size-caption); line-height: 16px; color: var(--color-muted); }
+.ax .ax-do { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; margin-top: 12px; padding: 0 7px 0 16px; border-radius: 12px; background: var(--color-cta-green); font-size: var(--font-size-answer); font-weight: 700; line-height: 18px; text-align: left; }
+.ax .ax-do:active { transform: scale(0.97); }
+.ax .ax-do.st-credit, .ax .ax-do.st-sure { background: var(--color-act-credit); }
+.ax .ax-do.st-lock, .ax .ax-do.st-done, .ax .ax-do.st-wait { background: var(--color-act-off); color: var(--color-act-term-ink); font-size: var(--font-size-row); }
+.ax .ax-do.st-wait, .ax .ax-do.st-done:not(:has(.ax-chip)) { justify-content: center; padding: 0 8px; }
+.ax-do .ax-chip { height: 32px; padding: 0 9px; border-radius: 9px; line-height: 32px; }
+
+/* Разделы: выбранный плавно растёт в ширину и вверх */
+.ax-suits { position: absolute; left: 12px; right: 12px; z-index: 21; display: flex; align-items: flex-end; justify-content: center; gap: 6px; height: 57px; }
+.ax .ax-suits button {
+  flex: 0 1 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; height: 48px; overflow: hidden; border-radius: 12px; background: var(--color-act-tab-off); white-space: nowrap;
+  transition: flex var(--duration-act-close) var(--ease-grow), height var(--duration-act-close) var(--ease-grow), transform var(--duration-act-close) var(--ease-grow), background-color var(--duration-fast), box-shadow var(--duration-fast);
+}
+.ax-suits .ax-ic { width: 32px; height: 32px; }
+.ax .ax-suits button.is-on { flex: 0 1 99px; height: 56px; transform: translateY(-1px); background: var(--color-white); box-shadow: 0 0 0 2px var(--color-act-tab), var(--shadow-act-tab); }
+.ax-suits span { line-height: 16px; font-weight: 600; animation: ax-fade var(--duration-state) both; }
+
+/* Выход из группы: нажимать можно на 44 в высоту */
+.ax-exit { position: absolute; left: 0; right: 0; z-index: 21; display: flex; justify-content: center; height: 30px; pointer-events: none; }
+.ax .ax-exit button { position: relative; pointer-events: auto; display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 13px 0 9px; border-radius: 10px; background: var(--color-act-back); color: var(--color-ink); font-size: var(--font-size-row); font-weight: 600; white-space: nowrap; animation: ax-exit-in var(--duration-act-open) var(--ease-screen) both; animation-delay: var(--duration-act-quick); }
+.ax-exit button::after { content: ''; position: absolute; inset: -7px -16px; }
+.ax .ax-exit button:active { scale: 0.94; }
+@keyframes ax-exit-in { from { transform: translateY(-12px); opacity: 0; } }
+.ax-chevron { width: 9px; height: 9px; margin: 0 0 0 4px; border: solid; border-width: 0 0 2.5px 2.5px; border-radius: 1px; transform: rotate(45deg); }
+
+[data-motion='reduced'] .ax *, [data-motion='reduced'] .ax *::after { animation-duration: 0.001ms !important; animation-delay: 0s !important; transition-duration: 0.001ms !important; transition-delay: 0s !important; }
