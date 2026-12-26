@@ -7,7 +7,7 @@
 // Ближние перекрывают дальних. Если родителей дома нет или нет никого, кроме родителей, планов два, как раньше.
 // Люди живые (дыхание, моргание — LivePerson; в сокращённом режиме игры — нет). Если людей много, ряды встают
 // теснее, а потом уменьшается весь кадр. Семья появляется вся сразу, когда готовы снимки всех; дальше перемены идут по
-// шагам (useFamily): исчез — облачко, повзрослел — волна, появился — прыжок. fallback (инициал игрока) — если игрока нет в данных или детали генератора не загрузились.
+// шагам (useFamily): умер — тихо растаял, уехал — облачко, повзрослел — волна, появился — прыжок. fallback (инициал игрока) — если игрока нет в данных или детали генератора не загрузились.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { PersonLook } from '../../adapters/vm/appearance';
 import { useReducedMotion } from '../motionPrefs';
@@ -17,7 +17,7 @@ import { useFrame } from '../frame/Frame';
 import { bakeBody, keyOf } from '../peeps/bake';
 import { LivePerson, bodyRes } from './LivePerson';
 import { uniqueKeys } from './familyChange';
-import { cloudDelay, hopDelay, playAged, playCloud, playHop, playSlide, playWave } from './familyMoves';
+import { cloudDelay, hopDelay, playAged, playCloud, playFade, playHop, playSlide, playWave } from './familyMoves';
 import { useFamily } from './useFamily';
 import { usePeepsStatus } from './PersonArt';
 
@@ -104,9 +104,8 @@ export function householdLayout(bodies: Person[], room: { left: number; right: n
   const me = bodies.find(p => p.m.me)!;
   const others = bodies.filter(p => p !== me);
   // Второй план — все, кроме родителей; если, кроме родителей, никого нет — родители встают вторым планом.
-  let near = others.filter(p => !p.m.far);
-  let far = others.filter(p => p.m.far);
-  if (!near.length) [near, far] = [far, []];
+  const near = others.filter(p => !p.m.far), parents = others.filter(p => p.m.far);
+  const layer = near.length ? 1 : 0;
   const slot = (p: Person, layer: 0 | 1): Slot => ({ ...p, h: p.b.headHalf, layer, s: LAYERS[layer].s });
   // Второй план делится по месту сторон: при равном месте — пополам (лишний слева), а когда справа места меньше (там
   // кнопки времени, 17.11) — больше людей встаёт слева, чтобы кадр не мельчал из-за одной стороны.
@@ -114,10 +113,11 @@ export function householdLayout(bodies: Person[], room: { left: number; right: n
   const nL = Math.min(near.length, Math.round(near.length * wL));
   const left = near.slice(0, nL).reverse().map(p => slot(p, 0)); // от ближнего к игроку
   const right = near.slice(nL).map(p => slot(p, 0));
-  // Родители — по краям, по одному на сторону: первый — туда, где меньше людей (при равенстве — слева), дальше поочерёдно.
-  // Родителей двое — первый всегда слева: иначе при рождении брата или сестры они менялись бы местами.
-  let toLeft = far.length > 1 || left.length <= right.length;
-  for (const p of far) { (toLeft ? left : right).push(slot(p, 1)); toLeft = !toLeft; }
+  // Родители — по краям, у каждого своя сторона: мама справа, остальные слева. Когда один из них уходит или умирает,
+  // второй остаётся на месте, а не перебегает через кадр. Двое на одну сторону не встают.
+  const isMom = (p: Person) => p.m.key.startsWith('mom|');
+  const sameSide = parents.length > 1 && parents.every(p => isMom(p) === isMom(parents[0]!));
+  parents.forEach((p, i) => ((sameSide ? i % 2 : isMom(p)) ? right : left).push(slot(p, layer)));
   const meHalf = me.b.headHalf;
   const L = side(left, meHalf, overlapFor(left, meHalf, room.left));
   const R = side(right, meHalf, overlapFor(right, meHalf, room.right));
@@ -142,8 +142,10 @@ export function householdLayout(bodies: Person[], room: { left: number; right: n
 
 type Room = { c: number; left: number; right: number; h: number; /** Сцена вокруг области людей: её левый край, ширина и поля сверху и снизу. */ x: number; w: number; top: number; low: number };
 
-export function Household({ members, badge, label, fallback, instant = false, delay = 0, onBusy }: {
+export function Household({ members, lost, badge, label, fallback, instant = false, delay = 0, onBusy }: {
   members: HouseholdMemberView[]; badge: ReactNode; label: string; fallback: ReactNode;
+  /** Кого больше нет в живых (look.id): они исчезают спокойно, без облачка. */
+  lost?: string[] | undefined;
   /** Перемены без движения (пропуск, конец жизни). */
   instant?: boolean;
   /** Пауза перед движением, мс: экран решения ещё растворяется. */
@@ -181,7 +183,7 @@ export function Household({ members, badge, label, fallback, instant = false, de
     drawing: look => keyOf(bodyOf(look).svg),
     prepare: list => Promise.all(list.map(m => bakeBody(bodyOf(m.look!).svg, householdRes(m.me, frame.k)))),
     instant: instant || reduced || !up,
-    delay, onBusy,
+    delay, onBusy, lost,
   });
 
   const shown = layers[layers.length - 1]!.members;
@@ -211,6 +213,7 @@ export function Household({ members, badge, label, fallback, instant = false, de
       if (!at) return;
       if (step.kind === 'cloud') playCloud(air, at, cloudDelay(i, people.length));
       const whole = p.querySelector<HTMLElement>('.pa-home__move')!, figure = p.querySelector<HTMLElement>('.pa-home__body')!;
+      if (step.kind === 'fade') playFade(air, whole, figure, at);
       if (step.kind === 'hop') playHop(air, whole, figure, at, at.baby, hopDelay(i, people.length));
       if (step.kind === 'wave') playAged(air, figure, at, (at.x - room.x) / (room.w || 1));
     });

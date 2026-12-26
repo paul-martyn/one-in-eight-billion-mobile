@@ -1,18 +1,20 @@
 // Порядок показа перемен в семье. Сцена не перескакивает к новому снимку, а проходит перемены по шагам: сначала
-// облачка (кого больше нет), потом волна (кто повзрослел), потом прыжки (кто появился). Перемены, которые случились
+// тихо тают умершие, потом облачка (кто уехал), потом волна (кто повзрослел), потом прыжки (кто появился). Перемены, которые случились
 // по дороге, показываются следующим заходом — сразу все вместе, очередь не копится.
 import { useEffect, useRef, useState } from 'react';
 import { familyChange, type FamilyMember } from './familyChange';
-import { CLOUD_COVER_MS, CLOUD_MS, HOP_MS, SLIDE_MS, WAVE_MS, cloudDelay, hopDelay } from './familyMoves';
+import { CLOUD_COVER_MS, CLOUD_MS, FADE_MS, HOP_MS, SLIDE_MS, WAVE_MS, cloudDelay, hopDelay } from './familyMoves';
 
 /** Одна раскладка семьи. Во время волны их две: прежняя и новая, у новой номер больше. */
 export type FamilyLayer<M> = { id: number; members: M[] };
 /** Что сейчас происходит и с кем (ключи людей). */
-export type FamilyStep = { kind: 'still' | 'cloud' | 'wave' | 'hop'; who: string[] };
+export type FamilyStep = { kind: 'still' | 'fade' | 'cloud' | 'wave' | 'hop'; who: string[] };
 type View<M> = { layers: FamilyLayer<M>[]; step: FamilyStep };
 
 type Options<M> = {
   drawing: (look: NonNullable<FamilyMember['look']>) => string;
+  /** Кого больше нет в живых (look.id). */
+  lost?: string[] | undefined;
   /** Готовит снимки людей заранее, чтобы движение не началось с пустого места. */
   prepare: (members: M[]) => Promise<unknown>;
   /** Без движения: сокращённый режим, пропуск до конца, жизнь закончилась. */
@@ -75,9 +77,20 @@ export function useFamily<M extends FamilyMember>(target: M[], opts: Options<M>)
         const c = change();
         if (quiet(c)) { show(c.next); break; }
         const keys = (list: M[]) => list.map(m => m.key);
-        if (c.left.length) {
-          const gone = new Set(keys(c.left)), last = cloudDelay(c.left.length - 1, c.left.length);
-          show(on.current.members, { kind: 'cloud', who: keys(c.left) });
+        // Ключ на сцене мог остаться от прежнего имени, поэтому умершие ищутся по look.id.
+        const isLost = (m: M) => !!now.current.lost?.includes(m.look!.id);
+        const died = keys(c.left.filter(isLost)), moved = keys(c.left.filter(m => !isLost(m)));
+        if (died.length) {
+          show(on.current.members, { kind: 'fade', who: died });
+          await wait(FADE_MS);
+          if (!live()) return;
+          show(on.current.members.filter(m => !died.includes(m.key)));
+          await wait(SLIDE_MS);
+          if (!live()) return;
+        }
+        if (moved.length) {
+          const gone = new Set(moved), last = cloudDelay(moved.length - 1, moved.length);
+          show(on.current.members, { kind: 'cloud', who: moved });
           await wait(last + CLOUD_COVER_MS + 20);
           if (!live()) return;
           show(on.current.members.filter(m => !gone.has(m.key)));

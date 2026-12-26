@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../../../i18n';
 import { gestureId, useAdapter } from '../../../adapters/useGame';
 import type { JournalEntryVM, LifeVM } from '../../../adapters/viewModels';
-import { householdAppearances } from '../../../adapters/vm/appearance';
+import { householdScene } from '../../../adapters/vm/appearance';
 import type { StatKey } from '../../../ui/components';
 import { useReducedMotion } from '../../../ui/motionPrefs';
 import { useSharedCoreView } from '../../../ui/people/hooks';
@@ -154,7 +154,8 @@ export function Scene({ life, waiting, enabled, over, flash, award, calling, ins
   };
 
   const initial = Array.from(life.given || life.name || '?')[0] ?? '?';
-  const household = useSharedCoreView(householdAppearances);
+  const scene = useSharedCoreView(householdScene);
+  const household = scene?.people;
   const members = useMemo<HouseholdMemberView[]>(
     // Семья клином: родители — дальний план, по краям (Household).
     () => (household ?? []).map(p => ({ key: p.look?.id ?? p.role, look: p.look, me: p.role === 'me', far: p.role === 'par' })),
@@ -174,7 +175,7 @@ export function Scene({ life, waiting, enabled, over, flash, award, calling, ins
     <header className={`lt-scene ${over ? 'is-over' : ''}`}>
       <div className="lt-art" aria-hidden="true"><span className="lt-art__light" /></div>
       <TopStats life={life} waiting={waiting} flash={flash} award={award} />
-      <Household members={members} badge={<Crystal calling={calling} />} label={homeLabel} fallback={hero} instant={instant || over} delay={delay} onBusy={onBusy} />
+      <Household members={members} lost={scene?.lost} badge={<Crystal calling={calling} />} label={homeLabel} fallback={hero} instant={instant || over} delay={delay} onBusy={onBusy} />
       {over ? null : (
         <>
           {life.fastForward && <p className="lt-ffbadge" role="status"><FastGlyph />{t('life.ffBadge')}</p>}
