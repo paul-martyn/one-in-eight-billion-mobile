@@ -137,7 +137,8 @@
 .lt-ffbadge svg { width: 14px; height: 14px; }
 
 /* Кристалл над игроком (холст v322) */
-.lt-gem { display: block; width: 14px; height: 20px; filter: drop-shadow(0 2px 2px var(--color-gem-shadow)); animation: lt-gem 2.4s ease-in-out infinite; }
+.lt-gem { display: block; width: 14px; height: 20px; will-change: transform; animation: lt-gem 2.4s ease-in-out infinite; }
+.lt-gem__shade { fill: var(--color-gem-shadow); stroke: var(--color-gem-shadow); opacity: 0.45; }
 .lt-gem svg { display: block; overflow: visible; }
 /* Перед решением вместо кристалла всплывает мысль с вопросом (LifeScreen.useDecisionCall). */
 .lt-mark { position: relative; display: block; }
@@ -155,7 +156,7 @@
 
 /* ---- Полоса года (холст «Жизнь · шаги», шаг 4, 17.11) ----
  * Во всю ширину на стыке шапки и плашек, заходит на низ шапки (--yb-over). Тёмная дорожка, жёлтая заливка — доля года
- * (scaleX, пишет YearBar каждый кадр), слева «Возраст N», справа следующий возраст. Текст белый с ровной обводкой
+ * (scaleX, ведёт анимация YearBar), слева «Возраст N», справа следующий возраст. Текст белый с ровной обводкой
  * кольцом (без утолщения книзу), по центру высоты — хвосты букв не касаются нижней границы.
  */
 .yb {
@@ -164,7 +165,7 @@
   box-shadow: var(--shadow-switch-track); transition: filter var(--duration-milestone) ease;
 }
 .yb__fill {
-  position: absolute; left: 0; top: 0; bottom: 0; width: 100%; transform-origin: 0 50%; transform: scaleX(0);
+  position: absolute; left: 0; top: 0; bottom: 0; width: 100%; transform-origin: 0 50%; transform: scaleX(0); will-change: transform;
   background: linear-gradient(var(--color-year-fill-hi), var(--color-year-fill)); box-shadow: var(--shadow-gloss);
 }
 .yb__age, .yb__next { position: absolute; top: 0; line-height: 22px; font-weight: 700; color: var(--color-white); font-variant-numeric: tabular-nums; }

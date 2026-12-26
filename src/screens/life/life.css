@@ -1,5 +1,7 @@
 /* Хост вкладок жизни, окно паузы, сообщения (экран решения — decision/decision.css). Значения — LiveCute.dc.html. */
 .lf__body, .lf__stage, .lf__pane { position: absolute; inset: 0; }
+/* Пауза, пропуск и конец жизни: сцена под окном замирает, телефон отдыхает. */
+.lf.is-held .pa-live > img, .lf.is-held .lt-gem { animation-play-state: paused; }
 .lf__pane.is-current { z-index: 2; }
 .lf__pane.is-leaving { z-index: 1; pointer-events: none; }
 
@@ -9,7 +11,6 @@
    (бледно-красные строки), «Отмена» жёлтая и «Закончить жизнь» красная, без крестика. */
 .ps-layer {
   position: absolute; inset: 0; z-index: 30; background: var(--color-backdrop-strong);
-  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
 }
 .ps-wrap {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px;

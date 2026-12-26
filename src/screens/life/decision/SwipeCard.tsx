@@ -170,7 +170,7 @@ export function SwipeCard({ root, answers, look, reduced, ready, busy, onChoose,
     >
       <div className="dc-halves" aria-hidden="true"><i className="is-l" /><i className="is-r" /></div>
       <div ref={card} className="dc-card">
-        <div ref={pic} className={`dc-pic${reduced ? '' : ' peeps-idle'}`}><PersonFigure look={look} height={figure} fallback={fallback} /></div>
+        <div ref={pic} className={`dc-pic${reduced ? '' : ' is-alive'}`}><PersonFigure look={look} height={figure} fallback={fallback} /></div>
         {children}
       </div>
       <div className="dc-low">

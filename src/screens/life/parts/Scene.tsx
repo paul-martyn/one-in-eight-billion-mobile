@@ -23,6 +23,9 @@ function Crystal({ calling }: { calling: boolean }) {
     <span className={`lt-mark${calling ? ' is-calling' : ''}`} aria-hidden="true">
       <span className="lt-gem">
       <svg width="14" height="20" viewBox="0 0 18 26">
+        {/* Тень нарисована двумя полупрозрачными силуэтами: фильтр над движущимся значком пересчитывался бы каждый кадр. */}
+        <path className="lt-gem__shade" d="M9 3.8 L16.8 15.6 L9 27.4 L1.2 15.6 Z" strokeWidth="1.6" strokeLinejoin="round" />
+        <path className="lt-gem__shade" d="M9 3.8 L16.8 15.6 L9 27.4 L1.2 15.6 Z" strokeWidth="4.4" strokeLinejoin="round" />
         <path d="M9 1.2 L1.2 13 L9 24.8 Z" fill="#9be57a" />
         <path d="M9 1.2 L16.8 13 L9 24.8 Z" fill="#62c43f" />
         <path d="M1.2 13 H16.8" stroke="#2f5a17" strokeWidth="1.1" opacity="0.35" />
