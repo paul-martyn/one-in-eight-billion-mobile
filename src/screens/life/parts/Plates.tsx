@@ -1,9 +1,9 @@
 // Две плашки-сведения под полосой года (холст «Жизнь · шаги», шаг 4, 17.11): слева занятие — школа, работа или статус
 // (≈ 2/3 ширины): подпись капсом тёмная, ниже текст обычным шрифтом, приглушённый, с заглавной буквы, в одну строку
-// (длинный — «…»); справа деньги (≈ 1/3): одно тёмное число по центру, долг — красным (единый вид денег,
-// 25.12). Возраста здесь нет — он на полосе года. Плашки не нажимаются: без «губы», рамка как у журнала; значок 26 без
+// (длинный — «…»); справа деньги (≈ 1/3): общий кошелёк (ui/Wallet, 26.12), долг — красный. Возраста здесь нет — он на полосе года. Плашки не нажимаются: без «губы», рамка как у журнала; значок 26 без
 // подложки. Значения — из снимка (life), формул здесь нет.
 import { t } from '../../../i18n';
+import { Wallet } from '../../../ui/Wallet';
 import type { LifeVM } from '../../../adapters/viewModels';
 
 const INK = 'var(--color-ink)';
@@ -30,9 +30,6 @@ const HomeIcon = () => (
   </svg>
 );
 
-/** Сумма — кегль по длине строки, чтобы влезала целиком в узкую плашку. */
-const numSize = (s: string) => (s.length <= 7 ? '' : s.length <= 9 ? ' lp__value--m' : s.length <= 11 ? ' lp__value--s' : ' lp__value--xs');
-
 const OCC = {
   school: { icon: <SchoolIcon />, label: 'life.plate.school' },
   work: { icon: <WorkIcon />, label: 'life.plate.work' },
@@ -51,11 +48,8 @@ export function Plates({ life }: { life: LifeVM }) {
           <span className="lp__occ">{life.occupation.text || '—'}</span>
         </span>
       </li>
-      <li className="lp__plate lp__plate--money">
-        <span className="lp__sum">
-          <span className="sr-only">{t('life.plate.money')}: </span>
-          <b className={`lp__value${numSize(money)}${/^[-−]/.test(money) ? ' is-debt' : ''}`}>{money}</b>
-        </span>
+      <li className="lp__money">
+        <Wallet value={money} width={86} />
       </li>
     </ul>
   );

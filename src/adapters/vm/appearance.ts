@@ -439,3 +439,12 @@ export function playerAppearance(T: Top): PersonLook | null {
   const h = num(S.st?.h);
   return make(life, 'me', age, S.sex, T.skinMe(), { origin: familyOrigin(T), kin: parentFor(kin, S.sex), deathH: dead && h != null ? h : undefined });
 }
+
+/**
+ * Друг в поездке. У друзей в игре нет ни имени, ни внешности, поэтому это просто ровесник из той же страны: один и тот
+ * же всю жизнь.
+ */
+export function strangerAppearance(T: Top): PersonLook | null {
+  const S = T.S as Any;
+  return S?.name ? make(lifeKey(T), 'friend', S.age, S.sex, null, { origin: localOrigin(T) }) : null;
+}

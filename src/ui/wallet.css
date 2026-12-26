@@ -1,0 +1,20 @@
+/* Кошелёк: кожаный бумажник с застёжкой слева и строчкой по краю. */
+.wallet { position: relative; display: inline-block; color: var(--color-wallet-ink); font-family: var(--font-display); }
+.wallet__body {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 3px; height: 38px; padding: 0 10px 0 22px;
+  border-radius: 9px 9px 13px 13px; background: linear-gradient(var(--color-wallet-top), var(--color-wallet-low)); box-shadow: var(--shadow-wallet);
+  font-size: var(--font-size-body); font-weight: 700; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.wallet__body.is-hit { animation: wallet-hit var(--duration-act-open) ease-out; }
+.wallet__body::before { content: ''; position: absolute; inset: 3px 3px 3px 4px; border: 1.5px dashed var(--color-wallet-stitch); border-radius: 6px 6px 10px 10px; pointer-events: none; }
+.wallet__cur { font-style: normal; font-weight: 600; color: var(--color-wallet-mark); }
+.wallet__sum .wallet__cur { margin-right: 1px; }
+.wallet__clasp { position: absolute; z-index: 1; left: -1px; width: 18px; height: 20px; border-radius: 0 10px 10px 0; background: radial-gradient(circle at 9px 50%, var(--color-cta) 0 3.5px, transparent 4px), var(--color-wallet-flap); }
+.wallet.is-debt .wallet__body { background: linear-gradient(var(--color-wallet-debt-top), var(--color-wallet-debt-low)); }
+.wallet__spent {
+  position: absolute; z-index: 2; right: 2px; top: 4px; font-size: var(--font-size-lead); font-style: normal; font-weight: 700; line-height: 1; white-space: nowrap;
+  color: var(--color-chip-down-ink); text-shadow: var(--text-outline-spent); pointer-events: none; animation: wallet-spent calc(var(--duration-milestone) * 1.4) ease-out both;
+}
+@keyframes wallet-hit { 40% { transform: scale(1.22); } }
+@keyframes wallet-spent { 0% { opacity: 0; } 15% { transform: translateY(38px) scale(1.15); opacity: 1; } 70% { opacity: 1; } 100% { transform: translateY(66px); opacity: 0; } }
+[data-motion='reduced'] .wallet__body, [data-motion='reduced'] .wallet__spent { animation-duration: 0.001ms; }

@@ -14,6 +14,11 @@
     "choiceLaunch": [0.25, 0.7, 0.4, 1],
     "sineInOut": [0.37, 0, 0.63, 1],
     "settleIn": [0.4, 0, 0.6, 1],
+    "fan": [0.32, 0.1, 0.15, 1],
+    "grow": [0.25, 0.8, 0.3, 1],
+    "slam": [0.3, 1.5, 0.5, 1],
+    "flyOver": [0.5, 0.02, 0.3, 1],
+    "flyUp": [0.72, -0.3, 0.4, 1],
     "easeOutCubic": "1-(1-t)^3",
     "easeOutQuart": "1-(1-t)^4"
   },
@@ -25,7 +30,13 @@
     "medium": 400,
     "slow": 600,
     "milestone": 1200,
-    "choice": 460
+    "choice": 460,
+    "actQuick": 140,
+    "actClose": 260,
+    "actOpen": 320,
+    "actFly": 950,
+    "actFall": 800,
+    "actStep": 100
   },
   "screenTransitions": [
     { "id": "screen.fade", "trigger": "navigate (default)", "from": "*", "to": "*", "durationMs": 380, "delayMs": 0, "easing": "ease", "enter": { "opacity": [0, 1] }, "exit": null, "interrupt": "jump-to-end; new transition starts from the current screen", "input": "only the arriving screen receives input" },

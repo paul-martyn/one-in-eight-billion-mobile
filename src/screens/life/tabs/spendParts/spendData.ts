@@ -1,4 +1,4 @@
-// Данные раздела «Spend & invest» для вкладок Activities и Money.
+// Данные раздела «Spend & invest» для вкладок People и Money.
 // Стабильные builders модуля для useCoreView: лист оригинала (spendView) плюс две
 // подписи самого листа, которых нет в SpendView, — переводом оригинала по его
 // корейскому ключу (openShop, game.en.js 208744): «무료» у бесплатного пункта и
@@ -23,5 +23,5 @@ function spendData(T: Top, tab: SpendTab): SpendData | null {
   return { view, free: L1(T, '무료'), noMoney: L1(T, '돈이 모자라요') };
 }
 
-export const activitiesSpend = (T: Top) => spendData(T, 'activities');
+export const peopleSpend = (T: Top) => spendData(T, 'people');
 export const moneySpend = (T: Top) => spendData(T, 'money');

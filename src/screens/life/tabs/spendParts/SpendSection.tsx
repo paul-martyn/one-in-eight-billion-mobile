@@ -1,4 +1,4 @@
-// Раздел «Spend & invest» оригинала на вкладке Activities или Money (openShop,
+// Раздел «Spend & invest» оригинала на вкладке People или Money (openShop,
 // game.en.js 208723-208891, разложенный по вкладкам в adapters/vm/spend.ts):
 // «Worth doing now» → остальное под «More (N)» → «Ways of living» (настройки и
 // автопривычки). Рискованные пункты (SHOP_ASK) — через окно подтверждения;
@@ -20,7 +20,7 @@ import { MoreChevron } from './spendIcons';
 import './spend.css';
 
 /** Раскрыт ли список «More (N)» — помнится между посещениями вкладки (как UI.shopMore оригинала). */
-const moreOpen: Record<SpendTab, boolean> = { activities: false, money: false };
+const moreOpen: Record<SpendTab, boolean> = { activities: false, money: false, people: false };
 
 /** Оповещение 'spend' дублирует окно результата — убираем его в том же касании. */
 function dropSpendNotices(adapter: GameAdapter) {

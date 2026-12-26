@@ -161,22 +161,14 @@
 .lp__icon svg { display: block; width: 26px; height: 26px; }
 .lp__text { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
 .lp__label { font-size: var(--font-size-label); font-weight: 700; line-height: 14px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lp__value {
-  font-size: var(--font-size-lead); font-weight: 700; line-height: 22px; font-variant-numeric: tabular-nums; color: var(--color-ink-dark);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.lp__value.is-debt { color: var(--color-money-down); }
-.lp__value--m { font-size: var(--font-size-body); }
-.lp__value--s { font-size: var(--font-size-small); }
-.lp__value--xs { font-size: var(--font-size-caption); }
 /* Занятие (класс, должность, статус): обычный шрифт, приглушённый, одна строка, длинное — «…» (вариант Б, 17.11). */
 .lp__occ {
   font-size: var(--font-size-caption); font-weight: 500; line-height: 17px; color: var(--color-muted);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-/* Деньги: одно число по центру плашки. */
-.lp__plate--money { padding: 0 8px; }
-.lp__sum { flex: 1 1 auto; display: flex; justify-content: center; min-width: 0; }
+/* Деньги: кошелёк во всю ширину своей трети. */
+.lp__money { display: grid; min-width: 0; }
+.lp__money .wallet { display: block; }
 
 /*
  * ---- Блок «Журнал» / «Фокус» (холст v411, 17.11): лист, под ним две вкладки по 120 по центру, между ними 6 ----
