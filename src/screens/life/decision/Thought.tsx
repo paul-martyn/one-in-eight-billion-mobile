@@ -1,15 +1,18 @@
 // Общая мысль: все ответы строками в одном пузыре над героем, от головы к пузырю идут точки. Выбор в два действия:
 // по нажатию остальные строки гаснут, выбранная едет наверх пузыря и раскрывается условиями и кнопками «Назад» и
 // «Выбрать». У питомца второй шаг — имя. Недоступный ответ раскрывается причиной, выбрать его нельзя.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
 import { t } from '../../../i18n';
 import type { AnswerVM } from '../../../adapters/vm/answers';
 import type { DecisionExtraVM } from '../../../adapters/vm/life';
 import type { PersonLook } from '../../../adapters/vm/appearance';
 import { useBack } from '../../../flow/useBack';
 import { useFrame } from '../../../ui/frame/Frame';
+import { PersonFigure } from '../../../ui/people/PersonArt';
+import { BODY_BOX } from '../../../ui/peeps/peeps';
 import { DiceArt, isPet, PetArt } from './art';
-import { placeHero } from './hero';
+import { tallOf } from './hero';
 import { capital, Effects, hasMore, Row } from './parts';
 
 /** Шаги подгонки, если тесно: высота строки, рост героя, поле под ним, мелкий ли шрифт. Текст всегда целиком. */
@@ -32,15 +35,19 @@ const ALONE = 1.25, EDGE = 22;
 
 type Open = { a: AnswerVM; top: number; left: number; height: number; at: number };
 
-export function Thought({ root, answers, nameInput, look, reduced, ready, onChoose }: {
+export function Thought({ root, answers, nameInput, look, reduced, ready, onChoose, fallback }: {
   root: RefObject<HTMLDivElement | null>;
   answers: AnswerVM[]; nameInput: DecisionExtraVM['nameInput']; look: PersonLook | null; reduced: boolean;
   ready: () => boolean; onChoose: (k: string, note: string) => void;
+  fallback: ReactNode;
 }) {
   const { H, bottom } = useFrame();
   const bubble = useRef<HTMLDivElement | null>(null);
   const detail = useRef<HTMLDivElement | null>(null);
   const trail = useRef<HTMLDivElement | null>(null);
+  const figure = useRef<HTMLDivElement | null>(null);
+  /** Видимый рост героя, поле под ним и высота рамки его рисунка. */
+  const [stand, setStand] = useState({ hero: FIT[0]![1], feet: FIT[0]![2], box: FIT[0]![1] });
   /** Верх пузыря, его высота и предел: нужны раскрытию. */
   const place = useRef({ top: 0, height: 0, max: 0 });
   const [open, setOpen] = useState<Open | null>(null);
@@ -52,8 +59,7 @@ export function Thought({ root, answers, nameInput, look, reduced, ready, onChoo
 
   const fit = useCallback(() => {
     const el = root.current, b = bubble.current, q = el?.querySelector<HTMLElement>('.dc-q');
-    const screen = el?.closest<HTMLElement>('.lf');
-    if (!el || !b || !q || !screen) return;
+    if (!el || !b || !q) return;
     const deepest = nameInput ? DEEP_NAME : answers.some(hasMore) ? DEEP : 0;
     b.style.height = '';
     const [row0, hero0, foot0] = FIT[0]!;
@@ -69,7 +75,8 @@ export function Thought({ root, answers, nameInput, look, reduced, ready, onChoo
       const top = head - TRAIL - h;
       place.current = { top, height: h, max: Math.max(max, h) };
       b.style.top = `${top}px`;
-      placeHero(screen, hero, feet);
+      const box = (hero * BODY_BOX.h) / tallOf(figure.current);
+      setStand(s => (s.hero === hero && s.feet === feet && s.box === box ? s : { hero, feet, box }));
       setTrail(trail.current, H - head);
       break;
     }
@@ -115,7 +122,13 @@ export function Thought({ root, answers, nameInput, look, reduced, ready, onChoo
   const fold = () => {
     const b = bubble.current, d = detail.current;
     if (!open || !b || !d || folding.current || performance.now() - open.at < GUARD_MS) return;
-    const done = () => { folding.current = false; setOpen(null); };
+    // Пузырь остаётся на месте списка, пока React убирает раскрытый ответ: иначе на кадр он вернулся бы к раскрытому размеру.
+    const done = () => {
+      Object.assign(b.style, { height: `${place.current.height}px`, top: `${place.current.top}px` });
+      b.getAnimations().forEach(x => x.cancel());
+      folding.current = false;
+      flushSync(() => setOpen(null));
+    };
     if (reduced) return done();
     folding.current = true;
     d.classList.add('is-out');
@@ -125,7 +138,7 @@ export function Thought({ root, answers, nameInput, look, reduced, ready, onChoo
     const head = d.querySelector<HTMLElement>('.dc-det__head');
     const run = head?.animate([{ transform: 'none', scale: head.style.scale || '1' }, { transform: shift.current, scale: '1' }], BACK);
     if (!run) return done();
-    run.onfinish = () => { b.getAnimations().forEach(x => x.cancel()); done(); };
+    run.onfinish = done;
   };
   useBack(fold, { layer: 'dialog', enabled: !!open });
 
@@ -144,6 +157,10 @@ export function Thought({ root, answers, nameInput, look, reduced, ready, onChoo
   return (
     <>
       {open ? <div className="dc-outside" onClick={fold} aria-hidden="true" /> : null}
+      <div ref={figure} className={`dc-hero${reduced ? '' : ' is-alive'}`} style={{ bottom: stand.feet }} aria-hidden="true">
+        <i style={{ width: stand.hero * 0.48 }} />
+        <PersonFigure look={look} height={stand.box} fallback={fallback} />
+      </div>
       <div ref={trail} className="dc-trail" aria-hidden="true"><i /><i /></div>
       <div ref={bubble} className={`dc-thought${plain ? ' is-plain' : ''}${open ? ' is-open' : ''}`}>
         <div className="dc-list" inert={open ? true : undefined}>

@@ -177,7 +177,7 @@ function shiftIn(s: HTMLElement, top: number, award: boolean) {
 }
 const SHIFT_MS = 340, SHIFT_EASE = 'cubic-bezier(0.25, 0.8, 0.3, 1)';
 /** Экран жизни уже почти на месте. */
-const AWARD_IN_MS = 420;
+const AWARD_IN_MS = 300;
 
 /** Первая видимая карточка ленты и её расстояние от верха видимой части. */
 function readAnchor(s: HTMLElement, top: number): { top: number; key: string; dy: number } | null {

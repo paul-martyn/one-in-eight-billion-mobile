@@ -39,7 +39,6 @@ export function LifeTab({ active, onBusy, calling = false }: TabProps) {
   }
   return (
     <section ref={box} className={`lt ${over ? 'is-over' : ''}`} aria-label={t('tab.life')}>
-      <div className="lt__sky" aria-hidden="true" />
       <Scene life={life} waiting={waiting} enabled={active} over={over} flash={flash} award={award.view} calling={calling} />
       <YearBar age={life.age} over={over} />
       <Plates life={life} />
