@@ -15,20 +15,23 @@ import { FxArrows, FxChips, MoneyChip, STAT_PATH } from './StatChips';
 const PAGE = 120;
 type Tab = 'journal' | 'focus';
 
-export function Journal({ journal, offset, freshFrom, reduced, lifeSeq, over = false, life, enabled }: {
+export function Journal({ journal, offset, freshFrom, reduced, lifeSeq, over = false, life, enabled, award = false }: {
   journal: JournalEntryVM[]; offset: number; freshFrom: number; reduced: boolean; lifeSeq: number;
   /** Жизнь закончилась: остаётся только дневник, он возвращается к началу, где последняя запись. */
   over?: boolean;
   life: LifeVM; enabled: boolean;
+  /** Только что принято решение: его запись должна быть видна — журнал открыт и отлистан к началу. */
+  award?: boolean;
 }) {
   const [tab, setTab] = useState<Tab>('journal');
   const shown: Tab = over ? 'journal' : tab;
   const id = useId();
+  useEffect(() => { if (award) setTab('journal'); }, [award]);
   return (
     <section className={`lb${shown === 'journal' ? ' lb--journal' : ''}`} aria-label={t('life.tabs')}>
       <div className="lb__box">
         {shown === 'journal'
-          ? <JournalList id={`${id}-pj`} tab={`${id}-j`} journal={journal} offset={offset} freshFrom={freshFrom} reduced={reduced} lifeSeq={lifeSeq} over={over} />
+          ? <JournalList id={`${id}-pj`} tab={`${id}-j`} journal={journal} offset={offset} freshFrom={freshFrom} reduced={reduced} lifeSeq={lifeSeq} over={over} award={award} />
           : <FocusList id={`${id}-pf`} tab={`${id}-f`} life={life} enabled={enabled} />}
       </div>
       <div className="lb__tabs" role="tablist" aria-label={t('life.tabs')}>
@@ -73,8 +76,8 @@ function TabButton({ id, panel, on, onClick, children }: { id: string; panel: st
 /** Элемент ленты: запись и (у решения) её последствие — следующая запись того же года с флагом «ваш выбор». */
 type Item = { e: JournalEntryVM; abs: number; out: JournalEntryVM | null; fresh: boolean };
 
-function JournalList({ id, tab, journal, offset, freshFrom, reduced, lifeSeq, over }: {
-  id: string; tab: string; journal: JournalEntryVM[]; offset: number; freshFrom: number; reduced: boolean; lifeSeq: number; over: boolean;
+function JournalList({ id, tab, journal, offset, freshFrom, reduced, lifeSeq, over, award }: {
+  id: string; tab: string; journal: JournalEntryVM[]; offset: number; freshFrom: number; reduced: boolean; lifeSeq: number; over: boolean; award: boolean;
 }) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -102,7 +105,11 @@ function JournalList({ id, tab, journal, offset, freshFrom, reduced, lifeSeq, ov
     const s = scrollRef.current;
     if (!s) return;
     const a = anchor.current;
-    if (a && topKey > a.top && s.scrollTop > 4) {
+    const came = !!a && topKey > a.top;
+    if (came && (award || s.scrollTop <= 4)) {
+      s.scrollTop = 0;
+      if (items[0]!.fresh) shiftIn(s, a.top, award);
+    } else if (a && came) {
       const el = s.querySelector<HTMLElement>(`[data-k="${a.key}"]`);
       if (el) s.scrollTop = el.offsetTop - a.dy;
     }
@@ -121,7 +128,7 @@ function JournalList({ id, tab, journal, offset, freshFrom, reduced, lifeSeq, ov
         <div className="lb__content">
           {total === 0 && <p className="lb__empty">{t('life.journalEmpty')}</p>}
           <ol className="lc" aria-label={t('life.newestFirst')}>
-            {items.map(({ e, abs, out, fresh }) => <Card key={abs} k={abs} e={e} out={out} fresh={fresh} />)}
+            {items.map(({ e, abs, out }) => <Card key={abs} k={abs} e={e} out={out} />)}
           </ol>
           {from > 0 && (
             <button type="button" className="lb__more" onClick={() => setLimit({ seq: lifeSeq, n: n + PAGE })}>
@@ -130,10 +137,47 @@ function JournalList({ id, tab, journal, offset, freshFrom, reduced, lifeSeq, ov
           )}
         </div>
       </div>
+      <span className="lb__fade" aria-hidden="true" /><span className="lb__fade lb__fade--low" aria-hidden="true" />
       <ScrollRail el={scrollRef} />
     </>
   );
 }
+
+/**
+ * Новая запись выезжает сверху и толкает вниз прежние: вся видимая лента едет одним движением. Двигаются только
+ * transform и opacity с обычным замещением — такие анимации телефон ведёт сам, без пересчёта страницы в каждом кадре.
+ * Запись о решении ждёт, пока вернётся экран жизни, и раскрывается по частям: ответ, что из него вышло, значки.
+ */
+function shiftIn(s: HTMLElement, top: number, award: boolean) {
+  const cards = [...s.querySelectorAll<HTMLElement>('.lc__card')];
+  const n = cards.filter(c => Number(c.dataset.k) > top).length;
+  const from = cards[0], to = cards[n];
+  if (!from || !n) return;
+  const delay = award ? AWARD_IN_MS : 0;
+  // Лента ещё едет от прошлой записи — продолжаем с того места, где она сейчас.
+  const now = to ? new DOMMatrixReadOnly(getComputedStyle(to).transform).m42 : 0;
+  const dy = (to ? to.offsetTop - from.offsetTop : from.offsetHeight) - now;
+  const seen = s.clientHeight;
+  for (const c of cards.slice(0, n + 8)) {
+    if (c.offsetTop - dy > seen) break;
+    c.getAnimations().forEach(a => { if (a.id === 'shift') a.cancel(); });
+    c.animate([{ transform: `translateY(${-dy}px)` }, { transform: 'none' }], { id: 'shift', duration: SHIFT_MS, delay, easing: SHIFT_EASE, fill: 'backwards' });
+  }
+  const show = (el: Element, wait: number, duration: number) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration, delay: wait, easing: 'ease-out', fill: 'backwards' });
+  for (const c of cards.slice(0, n)) {
+    show(c, delay, 180);
+    if (!award) continue;
+    const res = c.querySelector('.lc__res');
+    if (res) show(res, delay + 280, 220);
+    c.querySelectorAll('.sc-chip').forEach((chip, i) => chip.animate(
+      [{ opacity: 0, transform: 'scale(0.5)' }, { opacity: 1, transform: 'scale(1.08)', offset: 0.7 }, { opacity: 1, transform: 'none' }],
+      { duration: 240, delay: delay + 420 + i * 60, easing: 'ease-out', fill: 'backwards' },
+    ));
+  }
+}
+const SHIFT_MS = 340, SHIFT_EASE = 'cubic-bezier(0.25, 0.8, 0.3, 1)';
+/** Экран жизни уже почти на месте. */
+const AWARD_IN_MS = 420;
 
 /** Первая видимая карточка ленты и её расстояние от верха видимой части. */
 function readAnchor(s: HTMLElement, top: number): { top: number; key: string; dy: number } | null {
@@ -219,11 +263,11 @@ const BagGlyph = () => (
   </svg>
 );
 
-const Card = memo(function Card({ k, e, out, fresh }: { k: number; e: JournalEntryVM; out: JournalEntryVM | null; fresh: boolean }) {
+const Card = memo(function Card({ k, e, out }: { k: number; e: JournalEntryVM; out: JournalEntryVM | null }) {
   const kind = kindOf(e, out);
   const quiet = kind === 'loss' || kind === 'death';
   return (
-    <li data-k={k} className={`lc__card${quiet ? ' is-quiet' : ''}${fresh ? ' is-new' : ''}`}>
+    <li data-k={k} className={`lc__card${quiet ? ' is-quiet' : ''}`}>
       <span className="lc__head">
         <span className="lc__age">{ageLabel(e.age)}</span>
         {KINDS.has(kind) ? <span className={`lc__kind lc__kind--${kind}`}>{t(`life.kind.${kind}`)}</span> : null}
@@ -293,7 +337,8 @@ function FocusList({ id, tab, life, enabled }: { id: string; tab: string; life: 
       )}
       </div>
     </div>
-    <ScrollRail el={scrollRef} />
+    <span className="lb__fade" aria-hidden="true" /><span className="lb__fade lb__fade--low" aria-hidden="true" />
+      <ScrollRail el={scrollRef} />
     </>
   );
 }

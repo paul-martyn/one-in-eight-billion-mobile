@@ -46,14 +46,6 @@ export const PlayGlyph = ({ size = 16 }: { size?: number }) => (
 export const MenuGlyph = () => (
   <S w={18} h={18}><path d="M5 7h14M5 12h14M5 17h14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></S>
 );
-/** Нейтральный медальон решения: облачко с вопросом (говорящего в оригинале нет). */
-export const AskGlyph = () => (
-  <S w={50} h={50}>
-    <path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H11l-4.5 3.5V17.5H4A1.5 1.5 0 0 1 2.5 16V7A1.5 1.5 0 0 1 4 5.5Z" fill="#fff3d6" stroke="#7b4b2a" strokeWidth="1.5" strokeLinejoin="round" />
-    <path d="M10 9.6a2.1 2.1 0 1 1 3 1.9c-.6.3-1 .8-1 1.5v.4" fill="none" stroke="#2593a3" strokeWidth="1.7" strokeLinecap="round" />
-    <circle cx="12" cy="15.1" r="0.95" fill="#2593a3" />
-  </S>
-);
 /** Черепок окна смерти (84 px в круге 112 px). */
 export const SkullGlyph = () => (
   <S w={84} h={84} vb="0 0 100 100">

@@ -1,5 +1,5 @@
 // Экран жизни: хост пяти вкладок со стикер-меню (LiveCute.dc.html, menu=stickers),
-// окна решения и паузы, всплывающие сообщения, «Skip to the end» и окно смерти
+// экран решения и окно паузы, всплывающие сообщения, «Skip to the end» и окно смерти
 // (frames pause/died, v107). Состояние игры живёт в адаптере; здесь только
 // выбор вкладки (во flow), правило часов и показ окон.
 import { useCallback, useEffect, useState, type ComponentType } from 'react';
@@ -18,7 +18,7 @@ import { ActivitiesTab } from './tabs/ActivitiesTab';
 import { MoneyTab } from './tabs/MoneyTab';
 import { OddsTab } from './tabs/OddsTab';
 import { LifeTab } from './LifeTab';
-import { DecisionDialog } from './parts/DecisionDialog';
+import { DecisionLayer } from './decision/DecisionLayer';
 import { PauseDialog } from './parts/PauseDialog';
 import { LifeToasts } from './parts/LifeToasts';
 import { DeathLayer, LifeOverBar } from './parts/DeathLayer';
@@ -36,6 +36,25 @@ const TABS: Record<LifeTabId, ComponentType<TabProps>> = {
 const TAB_MS = spec.screenTransitions.find(x => x.id === 'screen.tab')?.durationMs ?? 220;
 const TAB_EASE = spec.easing.ease as [number, number, number, number];
 
+/** Последняя запись прочитана; мысль над героем видна до открытия решения. */
+const CALL_AFTER_MS = 450, CALL_MS = 850;
+
+/**
+ * Решение не выскакивает: журнал сначала показывает накопившиеся записи, потом над героем всплывает мысль с вопросом, и
+ * только затем экран меняется. Время в игре уже стоит.
+ */
+function useDecisionCall(asking: boolean, busy: boolean, reduced: boolean): 'wait' | 'call' | 'open' {
+  const [step, setStep] = useState<'wait' | 'call' | 'open'>('wait');
+  if (!asking && step !== 'wait') setStep('wait');
+  const hold = busy && step === 'wait';
+  useEffect(() => {
+    if (!asking || hold || step === 'open') return;
+    const id = setTimeout(() => setStep(step === 'wait' && !reduced ? 'call' : 'open'), step === 'wait' ? CALL_AFTER_MS : CALL_MS);
+    return () => clearTimeout(id);
+  }, [asking, hold, step, reduced]);
+  return asking ? step : 'wait';
+}
+
 export function LifeScreen({ screen, nav, active }: ScreenProps) {
   const tab: LifeTabId = screen.id === 'life' ? screen.tab : 'life';
   const adapter = useAdapter();
@@ -48,7 +67,7 @@ export function LifeScreen({ screen, nav, active }: ScreenProps) {
   const skipping = snap.skipping;
 
   // Правило часов: время идёт только на вкладке «Жизнь» видимого экрана, пока
-  // не открыт ответ на решение и вкладка браузера видима. Решение и пауза
+  // не начислено принятое решение (lastChoice) и вкладка браузера видима. Решение и пауза
   // замораживают время внутри core сами (S.pending, S.paused). Во время
   // «Skip to the end» время двигает сам адаптер — часы экрана выключены.
   // Уходящая копия экрана (active=false) часы не трогает.
@@ -77,11 +96,25 @@ export function LifeScreen({ screen, nav, active }: ScreenProps) {
   const shown = panes.prev && panes.prev !== panes.cur ? [panes.prev, panes.cur] : [panes.cur];
 
   const pending = life?.pending ?? null;
-  // После смерти окна решения и паузы не показываются: экран замирает и
+  // После смерти экран решения и окно паузы не показываются: экран замирает и
   // накрывается окном смерти (LiveCute frame «died»).
-  const decisionOpen = active && !!life && !dead && !skipping && (!!pending || !!snap.lastChoice);
+  const asking = active && !!life && !dead && !skipping && !!pending;
+  // Решение всегда на вкладке «Жизнь»: там герой, журнал и показатели, к которым летят изменения. Следующий вопрос
+  // ждёт, пока начислится предыдущий.
+  const [journalBusy, setJournalBusy] = useState(false);
+  const canAsk = asking && !snap.lastChoice && tab === 'life' && !panes.prev;
+  const step = useDecisionCall(canAsk, journalBusy, reduced);
+  const decisionOpen = canAsk && step === 'open';
+  useEffect(() => {
+    if (asking && tab !== 'life') openTab('life');
+  }, [asking, tab, openTab]);
+  // Начисление идёт на вкладке «Жизнь» (useAward) и само закрывает lastChoice; если показывать его негде — сразу.
+  const award = active && tab === 'life' && !dead && !skipping;
+  useEffect(() => {
+    if (snap.lastChoice && !award) adapter.dismissLastChoice();
+  }, [adapter, snap.lastChoice, award]);
   const pauseOpen = active && !!life && tab === 'life' && life.paused && !pending && !snap.lastChoice && snap.lifePhase === 'life' && !skipping;
-  const dialogOpen = decisionOpen || pauseOpen;
+  const dialogOpen = asking || pauseOpen;
   const blocked = dialogOpen || dead || skipping;
   const lookBack = useCallback(() => nav.go({ id: 'ended' }), [nav]);
 
@@ -99,7 +132,7 @@ export function LifeScreen({ screen, nav, active }: ScreenProps) {
   };
 
   return (
-    <main className={`screen screen--u lf ${dead ? 'is-over' : ''}`} data-tab={tab}>
+    <main className={`screen screen--u lf ${dead ? 'is-over' : ''}${decisionOpen ? ' is-deciding' : ''}${pauseOpen || dead || skipping ? ' is-held' : ''}`} data-tab={tab}>
       <div className="lf__body" inert={blocked || undefined}>
         <div className="lf__stage">
           {shown.map(id => {
@@ -115,7 +148,7 @@ export function LifeScreen({ screen, nav, active }: ScreenProps) {
                 animate={{ opacity: 1 }}
                 transition={{ duration: TAB_MS / 1000, ease: TAB_EASE }}
               >
-                <Tab active={active && current && !blocked} nav={nav} openTab={openTab} />
+                <Tab active={active && current && !blocked} nav={nav} openTab={openTab} {...(id === 'life' && current ? { onBusy: setJournalBusy, calling: canAsk && step !== 'wait' } : null)} />
               </motion.div>
             );
           })}
@@ -137,7 +170,7 @@ export function LifeScreen({ screen, nav, active }: ScreenProps) {
       </div>
       {active && life && (
         <>
-          <DecisionDialog open={decisionOpen} life={life} lastChoice={snap.lastChoice} lifeSeq={snap.lifeSeq} />
+          <DecisionLayer open={decisionOpen} life={life} />
           <PauseDialog open={pauseOpen} life={life} nav={nav} />
         </>
       )}

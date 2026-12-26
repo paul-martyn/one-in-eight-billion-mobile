@@ -49,17 +49,17 @@
     "fontSize": 4
   },
   "src/screens/life/life.css": {
-    "hex": 24,
-    "rgb": 15,
+    "hex": 18,
+    "rgb": 13,
     "duration": 20,
     "easing": 2,
-    "fontSize": 3
+    "fontSize": 2
   },
   "src/screens/life/lifeTab.css": {
     "hex": 5,
     "rgb": 6,
-    "duration": 11,
-    "easing": 1,
+    "duration": 8,
+    "easing": 0,
     "fontSize": 0
   },
   "src/screens/life/tabs/money.css": {

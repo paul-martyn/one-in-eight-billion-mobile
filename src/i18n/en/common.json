@@ -67,8 +67,6 @@
   "life.bornIn": "Born in {place}",
   "life.barLabel": "Age {age} of 100. Life expectancy at birth here: {le}",
   "decision.paused": "Paused · {when}",
-  "decision.continue": "Continue",
-  "decision.youChose": "You chose: {label}",
   "pause.title": "Paused",
   "pause.status": "{name}, {age} · {year}",
   "pause.body": "Time stands still while you are here.",

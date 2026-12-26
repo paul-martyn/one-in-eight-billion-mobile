@@ -5,13 +5,14 @@
 // справа; если справа места меньше — больше слева); родители — на дальнем плане, по краям: за крайними братьями и
 // сёстрами, один слева, другой справа.
 // Ближние перекрывают дальних. Если родителей дома нет или нет никого, кроме родителей, планов два, как раньше.
-// Айдл генератора идёт всегда (дыхание, моргание; в сокращённом режиме игры — нет). Если людей много, ряды встают
+// Люди живые (дыхание, моргание — LivePerson; в сокращённом режиме игры — нет). Если людей много, ряды встают
 // теснее, а потом уменьшается весь кадр. Пока детали грузятся — fallback (инициал игрока).
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { PersonLook } from '../../adapters/vm/appearance';
 import { useReducedMotion } from '../motionPrefs';
 import { BODY_BOX, bodyOf, peepBand } from '../peeps/peeps';
 import type { PeepBand } from '../../vendor/peepulation/peepulation.js';
+import { LivePerson } from './LivePerson';
 import { usePeepsReady } from './PersonArt';
 
 /** far — дальний план (родители). */
@@ -36,6 +37,8 @@ const PEEK = 0.3;
 /** Головы соседей в заднем ряду заходят друг на друга на столько единиц (их масштаба); теснее всего — MAX. */
 const HEAD_OVERLAP = 10;
 const HEAD_OVERLAP_MAX = 30;
+/** На экране решений герой из сцены вырастает примерно во столько раз: его снимок делается сразу крупным. */
+const HERO_ZOOM = 3;
 /** Масштаб, от которого считаются тени (на нём их ширина подобрана в макете). */
 const SHADOW_K = 0.5;
 /** Над головой игрока — значок: его высота с зазором, px макета. */
@@ -152,7 +155,7 @@ export function Household({ members, badge, label, fallback }: { members: Househ
   if (!ready || !shown.some(m => m.me)) return <>{fallback}</>;
   const { k, placed } = householdLayout(shown.map(m => ({ m, b: bodyOf(m.look!) })), room);
   return (
-    <div ref={ref} className={`pa-home ${reduced ? '' : 'peeps-idle'}`}>
+    <div ref={ref} className={`pa-home ${reduced ? '' : 'is-alive'}`}>
       {label ? <p className="sr-only">{label}</p> : null}
       {placed.map(({ m, b, x, s, lift, z }) => {
         const kp = k * s;
@@ -164,7 +167,7 @@ export function Household({ members, badge, label, fallback }: { members: Househ
             aria-hidden="true"
           >
             <span className="pa-home__shadow" style={{ width: Math.max(18, 40 * b.scale) * (kp / SHADOW_K) }} />
-            <span className="pa-home__body" dangerouslySetInnerHTML={{ __html: b.svg }} />
+            <span className="pa-home__body"><LivePerson svg={b.svg} scale={b.scale} height={BODY_BOX.h * kp} zoom={m.me ? HERO_ZOOM : 1} keepSvg={m.me} /></span>
             {m.me ? <span className="pa-home__badge" style={{ top: (14 + 164 * (1 - b.scale) + BADGE_DROP + (BADGE_BAND[peepBand(m.look!.years)] ?? 0) * b.scale) * kp }}>{badge}</span> : null}
           </span>
         );
