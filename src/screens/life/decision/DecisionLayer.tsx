@@ -1,10 +1,10 @@
 // Экран решений поверх вкладки «Жизнь». Два открытых ответа — карточка (SwipeCard), всё остальное — общая мысль
-// (Thought). Показатели, полосы и журнал на это время уезжают, остаётся герой и вопрос (lf.is-deciding в lifeTab.css).
+// (Thought). «Жизнь» под ним не двигается: экран решений проявляется поверх целиком, и герой появляется уже на нём.
 // Окна с итогом нет: выбор сразу применяется командой adapter.choose, экран жизни возвращается, запись появляется в
 // журнале, изменения летят к показателям (useAward в LifeTab).
 // Защита от случайного нажатия: у оригинала 700 мс (203091), здесь — пока ответы появляются.
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion, useIsPresent } from 'motion/react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, usePresence } from 'motion/react';
 import { gestureId, useAdapter, useCoreView, useSnapshot } from '../../../adapters/useGame';
 import type { DecisionVM, LifeVM } from '../../../adapters/viewModels';
 import type { AnswerVM } from '../../../adapters/vm/answers';
@@ -22,8 +22,8 @@ import { Thought } from './Thought';
 import './decision.css';
 
 const DEC_ARM_MS = 900;
-/** Уход экрана после выбора, с. */
-const LEAVE_S = 0.26;
+/** Уход экрана после выбора (decision.css, dc-uncover). */
+const LEAVE_MS = 400;
 /** Вход закончен: класс is-entering снимается, и анимации появления больше не повторяются. */
 const ENTER_MS = 1900;
 
@@ -52,7 +52,12 @@ function Stage({ pending, extra, look, initial, onAnswered }: {
 }) {
   const adapter = useAdapter();
   const reduced = useReducedMotion();
-  const present = useIsPresent();
+  const [present, remove] = usePresence();
+  useEffect(() => {
+    if (present) return;
+    const id = setTimeout(() => remove?.(), reduced ? 0 : LEAVE_MS);
+    return () => clearTimeout(id);
+  }, [present, remove, reduced]);
   const drawn = usePeepsReady();
   const { top, bottom } = useFrame();
   const titleId = useId();
@@ -79,9 +84,6 @@ function Stage({ pending, extra, look, initial, onAnswered }: {
     onAnswered();
   }, [adapter, pending.id, ready, onAnswered]);
 
-  // Карточка рисует героя сама — тот, что в сцене, гаснет (lifeTab.css).
-  const kind = duo ? 'card' : 'thought';
-  useLayoutEffect(() => { root.current?.closest<HTMLElement>('.lf')?.setAttribute('data-decision', kind); }, [kind]);
   useEffect(() => {
     const back = document.activeElement as HTMLElement | null;
     root.current?.focus({ preventScroll: true });
@@ -92,27 +94,28 @@ function Stage({ pending, extra, look, initial, onAnswered }: {
     return () => clearTimeout(id);
   }, []);
 
+  const person = <span className="dc-initial">{initial}</span>;
   const situation = <Situation q={q} titleId={titleId} onHint={setHint} />;
   return (
-    <motion.div className="dc-layer" exit={{ opacity: 0, transition: { duration: reduced ? 0 : LEAVE_S } }} inert={present ? undefined : true}>
+    <div className={`dc-layer${present ? '' : ' is-leaving'}`} inert={present ? undefined : true}>
       <div
-        ref={root} className={`dc${duo ? ' dc--duo' : ''}${entering ? ' is-entering' : ''}${present ? '' : ' is-leaving'}`}
+        ref={root} className={`dc${duo ? ' dc--duo' : ''}${entering ? ' is-entering' : ''}`}
         role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
         style={{ '--dc-top': `${top}px`, '--dc-bottom': `${bottom}px` } as React.CSSProperties}
       >
         {duo ? (
           <SwipeCard
             root={root} answers={duo} look={drawn ? look : null} reduced={reduced} ready={ready} busy={busy} onChoose={choose}
-            fallback={<span className="dc-initial">{initial}</span>}
+            fallback={person}
           >{situation}</SwipeCard>
         ) : (
           <>
             {situation}
-            <Thought root={root} answers={answers} nameInput={extra?.nameInput ?? null} look={drawn ? look : null} reduced={reduced} ready={ready} onChoose={choose} />
+            <Thought root={root} answers={answers} nameInput={extra?.nameInput ?? null} look={drawn ? look : null} reduced={reduced} ready={ready} onChoose={choose} fallback={person} />
           </>
         )}
         {hint ? <WorldHint fact={q.fact} from={hint} onClose={() => setHint(null)} /> : null}
       </div>
-    </motion.div>
+    </div>
   );
 }
