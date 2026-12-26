@@ -16,7 +16,7 @@
   background: radial-gradient(closest-side, rgba(255, 215, 90, 0.5) 0%, rgba(255, 215, 90, 0.2) 60%, rgba(255, 215, 90, 0) 100%);
 }
 .cx-its { position: absolute; left: 0; right: 0; margin: 0; font-size: 20px; font-weight: 700; line-height: 30px; text-align: center; color: var(--color-accent-orange); }
-.cx-babyname { position: absolute; left: 0; right: 0; margin: 0; font-weight: 700; line-height: 60px; text-align: center; white-space: nowrap; color: var(--color-white); paint-order: stroke fill; }
+.cx-babyname { position: absolute; left: 0; right: 0; margin: 0; font-weight: 700; line-height: 60px; text-align: center; white-space: nowrap; color: var(--color-white); text-shadow: var(--text-outline-name); }
 .cx-born { position: absolute; left: 16px; right: 16px; margin: 0; font-size: 14px; font-weight: 600; line-height: 18px; text-align: center; color: var(--color-muted); }
 .cx-tree { position: absolute; left: 0; top: 0; pointer-events: none; }
 .cx-line { fill: none; stroke: var(--color-dot-outline); stroke-width: 2.5; stroke-dasharray: 1 1; }

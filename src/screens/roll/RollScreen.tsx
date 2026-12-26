@@ -94,7 +94,7 @@ export function RollScreen({ nav, active }: ScreenProps) {
     <main className="pscreen over-planet rl" data-phase={phase} data-fast={fast || undefined}>
       <Frame>
         <p className="rl-label" data-on={landed || undefined} style={{ top: L.label }}>{landed ? t('roll.bornIn') : t('roll.where')}</p>
-        <p className="rl-name" aria-hidden="true" data-on={landed || undefined} style={{ top: L.name, fontSize: size, WebkitTextStroke: `${(size / 52 * 5).toFixed(1)}px #5a3418`, textShadow: `0 ${(size / 52 * 4).toFixed(1)}px 0 #5a3418` }}>{country}</p>
+        <p className="rl-name" aria-hidden="true" data-on={landed || undefined} style={{ top: L.name, fontSize: size }}>{country}</p>
         <p className="sr-only" role="status">{landed && data ? t('roll.status', { place: data.placeFull }) : !ready ? t('roll.loading') : ''}</p>
 
         <OrbitHint cx={L.planet.cx} cy={L.planet.cy} k={L.k} shown={idle} hand={idle && !touched} still={reduced} />

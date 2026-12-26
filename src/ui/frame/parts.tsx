@@ -2,7 +2,7 @@
 // основная кнопка 196 × 70, облачко под планетой, счётчики «с открытия игры»,
 // логотип Peepulation. Размеры — в единицах кадра 393.
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
-import { t, formatNumber, useLocale } from '../../i18n';
+import { t, formatNumber } from '../../i18n';
 import { usePlanetCounts } from '../planet/bus';
 import { BabyGlyph, SkullGlyph } from '../planet/glyphs';
 import { fitAll, fitCount, fitSize, useFontsReady, type Field } from './fit';
@@ -113,16 +113,14 @@ export function Since({ style, className = '' }: { style?: CSSProperties; classN
   );
 }
 
-// Логотип — рисунок 379 × 84, один на все языки: имя игры не переводится. Переводится подзаголовок.
-const LOGO_W = 340, LOGO_H = Math.round((84 * LOGO_W) / 379);
+// Логотип — рисунок, один на все языки: имя игры не переводится.
+const LOGO = { w: 304, h: 36 };
 
-/** Логотип Peepulation (буква «o» жёлтая) и подзаголовок на языке интерфейса. */
+/** Логотип PEEPULATION (буква «O» жёлтая). */
 export function Title({ style, className = '' }: { style?: CSSProperties; className?: string }) {
-  useLocale();
   return (
-    <h1 className={`title ${className}`} style={style} aria-label={t('app.title')}>
-      <img className="title__logo" src={logo} width={LOGO_W} height={LOGO_H} alt="" draggable={false} />
-      <span className="title__tagline" aria-hidden="true">{t('app.tagline')}</span>
+    <h1 className={`title ${className}`} style={style} aria-label={t('app.name')}>
+      <img className="title__logo" src={logo} width={LOGO.w} height={LOGO.h} alt="" draggable={false} />
     </h1>
   );
 }

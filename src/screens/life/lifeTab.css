@@ -37,7 +37,7 @@
 .lt-stat__n {
   position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center;
   top: 3px; color: var(--color-white); font-size: var(--font-size-small); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
-  text-shadow: 1.50px 0.00px 0 var(--color-ink), 1.39px 0.57px 0 var(--color-ink), 1.06px 1.06px 0 var(--color-ink), 0.57px 1.39px 0 var(--color-ink), 0.00px 1.50px 0 var(--color-ink), -0.57px 1.39px 0 var(--color-ink), -1.06px 1.06px 0 var(--color-ink), -1.39px 0.57px 0 var(--color-ink), -1.50px 0.00px 0 var(--color-ink), -1.39px -0.57px 0 var(--color-ink), -1.06px -1.06px 0 var(--color-ink), -0.57px -1.39px 0 var(--color-ink), -0.00px -1.50px 0 var(--color-ink), 0.57px -1.39px 0 var(--color-ink), 1.06px -1.06px 0 var(--color-ink), 1.39px -0.57px 0 var(--color-ink);
+  text-shadow: var(--text-outline-o);
 }
 /* Изменение показателя: значок на 1,6 с под силуэтом */
 .lt-stat__d {
@@ -132,7 +132,7 @@
   position: absolute; z-index: 2; left: 10px; bottom: calc(var(--yb-over) + 10px); display: inline-flex; align-items: center; gap: 4px;
   max-width: calc(100% - 160px); overflow: hidden; height: 24px; margin: 0; padding: 0 9px; border: 2px solid var(--color-line); border-radius: 12px;
   background: var(--color-teal); font-size: var(--font-size-label); font-weight: 700; white-space: nowrap; color: var(--color-white);
-  text-shadow: 1px 0 0 var(--color-ink), -1px 0 0 var(--color-ink), 0 1px 0 var(--color-ink), 0 -1px 0 var(--color-ink), 0 1.5px 0 var(--color-ink);
+  text-shadow: var(--text-outline-os);
 }
 .lt-ffbadge svg { width: 14px; height: 14px; }
 
@@ -169,8 +169,8 @@
   background: linear-gradient(var(--color-year-fill-hi), var(--color-year-fill)); box-shadow: var(--shadow-gloss);
 }
 .yb__age, .yb__next { position: absolute; top: 0; line-height: 22px; font-weight: 700; color: var(--color-white); font-variant-numeric: tabular-nums; }
-.yb__age { left: 10px; font-size: var(--font-size-small); transform-origin: 0 50%; text-shadow: 1.60px 0.00px 0 var(--color-ink), 1.48px 0.61px 0 var(--color-ink), 1.13px 1.13px 0 var(--color-ink), 0.61px 1.48px 0 var(--color-ink), 0.00px 1.60px 0 var(--color-ink), -0.61px 1.48px 0 var(--color-ink), -1.13px 1.13px 0 var(--color-ink), -1.48px 0.61px 0 var(--color-ink), -1.60px 0.00px 0 var(--color-ink), -1.48px -0.61px 0 var(--color-ink), -1.13px -1.13px 0 var(--color-ink), -0.61px -1.48px 0 var(--color-ink), -0.00px -1.60px 0 var(--color-ink), 0.61px -1.48px 0 var(--color-ink), 1.13px -1.13px 0 var(--color-ink), 1.48px -0.61px 0 var(--color-ink); }
-.yb__next { right: 10px; font-size: var(--font-size-label); opacity: 0.9; text-shadow: 1.30px 0.00px 0 var(--color-ink), 1.20px 0.50px 0 var(--color-ink), 0.92px 0.92px 0 var(--color-ink), 0.50px 1.20px 0 var(--color-ink), 0.00px 1.30px 0 var(--color-ink), -0.50px 1.20px 0 var(--color-ink), -0.92px 0.92px 0 var(--color-ink), -1.20px 0.50px 0 var(--color-ink), -1.30px 0.00px 0 var(--color-ink), -1.20px -0.50px 0 var(--color-ink), -0.92px -0.92px 0 var(--color-ink), -0.50px -1.20px 0 var(--color-ink), -0.00px -1.30px 0 var(--color-ink), 0.50px -1.20px 0 var(--color-ink), 0.92px -0.92px 0 var(--color-ink), 1.20px -0.50px 0 var(--color-ink); }
+.yb__age { left: 10px; font-size: var(--font-size-small); transform-origin: 0 50%; text-shadow: var(--text-outline-o); }
+.yb__next { right: 10px; font-size: var(--font-size-label); opacity: 0.9; text-shadow: var(--text-outline-m); }
 .yb__age.is-pop { animation: yb-pop var(--duration-medium) var(--ease-screen); }
 @keyframes yb-pop { 0% { transform: scale(1.22); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .yb__age.is-pop { animation: none; } }

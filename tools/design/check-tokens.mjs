@@ -4,12 +4,14 @@
 // 2) в CSS не появляются новые литералы цвета, длительности, кривой и кегля — только var(--…).
 // Старые литералы записаны в tools/design/literals-baseline.json: их число в файле может
 // только уменьшаться. После переноса литералов на токены — `npm run check:tokens -- --update`.
-// 3) пары «текст — фон» из tokens.json → contrast.pairs держат контраст (WCAG 2.x).
+// 3) обводка текста — только токены --text-outline-…, без ручных колец и -webkit-text-stroke;
+// 4) пары «текст — фон» из tokens.json → contrast.pairs держат контраст (WCAG 2.x).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildCss, outPath } from './tokens-to-css.mjs';
 import { contrastFailures } from './contrast.mjs';
+import { outlineFailures } from './text-outline.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const baselinePath = path.join(root, 'tools', 'design', 'literals-baseline.json');
@@ -50,6 +52,8 @@ if (actual !== expected) failures.push('src/design/tokens.css устарел —
 const tokens = JSON.parse(fs.readFileSync(path.join(root, 'src', 'design', 'tokens.json'), 'utf8'));
 for (const c of contrastFailures(tokens)) failures.push(`контраст: ${c}`);
 const pairCount = (tokens.contrast?.pairs ?? []).reduce((n, p) => n + [].concat(p.bg).length, 0);
+
+for (const f of outlineFailures(path.join(root, 'src'), outPath)) failures.push(f);
 
 const current = {};
 for (const f of cssFiles(path.join(root, 'src'))) {
