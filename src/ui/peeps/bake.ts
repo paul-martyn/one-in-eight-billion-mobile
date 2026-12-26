@@ -226,8 +226,8 @@ function store<T>(name: string, limit: number, make: (svg: string, size: number)
   };
   return { now, get };
 }
-/** Одежда получает номера clipPath при каждой отрисовке — для сравнения рисунков они не важны. */
-const keyOf = (svg: string) => svg.replace(/\bbody\d+\b/g, 'body');
+/** Рисунок без номеров: одежда получает номера clipPath при каждой отрисовке, для сравнения рисунков они не важны. */
+export const keyOf = (svg: string) => svg.replace(/\bbody\d+\b/g, 'body');
 
 const bodies = store<Baked>('body', 40, bake);
 const portraits = store<string>('portrait', 80, bakePortrait);
