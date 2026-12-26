@@ -17,9 +17,23 @@ export const outPath = path.join(root, 'src', 'design', 'tokens.css');
 
 const kebab = s => String(s).replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 
-function outline({ axis, diag, drop, color }) {
-  const layers = [[axis, 0], [-axis, 0], [0, axis], [0, -axis], [diag, diag], [-diag, diag], [diag, -diag], [-diag, -diag], [0, drop]];
-  return layers.map(([x, y]) => `${x}px ${y}px 0 ${color}`).join(', ');
+// Обводка текста: копии букв по кругу радиуса radius. 16 направлений (24 — для толстой обводки от 2 px и для
+// em) дают ровный край и скруглённые углы; с 4–8 направлениями на углах видны зубцы. drop — ступенька вниз:
+// нижняя половина круга сдвигается целиком, а боковые точки остаются и там, и там, поэтому край без разрывов.
+// unit: "em" — толщина растёт вместе с кеглем (названия стран, имена, крупные числа).
+export function outline({ radius, drop = 0, unit = 'px', color }) {
+  const digits = unit === 'em' ? 4 : 2;
+  const len = v => { const n = Number(v.toFixed(digits)); return n ? `${n}${unit}` : '0'; };
+  const count = radius >= 2 || unit === 'em' ? 24 : 16;
+  const layers = [];
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * 2 * Math.PI;
+    const x = radius * Math.cos(a), y = radius * Math.sin(a);
+    const side = i % (count / 2) === 0;
+    if (side || i > count / 2 || !drop) layers.push([x, y]);
+    if (drop && (side || i < count / 2)) layers.push([x, y + drop]);
+  }
+  return layers.map(([x, y]) => `${len(x)} ${len(y)} 0 ${color}`).join(', ');
 }
 
 export function buildCss() {

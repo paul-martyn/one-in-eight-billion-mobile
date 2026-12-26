@@ -1,31 +1,21 @@
-// Вкладка «Activities» (ActivitiesCute.dc.html, «6 · Activities»).
-// Часть листа «Spend & invest» оригинала, относящаяся к занятиям: поездки, курсы, встречи,
-// поиск работы, планы, питание и автопривычки (spendView(T, 'activities'),
-// spendParts/SpendSection). Вход во вкладку открывает лист (openSpend) —
-// это делает обработчик стикер-меню в LifeScreen. Время на вкладке не идёт.
-// Фокус года выбирается на вкладке «Жизнь» (вкладка «Фокус» под плашками); карточка фокуса
-// отсюда убрана до переделки экрана (просьба 15 ноября 2026).
+// Вкладка «Активности»: карты дел, герой с фокусом года, показатели и кошелёк (acts/ActsScreen). Данные — часть листа
+// «Spend & invest» оригинала, которая относится к занятиям (adapters/vm/acts). Семейные дела — на вкладке «Люди», жильё
+// и крупные траты — на «Деньгах». Вход во вкладку открывает лист движка (openSpend) — это делает стикер-меню в LifeScreen.
 import { useCoreView, useSnapshot } from '../../../adapters/useGame';
+import { actsView } from '../../../adapters/vm/acts';
 import { t } from '../../../i18n';
 import type { TabProps } from './types';
-import { TabShell } from './oddsParts/TabShell';
-import { SpendSection } from './spendParts/SpendSection';
-import { activitiesSpend } from './spendParts/spendData';
+import { ActsScreen } from './acts/ActsScreen';
+import './acts/acts.css';
 
 export function ActivitiesTab({ active }: TabProps) {
   const snap = useSnapshot();
-  const spend = useCoreView(activitiesSpend);
-  const life = snap.life;
-
-  const pill = life ? (life.year != null ? t('activities.paused', { age: life.age, year: life.year }) : t('activities.pausedAge', { age: life.age })) : null;
-
+  const view = useCoreView(actsView);
   return (
-    <TabShell title={t('tab.activities')} pill={pill} className="acts-tab">
-      {life ? (
-        <SpendSection tab="activities" data={spend} title={t('spend.activities.title')} active={active} />
-      ) : (
-        <p className="oat__empty">{t('activities.unavailable')}</p>
-      )}
-    </TabShell>
+    <section className="ax-tab" aria-label={t('tab.activities')}>
+      {snap.life && view
+        ? <ActsScreen key={snap.lifeSeq} view={view} life={snap.life} lifeSeq={snap.lifeSeq} active={active} />
+        : <p className="ax-tab__none">{t('activities.unavailable')}</p>}
+    </section>
   );
 }

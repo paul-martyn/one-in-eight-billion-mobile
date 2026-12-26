@@ -28,29 +28,10 @@ export function loadPeeps(): void {
   status = 'loading';
   G.preload({ partsRoot: `${import.meta.env.BASE_URL}peeps/parts/`, rules: rules as Record<string, unknown>, cache: 'default' })
     .then(() => { status = G.V1 ? 'ready' : 'error'; }, () => { status = 'error'; })
-    .finally(() => { if (status === 'ready') injectIdle(); emit(); });
+    .finally(emit);
 }
 export const peepsStatus = () => status;
 export const subscribePeeps = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
-
-// ------------------------------------------------------------ айдл
-
-/**
- * Айдл генератора (ppCss: дыхание — торс тянется, голова и руки покачиваются; моргание): в генераторе он включается
- * атрибутом body[data-anim="idle"], здесь — классом .peeps-idle на контейнере людей. Системную настройку «уменьшить
- * движение» игра не учитывает (motionPrefs); сокращённый режим игры просто не ставит класс.
- */
-function injectIdle(): void {
-  if (document.getElementById('peeps-idle')) return;
-  const css = G.ppCss().split('\n')
-    .filter(l => !l.includes('data-anim="walk"]') && !/@keyframes pp-(step|swing)/.test(l) && !/prefers-reduced-motion/.test(l))
-    .map(l => l.replace(/:is\(body\[data-anim="idle"\], body\[data-anim="walk"\]\)/g, '.peeps-idle').replace(/body\[data-anim="idle"\]/g, '.peeps-idle'))
-    .join('\n');
-  const el = document.createElement('style');
-  el.id = 'peeps-idle';
-  el.textContent = css + '\n.peeps-idle .peeps-still * { animation: none !important; }';
-  document.head.appendChild(el);
-}
 
 // ------------------------------------------------------------ люди
 

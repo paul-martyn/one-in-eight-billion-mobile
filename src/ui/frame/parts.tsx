@@ -1,16 +1,12 @@
 // Общие части экранов нового флоу (StartCute / HubCute / LangCute холста):
 // основная кнопка 196 × 70, облачко под планетой, счётчики «с открытия игры»,
-// заголовок «1 in 8 B». Размеры — в единицах кадра 393.
+// логотип Peepulation. Размеры — в единицах кадра 393.
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
-import { t, formatNumber, useLocale, type Locale } from '../../i18n';
+import { t, formatNumber } from '../../i18n';
 import { usePlanetCounts } from '../planet/bus';
 import { BabyGlyph, SkullGlyph } from '../planet/glyphs';
 import { fitAll, fitCount, fitSize, useFontsReady, type Field } from './fit';
-import logoEn from './logo/logo-en.svg';
-import logoRu from './logo/logo-ru.svg';
-import logoDe from './logo/logo-de.svg';
-import logoFr from './logo/logo-fr.svg';
-import logoEs from './logo/logo-es.svg';
+import logo from './logo/logo.svg';
 
 const CTA_FIT: Field = [160, 28, 16];
 
@@ -117,25 +113,16 @@ export function Since({ style, className = '' }: { style?: CSSProperties; classN
   );
 }
 
-// Логотип — рисунок на каждый язык (production-ui/tools/gen-logo.js; размер рисунка при кегле 64).
-const LOGOS: Record<Locale, { src: string; w: number; h: number }> = {
-  en: { src: logoEn, w: 199, h: 80 },
-  ru: { src: logoRu, w: 350, h: 80 },
-  de: { src: logoDe, w: 341, h: 80 },
-  fr: { src: logoFr, w: 442, h: 80 },
-  es: { src: logoEs, w: 414, h: 80 },
-};
-const TITLE_W = 352;
+// Логотип — рисунок, один на все языки: имя игры не переводится.
+const LOGO = { w: 304, h: 36 };
+/** Рисунок логотипа — для загрузки заранее. */
+export const logoSrc = logo;
 
-/** Заголовок «1 in 8 B»: рисунок, цифра 8 жёлтая; длинные переводы ужимаются по ширине кадра. */
+/** Логотип PEEPULATION (буква «O» жёлтая). */
 export function Title({ style, className = '' }: { style?: CSSProperties; className?: string }) {
-  const lang = useLocale();
-  const logo = LOGOS[lang] ?? LOGOS.en;
-  const k = Math.min(1, TITLE_W / logo.w);
-  const label = t('start.title.pre') + t('start.title.eight') + t('start.title.post');
   return (
-    <h1 className={`title ${className}`} style={style} aria-label={label}>
-      <img className="title__logo" src={logo.src} width={Math.round(logo.w * k)} height={Math.round(logo.h * k)} alt="" draggable={false} />
+    <h1 className={`title ${className}`} style={style} aria-label={t('app.name')}>
+      <img className="title__logo" src={logo} width={LOGO.w} height={LOGO.h} alt="" draggable={false} />
     </h1>
   );
 }

@@ -40,5 +40,10 @@ export function t(key: UiKey, params?: Record<string, string | number>): string 
   return translate(dictionaries[UI_LANG] ?? {}, dictionaries.en!, UI_LANG, key, params);
 }
 
+/** Строка словаря или запасной текст, если ключа нет: названия, которые движок даёт сам. */
+export function tOr(key: UiKey, fallback: string, params?: Record<string, string | number>): string {
+  return dictionaries[UI_LANG]?.[key] == null && dictionaries.en?.[key] == null ? fallback : t(key, params);
+}
+
 export const numberLocale = () => UI_LANG === 'en' ? 'en-US' : UI_LANG;
 export const formatNumber = (n: number, opts?: Intl.NumberFormatOptions) => n.toLocaleString(numberLocale(), opts);

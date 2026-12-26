@@ -102,6 +102,51 @@
   --color-kind-comp: #7656c0;
   --color-kind-death: #5a4a40;
   --color-kind-dec: #7b5a3a;
+  --color-sky-top: #fff2d0;
+  --color-sky-low: #ffd08a;
+  --color-sky-shine: rgba(255, 255, 255, 0.55);
+  --color-dec-side-a: #cdebf1;
+  --color-dec-side-b: #ffdcc9;
+  --color-dec-panel-a: #e0f3f7;
+  --color-dec-panel-b: #ffe6d9;
+  --color-dec-shade: rgba(42, 24, 10, 0.42);
+  --color-figure-shadow: rgba(107, 66, 38, 0.2);
+  --color-wallet-top: #a8653a;
+  --color-wallet-low: #8f5029;
+  --color-wallet-debt-top: #c0503f;
+  --color-wallet-debt-low: #9c3527;
+  --color-wallet-flap: #6e3b1a;
+  --color-wallet-stitch: #e0ab72;
+  --color-wallet-ink: #fff3d6;
+  --color-wallet-mark: #f0cd97;
+  --color-act-table-hi: #ffeec2;
+  --color-act-table-mid: #ffd48f;
+  --color-act-table-low: #f3b873;
+  --color-act-card: #fffdf8;
+  --color-act-line: #a9784c;
+  --color-act-tab: #8f5f38;
+  --color-act-thought: #fffdf6;
+  --color-act-tile-on: #ffdf75;
+  --color-act-trip: #c5ecf3;
+  --color-act-work: #ffd9b5;
+  --color-act-study: #d3dcff;
+  --color-act-hobby: #e2d8ff;
+  --color-act-health: #ffd3da;
+  --color-act-price-bg: #d6efc0;
+  --color-act-price-ink: #235c13;
+  --color-act-debt-bg: #ffd2c7;
+  --color-act-debt-ink: #a02a15;
+  --color-act-term-bg: #efe3c9;
+  --color-act-term-ink: #6b4a2e;
+  --color-act-off: #e9dcc0;
+  --color-act-credit: #ffb59f;
+  --color-act-check: #4fa82e;
+  --color-act-veil: rgba(122, 69, 28, 0.4);
+  --color-act-glass: rgba(255, 255, 255, 0.8);
+  --color-act-note: rgba(255, 243, 210, 0.85);
+  --color-act-tab-off: rgba(255, 250, 240, 0.72);
+  --color-act-back: rgba(143, 95, 56, 0.17);
+  --color-act-shade: rgba(185, 113, 58, 0.3);
 
   /* Показатели */
   --color-stat-health: #ff6f8a;
@@ -147,6 +192,9 @@
   --font-size-display: 40px;
   --font-size-caption: 13px;
   --font-size-row: 15px;
+  --font-size-answer: 17px;
+  --font-size-answer-big: 20px;
+  --font-size-question: 25px;
 
   /* Межстрочный интервал */
   --line-height-tight: 1.15;
@@ -184,11 +232,22 @@
   --shadow-knob: inset 0 -3px 0 rgba(90,52,24,0.2);
   --shadow-close-drop: 0 4px 10px rgba(20,10,4,0.3);
   --shadow-card-soft: 0 2px 8px rgba(58,40,24,0.12), 0 1px 2px rgba(58,40,24,0.08);
+  --shadow-act-card: 0 4px 9px rgba(90,52,24,0.22);
+  --shadow-act-card-open: 0 14px 30px rgba(58,34,14,0.4);
+  --shadow-act-tile: 0 4px 12px rgba(90,52,24,0.19);
+  --shadow-act-tab: 0 6px 12px rgba(138,79,26,0.3);
+  --shadow-wallet: 0 3px 7px rgba(58,34,14,0.33);
+  --shadow-thought: 0 4px 7px rgba(138,79,26,0.24);
 
   /* Контур текста */
-  --text-outline-o: 1.5px 0px 0 #5a3418, -1.5px 0px 0 #5a3418, 0px 1.5px 0 #5a3418, 0px -1.5px 0 #5a3418, 1.1px 1.1px 0 #5a3418, -1.1px 1.1px 0 #5a3418, 1.1px -1.1px 0 #5a3418, -1.1px -1.1px 0 #5a3418, 0px 2px 0 #5a3418;
-  --text-outline-os: 1px 0px 0 #5a3418, -1px 0px 0 #5a3418, 0px 1px 0 #5a3418, 0px -1px 0 #5a3418, 0.8px 0.8px 0 #5a3418, -0.8px 0.8px 0 #5a3418, 0.8px -0.8px 0 #5a3418, -0.8px -0.8px 0 #5a3418, 0px 1.5px 0 #5a3418;
-  --text-outline-big: 2.5px 0px 0 #5a3418, -2.5px 0px 0 #5a3418, 0px 2.5px 0 #5a3418, 0px -2.5px 0 #5a3418, 1.8px 1.8px 0 #5a3418, -1.8px 1.8px 0 #5a3418, 1.8px -1.8px 0 #5a3418, -1.8px -1.8px 0 #5a3418, 0px 4px 0 #5a3418;
+  --text-outline-o: 1.5px 0 0 #5a3418, 1.39px 0.57px 0 #5a3418, 1.06px 1.06px 0 #5a3418, 0.57px 1.39px 0 #5a3418, 0 1.5px 0 #5a3418, -0.57px 1.39px 0 #5a3418, -1.06px 1.06px 0 #5a3418, -1.39px 0.57px 0 #5a3418, -1.5px 0 0 #5a3418, -1.39px -0.57px 0 #5a3418, -1.06px -1.06px 0 #5a3418, -0.57px -1.39px 0 #5a3418, 0 -1.5px 0 #5a3418, 0.57px -1.39px 0 #5a3418, 1.06px -1.06px 0 #5a3418, 1.39px -0.57px 0 #5a3418;
+  --text-outline-os: 1px 0 0 #5a3418, 0.92px 0.38px 0 #5a3418, 0.71px 0.71px 0 #5a3418, 0.38px 0.92px 0 #5a3418, 0 1px 0 #5a3418, -0.38px 0.92px 0 #5a3418, -0.71px 0.71px 0 #5a3418, -0.92px 0.38px 0 #5a3418, -1px 0 0 #5a3418, -0.92px -0.38px 0 #5a3418, -0.71px -0.71px 0 #5a3418, -0.38px -0.92px 0 #5a3418, 0 -1px 0 #5a3418, 0.38px -0.92px 0 #5a3418, 0.71px -0.71px 0 #5a3418, 0.92px -0.38px 0 #5a3418;
+  --text-outline-m: 1.3px 0 0 #5a3418, 1.2px 0.5px 0 #5a3418, 0.92px 0.92px 0 #5a3418, 0.5px 1.2px 0 #5a3418, 0 1.3px 0 #5a3418, -0.5px 1.2px 0 #5a3418, -0.92px 0.92px 0 #5a3418, -1.2px 0.5px 0 #5a3418, -1.3px 0 0 #5a3418, -1.2px -0.5px 0 #5a3418, -0.92px -0.92px 0 #5a3418, -0.5px -1.2px 0 #5a3418, 0 -1.3px 0 #5a3418, 0.5px -1.2px 0 #5a3418, 0.92px -0.92px 0 #5a3418, 1.2px -0.5px 0 #5a3418;
+  --text-outline-big: 2.5px 0 0 #5a3418, 2.5px 1.5px 0 #5a3418, 2.41px 2.15px 0 #5a3418, 2.17px 2.75px 0 #5a3418, 1.77px 3.27px 0 #5a3418, 1.25px 3.67px 0 #5a3418, 0.65px 3.91px 0 #5a3418, 0 4px 0 #5a3418, -0.65px 3.91px 0 #5a3418, -1.25px 3.67px 0 #5a3418, -1.77px 3.27px 0 #5a3418, -2.17px 2.75px 0 #5a3418, -2.41px 2.15px 0 #5a3418, -2.5px 0 0 #5a3418, -2.5px 1.5px 0 #5a3418, -2.41px -0.65px 0 #5a3418, -2.17px -1.25px 0 #5a3418, -1.77px -1.77px 0 #5a3418, -1.25px -2.17px 0 #5a3418, -0.65px -2.41px 0 #5a3418, 0 -2.5px 0 #5a3418, 0.65px -2.41px 0 #5a3418, 1.25px -2.17px 0 #5a3418, 1.77px -1.77px 0 #5a3418, 2.17px -1.25px 0 #5a3418, 2.41px -0.65px 0 #5a3418;
+  --text-outline-name: 0.05em 0 0 #5a3418, 0.05em 0.03em 0 #5a3418, 0.0483em 0.0429em 0 #5a3418, 0.0433em 0.055em 0 #5a3418, 0.0354em 0.0654em 0 #5a3418, 0.025em 0.0733em 0 #5a3418, 0.0129em 0.0783em 0 #5a3418, 0 0.08em 0 #5a3418, -0.0129em 0.0783em 0 #5a3418, -0.025em 0.0733em 0 #5a3418, -0.0354em 0.0654em 0 #5a3418, -0.0433em 0.055em 0 #5a3418, -0.0483em 0.0429em 0 #5a3418, -0.05em 0 0 #5a3418, -0.05em 0.03em 0 #5a3418, -0.0483em -0.0129em 0 #5a3418, -0.0433em -0.025em 0 #5a3418, -0.0354em -0.0354em 0 #5a3418, -0.025em -0.0433em 0 #5a3418, -0.0129em -0.0483em 0 #5a3418, 0 -0.05em 0 #5a3418, 0.0129em -0.0483em 0 #5a3418, 0.025em -0.0433em 0 #5a3418, 0.0354em -0.0354em 0 #5a3418, 0.0433em -0.025em 0 #5a3418, 0.0483em -0.0129em 0 #5a3418;
+  --text-outline-number: 0.083em 0 0 #5a3418, 0.083em 0.03em 0 #5a3418, 0.0802em 0.0515em 0 #5a3418, 0.0719em 0.0715em 0 #5a3418, 0.0587em 0.0887em 0 #5a3418, 0.0415em 0.1019em 0 #5a3418, 0.0215em 0.1102em 0 #5a3418, 0 0.113em 0 #5a3418, -0.0215em 0.1102em 0 #5a3418, -0.0415em 0.1019em 0 #5a3418, -0.0587em 0.0887em 0 #5a3418, -0.0719em 0.0715em 0 #5a3418, -0.0802em 0.0515em 0 #5a3418, -0.083em 0 0 #5a3418, -0.083em 0.03em 0 #5a3418, -0.0802em -0.0215em 0 #5a3418, -0.0719em -0.0415em 0 #5a3418, -0.0587em -0.0587em 0 #5a3418, -0.0415em -0.0719em 0 #5a3418, -0.0215em -0.0802em 0 #5a3418, 0 -0.083em 0 #5a3418, 0.0215em -0.0802em 0 #5a3418, 0.0415em -0.0719em 0 #5a3418, 0.0587em -0.0587em 0 #5a3418, 0.0719em -0.0415em 0 #5a3418, 0.0802em -0.0215em 0 #5a3418;
+  --text-outline-death: 2.5px 0 0 #2a1424, 2.5px 1.5px 0 #2a1424, 2.41px 2.15px 0 #2a1424, 2.17px 2.75px 0 #2a1424, 1.77px 3.27px 0 #2a1424, 1.25px 3.67px 0 #2a1424, 0.65px 3.91px 0 #2a1424, 0 4px 0 #2a1424, -0.65px 3.91px 0 #2a1424, -1.25px 3.67px 0 #2a1424, -1.77px 3.27px 0 #2a1424, -2.17px 2.75px 0 #2a1424, -2.41px 2.15px 0 #2a1424, -2.5px 0 0 #2a1424, -2.5px 1.5px 0 #2a1424, -2.41px -0.65px 0 #2a1424, -2.17px -1.25px 0 #2a1424, -1.77px -1.77px 0 #2a1424, -1.25px -2.17px 0 #2a1424, -0.65px -2.41px 0 #2a1424, 0 -2.5px 0 #2a1424, 0.65px -2.41px 0 #2a1424, 1.25px -2.17px 0 #2a1424, 1.77px -1.77px 0 #2a1424, 2.17px -1.25px 0 #2a1424, 2.41px -0.65px 0 #2a1424;
+  --text-outline-spent: 2px 0 0 #fff8e6, 1.93px 0.52px 0 #fff8e6, 1.73px 1px 0 #fff8e6, 1.41px 1.41px 0 #fff8e6, 1px 1.73px 0 #fff8e6, 0.52px 1.93px 0 #fff8e6, 0 2px 0 #fff8e6, -0.52px 1.93px 0 #fff8e6, -1px 1.73px 0 #fff8e6, -1.41px 1.41px 0 #fff8e6, -1.73px 1px 0 #fff8e6, -1.93px 0.52px 0 #fff8e6, -2px 0 0 #fff8e6, -1.93px -0.52px 0 #fff8e6, -1.73px -1px 0 #fff8e6, -1.41px -1.41px 0 #fff8e6, -1px -1.73px 0 #fff8e6, -0.52px -1.93px 0 #fff8e6, 0 -2px 0 #fff8e6, 0.52px -1.93px 0 #fff8e6, 1px -1.73px 0 #fff8e6, 1.41px -1.41px 0 #fff8e6, 1.73px -1px 0 #fff8e6, 1.93px -0.52px 0 #fff8e6;
 
   /* Длительности */
   --duration-press: 80ms;
@@ -198,6 +257,12 @@
   --duration-slow: 600ms;
   --duration-milestone: 1200ms;
   --duration-choice: 460ms;
+  --duration-act-quick: 140ms;
+  --duration-act-close: 260ms;
+  --duration-act-open: 320ms;
+  --duration-act-fly: 950ms;
+  --duration-act-fall: 800ms;
+  --duration-act-step: 100ms;
 
   /* Кривые */
   --ease-pop: cubic-bezier(0.3, 1.45, 0.5, 1);
@@ -212,6 +277,11 @@
   --ease-choice-launch: cubic-bezier(0.25, 0.7, 0.4, 1);
   --ease-sine-in-out: cubic-bezier(0.37, 0, 0.63, 1);
   --ease-settle-in: cubic-bezier(0.4, 0, 0.6, 1);
+  --ease-fan: cubic-bezier(0.32, 0.1, 0.15, 1);
+  --ease-grow: cubic-bezier(0.25, 0.8, 0.3, 1);
+  --ease-slam: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --ease-fly-over: cubic-bezier(0.5, 0.02, 0.3, 1);
+  --ease-fly-up: cubic-bezier(0.72, -0.3, 0.4, 1);
 
   /* Кадр */
   --frame-width: 393px;

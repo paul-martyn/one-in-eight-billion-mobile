@@ -1,0 +1,227 @@
+/* Экран решений (макет «Экран решений», 25.12): единицы кадра 393 × H (масштаб — .screen--u). «Жизнь» под слоем не
+   двигается: слой проявляется поверх неё целиком, на чистом фоне появляется герой, за ним вопрос, мысль и ответы. */
+.dc-layer {
+  position: absolute; inset: 0; z-index: 30; overflow: hidden; animation: dc-fade var(--duration-medium) ease both;
+  background: radial-gradient(90% 34% at 50% 84%, var(--color-sky-shine), transparent), linear-gradient(var(--color-sky-top), var(--color-sky-low));
+}
+/* Сначала гаснет содержимое, потом фон: текст решения и журнала не просвечивают друг через друга. */
+.dc-layer.is-leaving { animation: dc-uncover var(--duration-state) var(--duration-fast) ease both; }
+.is-leaving .dc { animation: dc-uncover var(--duration-fast) ease both; }
+@keyframes dc-uncover { to { opacity: 0; } }
+.dc {
+  position: absolute; inset: 0; overflow: hidden; color: var(--color-ink-dark); font-family: var(--font-display); font-size: var(--font-size-body); line-height: var(--line-height-snug);
+  user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.dc:focus { outline: none; }
+.dc p, .dc h2, .dc ul { margin: 0; padding: 0; list-style: none; }
+.dc button { margin: 0; border: 0; background: none; touch-action: manipulation; }
+.dc input { user-select: text; -webkit-user-select: text; }
+.dc-art { display: block; flex: none; overflow: visible; }
+
+/* ---- Вопрос и ситуация ---- */
+.dc-q { position: absolute; left: 22px; right: 18px; top: calc(20px + var(--dc-top)); }
+.dc-q__head { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+.dc-q h2 { flex: 1; min-width: 0; font-size: var(--font-size-question); font-weight: 700; line-height: var(--line-height-tight); text-wrap: balance; overflow-wrap: break-word; hyphens: auto; }
+.dc-q__body { line-height: 1.36; text-wrap: pretty; white-space: pre-line; }
+.dc-q .dc-q__fam { margin-top: 4px; font-size: var(--font-size-small); font-weight: 600; opacity: 0.85; }
+.dc-q .dc-q__note {
+  display: flex; gap: 6px; align-items: flex-start; margin-top: 9px; padding-top: 7px; border-top: 1px dashed var(--color-dot-outline);
+  font-size: var(--font-size-caption); font-weight: 500; line-height: 17px; color: var(--color-muted); text-wrap: pretty; overflow-wrap: break-word; hyphens: auto;
+}
+.dc-q__note svg { flex: none; display: block; margin-top: 1px; }
+.dc[data-fit='tight'] .dc-q h2, .dc[data-fit='small'] .dc-q h2 { font-size: var(--font-size-title); }
+.dc[data-fit='small'] .dc-q__body { font-size: var(--font-size-row); line-height: var(--line-height-snug); }
+
+/* ---- Подсказка «Как в мире» ---- */
+.dc .dc-globe { position: relative; flex: none; display: block; width: 44px; height: 44px; margin: -6px -4px -4px 0; padding: 5px; border-radius: 50%; }
+.dc-globe svg { display: block; overflow: visible; }
+.dc-earth { position: relative; display: block; width: 34px; height: 34px; }
+.dc-earth > svg { position: absolute; left: 0; top: 0; }
+.dc-earth__window { position: absolute; left: 4px; top: 4px; width: 26px; height: 26px; border-radius: 50%; overflow: hidden; }
+.dc-globe__land { will-change: transform; animation: dc-land calc(var(--duration-milestone) * 7.5) linear infinite; }
+@keyframes dc-land { to { transform: translateX(-36px); } }
+.dc-globe__bang {
+  position: absolute; right: 3px; top: -3px; transform: rotate(12deg); transform-origin: 40% 96%;
+  animation: dc-bang var(--duration-milestone) var(--ease-sine-in-out) infinite alternate;
+  transition: transform var(--duration-state), opacity var(--duration-state);
+}
+/* Наклейка на краю Земли плавно качается всё время, пока справку не открыли. */
+@keyframes dc-bang { from { transform: rotate(0deg); } to { transform: rotate(24deg); } }
+.dc-globe.is-seen .dc-globe__bang { animation: none; transform: scale(0); opacity: 0; }
+.dc-veil { position: absolute; inset: 0; z-index: 10; background: var(--color-dec-shade); animation: dc-fade var(--duration-state) both; }
+.dc .dc-globe--lift { position: absolute; margin: 0; animation: dc-lift var(--duration-state) var(--ease-spring) both; }
+@keyframes dc-lift { to { transform: scale(1.14); } }
+.dc-hint {
+  position: absolute; width: max-content; max-width: 322px; min-width: 180px; padding: 13px 16px 15px;
+  border: 2px solid var(--color-line); border-radius: 20px; background: var(--color-paper);
+  transform-origin: var(--tail) -12px; animation: dc-bubble var(--duration-state) var(--ease-pop) both;
+}
+.dc-hint.is-above { transform-origin: var(--tail) calc(100% + 12px); }
+.dc-hint:focus { outline: none; }
+.dc-hint__title { display: block; margin-bottom: 5px; font-size: var(--font-size-answer); font-weight: 700; }
+.dc-hint p { line-height: 1.38; overflow-wrap: break-word; }
+.dc-hint .dc-hint__src { margin-top: 6px; font-size: var(--font-size-caption); line-height: var(--line-height-snug); color: var(--color-muted); }
+.dc-hint__tail { position: absolute; left: calc(var(--tail) - 19px); top: -16px; display: block; }
+.dc-hint.is-above .dc-hint__tail { top: auto; bottom: -16px; transform: scaleY(-1); }
+@keyframes dc-bubble { from { opacity: 0; transform: scale(0.6); } }
+@keyframes dc-fade { from { opacity: 0; } }
+
+/* ---- Величина ответа: деньги, доходность, шанс ---- */
+.dc-val { flex: none; display: inline-flex; align-items: baseline; white-space: nowrap; font-size: var(--font-size-body); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.dc-val b { font-weight: 700; }
+.dc-val i { margin-left: 1px; font-size: var(--font-size-caption); font-style: normal; font-weight: 500; opacity: 0.85; }
+.dc-val.is-up { color: var(--color-money-up); }
+.dc-val.is-down { color: var(--color-accent-orange); }
+.dc-val.is-percent { color: var(--color-teal-ink); }
+.dc-chance { flex: none; display: inline-flex; gap: 4px; }
+.dc-chance i { width: 10px; height: 10px; border: 1.6px solid var(--color-ink); border-radius: 50%; background: var(--color-white); }
+.dc-chance--1 i:nth-child(1) { background: var(--color-close-x); }
+.dc-chance--2 i:nth-child(-n + 2) { background: var(--color-stat-happiness); }
+.dc-chance--3 i { background: var(--color-cta-green); }
+
+/* ---- Общая мысль ---- */
+.dc-hero { position: absolute; left: 0; right: 0; display: flex; justify-content: center; align-items: flex-end; transform-origin: 50% 100%; }
+.dc-hero > i { position: absolute; left: 50%; bottom: -2px; height: 13px; border-radius: 50%; transform: translateX(-50%); background: var(--color-figure-shadow); }
+.dc-outside { position: absolute; inset: 0; }
+.dc-trail i { position: absolute; left: 50%; border: 2px solid var(--color-line); border-radius: 50%; background: var(--color-white); }
+.dc-thought {
+  position: absolute; left: 28px; width: 337px; display: flex; flex-direction: column; overflow: hidden; padding: 5px 0;
+  border: 2px solid var(--color-line); border-radius: 32px; background: var(--color-white);
+}
+.dc-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; transition: opacity var(--duration-state) var(--duration-fast) ease-out; }
+.dc-thought.is-open .dc-list { opacity: 0; transition: opacity var(--duration-fast); }
+.dc-row {
+  position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: var(--row, 46px);
+  padding: 6px 22px; color: var(--color-ink-dark); text-align: left; -webkit-touch-callout: none;
+}
+.dc-label { min-width: 0; font-size: var(--font-size-answer); font-weight: 700; line-height: 1.12; overflow-wrap: break-word; text-wrap: pretty; hyphens: auto; }
+.dc[data-fit='small'] .dc-list .dc-label { font-size: var(--font-size-row); }
+.dc-row + .dc-row::before { content: ''; position: absolute; left: 22px; right: 22px; top: 0; border-top: 1.5px solid var(--color-track); }
+.dc .dc-list .dc-row:active { background: var(--color-focus-on); }
+.dc-list .dc-row:focus-visible { outline-offset: -4px; }
+/* Прячется только подпись: разделители списка гаснут и проявляются все вместе. */
+.dc-row.is-chosen > * { visibility: hidden; }
+.dc-row.is-locked > * { opacity: 0.5; }
+.is-plain .dc-row { justify-content: center; text-align: center; }
+.is-plain .dc-label { text-wrap: balance; }
+/* раскрытый ответ */
+.dc-det { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; padding: 5px 0 12px; }
+/* Заголовок с условиями — одной группой посередине над кнопками. */
+.dc-det__main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
+.dc-det__head { flex: none; }
+.dc-det__body { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: 2px 22px 12px; line-height: var(--line-height-snug); transition: opacity var(--duration-press); }
+.dc-det__body .sc-row { margin: 1px 0 7px; gap: 7px; }
+.dc .sc-row .sa-arrow { width: 12px; height: 13px; }
+.dc-det__body .sc-chip { height: 30px; min-width: 58px; padding: 0 8px 0 9px; gap: 5px; border-radius: 10px; font-size: var(--font-size-row); }
+.dc-det__body .sc-glyph { width: 19px; height: 19px; }
+/* Что копится годами: тише, чем то, что даётся сразу. */
+.dc-later { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: var(--font-size-small); color: var(--color-muted); }
+.is-plain .dc-later { justify-content: center; }
+.dc-det__body .dc-later .sc-row { margin: 0; gap: 5px; }
+.dc-det__body .dc-later .sc-chip { height: 24px; min-width: 0; padding: 0 6px; }
+.dc-det__body .dc-later .sc-glyph { width: 15px; height: 15px; }
+.dc-notes li { position: relative; padding-left: 15px; text-wrap: pretty; overflow-wrap: break-word; }
+.dc-notes li + li { margin-top: 3px; }
+.dc-notes li::before { content: ''; position: absolute; left: 1px; top: 0.56em; width: 5px; height: 5px; border-radius: 50%; background: var(--color-rule); }
+.is-alone .dc-row { justify-content: center; text-align: center; }
+.is-alone .dc-label { text-wrap: balance; }
+.is-plain .dc-det__body { text-align: center; }
+.is-plain .dc-det__body .sc-row { justify-content: center; }
+/* В строке с условиями значки стоят в тексте. */
+.dc-low .sc-row, .dc-low .dc-later { display: inline-flex; vertical-align: middle; margin: 0; }
+.is-plain .dc-notes li { padding: 0; }
+.is-plain .dc-notes li::before { display: none; }
+.dc-acts { flex: none; display: flex; gap: 9px; padding: 0 13px; transition: opacity var(--duration-press); }
+.dc-acts button { flex: 1; min-width: 0; min-height: 46px; padding: 0 8px; border-radius: 20px; font-size: var(--font-size-answer); font-weight: 700; line-height: 1.1; }
+.dc .dc-back, .dc .dc-yes { border: 2px solid var(--color-line); background: var(--color-cta-green); box-shadow: var(--shadow-cta-lip); color: var(--color-white); text-shadow: var(--text-outline-os); }
+.dc .dc-back { background: var(--color-cta-red); }
+.dc-back:active, .dc-yes:active:not(:disabled) { transform: translateY(2px); }
+.dc .dc-yes:disabled { border-color: var(--color-rule); background: var(--color-switch-off); box-shadow: none; }
+.dc-det.is-out .dc-det__body, .dc-det.is-out .dc-acts { opacity: 0; }
+
+/* ---- Имя питомца ---- */
+.is-naming .dc-det__body { flex: 1 1 auto; display: flex; flex-direction: column; gap: 10px; padding: 2px 14px 11px; }
+.dc-photo { flex: 1 0 104px; display: grid; place-items: center; border-radius: 22px; background: radial-gradient(circle at 50% 62%, var(--color-white), transparent 62%), var(--color-portrait-sky); }
+.dc-pet { display: block; transform-origin: 50% 100%; animation: dc-breathe calc(var(--duration-milestone) * 2.2) ease-in-out infinite; }
+@keyframes dc-breathe { 50% { transform: scaleY(1.018); } }
+.dc-name { flex: none; display: flex; gap: 8px; }
+.dc-name input {
+  flex: 1; min-width: 0; width: 0; height: 46px; padding: 0 14px; border: 2px solid var(--color-rule); border-radius: 16px;
+  background: var(--color-paper); color: var(--color-ink-dark); font-size: var(--font-size-lead); font-weight: 600; text-align: center;
+}
+.dc-name input::placeholder { color: var(--color-muted); opacity: 0.75; }
+.dc-dice { flex: none; display: grid; place-items: center; width: 48px; height: 46px; padding: 0; }
+.dc-dice svg { transition: transform var(--duration-state) var(--ease-spring); }
+.dc-dice:active svg { transform: rotate(160deg) scale(0.88); transition-duration: var(--duration-fast); }
+
+/* ---- Два ответа: карточка ---- */
+.dc-duo { position: absolute; inset: 0; touch-action: pan-y; --dx: 0px; --p: 0; --l: 0; --r: 0; }
+.dc-halves, .dc-halves i { position: absolute; inset: 0; }
+.dc-halves i { transition: clip-path var(--duration-state) var(--ease-screen); }
+.dc-halves .is-l { background: var(--color-dec-side-a); clip-path: inset(0 calc((0.5 - var(--l) * 0.5 + var(--r) * 0.5) * 100%) 0 0); }
+.dc-halves .is-r { background: var(--color-dec-side-b); clip-path: inset(0 0 0 calc((0.5 + var(--l) * 0.5 - var(--r) * 0.5) * 100%)); }
+.dc-card {
+  position: absolute; z-index: 2; left: 22px; right: 22px; top: calc(14px + var(--dc-top)); bottom: calc(174px + var(--dc-bottom)); display: flex; flex-direction: column; overflow: hidden;
+  border: 2px solid var(--color-line); border-radius: 32px; background: var(--color-paper); transform-origin: 50% 100%;
+  transform: translateX(calc(var(--dx) * 0.8)) translateY(calc((var(--l) + var(--r)) * -6px)) rotate(calc(var(--p) * 7deg));
+  transition: transform var(--duration-state) var(--ease-pop); will-change: transform;
+}
+.dc-card .dc-q { position: static; flex: none; max-height: 70%; overflow-y: auto; padding: 15px 14px 16px 20px; }
+.dc-pic {
+  position: relative; flex: 1 1 0; min-height: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 20px; overflow: hidden;
+  border-bottom: 2px solid var(--color-line);
+  background: radial-gradient(70% 46% at 50% 90%, var(--color-sky-shine), transparent), linear-gradient(var(--color-sky-top), var(--color-sky-low));
+}
+.dc-pic::before { content: ''; position: absolute; left: 50%; bottom: 17px; width: 96px; height: 13px; margin-left: -48px; border-radius: 50%; background: var(--color-figure-shadow); }
+.dc-pic .pa-figure { position: relative; }
+.dc-initial { position: relative; display: grid; place-items: center; width: 96px; height: 96px; border: 2px solid var(--color-line); border-radius: 50%; background: var(--color-cta); font-size: var(--font-size-display); font-weight: 700; }
+.dc-low { position: absolute; left: 22px; right: 22px; bottom: calc(14px + var(--dc-bottom)); height: 146px; }
+.dc-sides { display: flex; gap: 12px; height: 98px; transition: opacity var(--duration-fast); }
+.dc-side { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 0; color: var(--color-ink-dark); text-align: center; transition: transform var(--duration-state) var(--ease-pop), opacity var(--duration-fast); }
+.dc-side.is-l { transform: translateX(calc(var(--l) * 84px - var(--r) * 60px)) scale(calc(1 + var(--l) * 0.12)); opacity: calc(1 - var(--r) * 1.4); }
+.dc-side.is-r { transform: translateX(calc(var(--r) * -84px + var(--l) * 60px)) scale(calc(1 + var(--r) * 0.12)); opacity: calc(1 - var(--l) * 1.4); }
+.dc-side__in { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; padding: 0 4px; transition: transform var(--duration-state) var(--ease-pop); }
+[data-arm='l'] .dc-side.is-l .dc-side__in, [data-arm='r'] .dc-side.is-r .dc-side__in { transform: scale(1.07); }
+.dc-side .dc-label { max-width: 100%; text-wrap: balance; }
+.dc-side .dc-label[data-size='big'] { font-size: var(--font-size-answer-big); }
+.dc-side .dc-label[data-size='mid'] { font-size: var(--font-size-answer); }
+.dc-side .dc-label[data-size='low'] { font-size: var(--font-size-row); }
+.dc-side .dc-label[data-size='min'] { font-size: var(--font-size-caption); }
+.dc-why { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; font-size: var(--font-size-small); line-height: 1.25; text-align: center; transition: opacity var(--duration-fast); }
+.dc-why p { position: absolute; inset: 0; display: grid; place-items: center; text-wrap: balance; transition: opacity var(--duration-fast); }
+.dc-why .is-tip { opacity: calc(1 - (var(--l) + var(--r)) * 2.5); }
+.dc-why .is-l { opacity: calc(var(--l) * 2 - 0.6); }
+.dc-why .is-r { opacity: calc(var(--r) * 2 - 0.6); }
+.dc-duo[data-arm=''] .dc-why .is-release { opacity: 0; }
+.dc-duo[data-drag] :is(.dc-card, .dc-side, .dc-why p, .dc-halves i) { transition: none; }
+.is-lean .dc-sides, .is-lean .dc-why { opacity: 0; pointer-events: none; }
+.dc-confirm {
+  position: absolute; left: 0; right: 0; bottom: 0; min-height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 10px 0 12px; text-align: center;
+  border: 2px solid var(--color-line); border-radius: 30px; opacity: 0; visibility: hidden; transform: translateY(12px) scale(0.96);
+  transition: transform var(--duration-state) var(--ease-screen), opacity var(--duration-fast), visibility 0s var(--duration-state);
+}
+.dc-confirm.is-l { background: var(--color-dec-panel-a); }
+.dc-confirm.is-r { background: var(--color-dec-panel-b); }
+[data-lean='l'] .dc-confirm.is-l, [data-lean='r'] .dc-confirm.is-r { z-index: 3; opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.dc-confirm__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 10px; padding: 0 16px; }
+.dc-confirm .dc-label { text-wrap: balance; }
+.dc-confirm p { padding: 3px 18px 0; font-size: var(--font-size-row); line-height: 1.25; text-wrap: balance; }
+.dc-confirm .dc-acts { margin-top: 10px; }
+
+/* ---- Появление: чистый фон, герой, вопрос, точки, ответы по одному ---- */
+.dc { --dc-in: var(--duration-state); }
+.is-entering .dc-hero { animation: dc-arrive var(--duration-medium) var(--dc-in) var(--ease-spring) backwards; }
+@keyframes dc-arrive { from { opacity: 0; transform: translateY(26px) scale(0.88); } }
+.is-entering > .dc-q { animation: dc-say var(--duration-medium) calc(var(--dc-in) + var(--duration-fast) * 0.7) var(--ease-screen) backwards; }
+@keyframes dc-say { from { opacity: 0; transform: translateY(-14px); } }
+.is-entering .dc-trail i { animation: dc-dot var(--duration-state) calc(var(--dc-in) + var(--duration-fast) * 1.8) var(--ease-spring) backwards; }
+.is-entering .dc-trail i + i { animation-delay: calc(var(--dc-in) + var(--duration-fast) * 2.4); }
+@keyframes dc-dot { from { opacity: 0; transform: scale(0.4); } }
+.is-entering .dc-thought { animation: dc-bloom var(--duration-medium) calc(var(--dc-in) + var(--duration-fast) * 2.8) var(--ease-screen) backwards; }
+@keyframes dc-bloom { from { opacity: 0; transform: translateY(20px) scale(0.86); } }
+.is-entering .dc-list .dc-row { animation: dc-row var(--duration-state) calc(var(--dc-in) + var(--duration-fast) * (3.4 + var(--i) * 0.3)) var(--ease-screen) backwards; }
+@keyframes dc-row { from { opacity: 0; transform: translateY(7px); } }
+.is-entering .dc-halves { animation: dc-fade var(--duration-slow) ease backwards; }
+.is-entering .dc-card { animation: dc-deal var(--duration-slow) var(--duration-state) var(--ease-screen) backwards; }
+@keyframes dc-deal { from { opacity: 0; transform: translateY(170px) rotate(5deg); } }
+.is-entering .dc-low { animation: dc-bloom var(--duration-medium) var(--duration-slow) var(--ease-screen) backwards; }

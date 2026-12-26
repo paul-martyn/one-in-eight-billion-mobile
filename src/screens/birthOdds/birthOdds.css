@@ -31,11 +31,13 @@
 .od-note--icon { display: flex; align-items: center; gap: 6px; }
 
 /* Белые цифры с коричневым контуром */
-.od-big { flex: none; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--color-white); paint-order: stroke fill; }
-.od-big--26 { font-size: 26px; line-height: 32px; -webkit-text-stroke: 4.5px var(--color-ink); text-shadow: 0 3px 0 var(--color-ink); }
-.od-big--22 { font-size: 22px; line-height: 28px; -webkit-text-stroke: 3.5px var(--color-ink); text-shadow: 0 2px 0 var(--color-ink); }
+.od-big { flex: none; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--color-white); text-shadow: var(--text-outline-number); }
+.od-big--26 { font-size: 26px; line-height: 32px; }
+.od-big--22 { font-size: 22px; line-height: 28px; }
 .od-pct { font-size: 13px; margin-left: 2px; }
 .od-unit { font-size: 16px; }
+/* Мелкий знак рядом с числом: обводка по своему кеглю, а не по кеглю числа */
+.od-big .od-pct, .od-big .od-unit { text-shadow: var(--text-outline-number); }
 
 /* Силуэт: бледная основа и полноцветная копия, обрезанная по высоте */
 .od-sil { position: relative; display: block; flex: none; }

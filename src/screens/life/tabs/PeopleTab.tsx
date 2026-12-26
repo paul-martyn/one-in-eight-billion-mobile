@@ -1,8 +1,8 @@
 // Вкладка People (PeopleCute.dc.html + PeopleCutePerson.dc.html).
 // Данные — builder src/adapters/vm/people.ts (семья, друзья, питомцы и умершие
 // из S.fam/S.flags через функции оригинала) и дневник из снимка адаптера.
-// Действий с ценами из макета («Buy him a gift»…) в оригинале нет — вместо них
-// честная пометка: отношения меняются через решения и фокус жизни.
+// Под списком — то, что делают вместе с близкими (ужин, знакомства, свадьба, дети): часть листа «Spend & invest»
+// оригинала (spendParts/SpendSection), временно в прежнем виде, до переделки экрана.
 import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { t } from '../../../i18n';
 import { useCoreView, useSnapshot } from '../../../adapters/useGame';
@@ -11,6 +11,8 @@ import { ChevronIcon } from '../../../ui/icons';
 import { Eyebrow } from '../../../ui/components';
 import { TabHeader, TabNavSpace, TabScroll, pausedText } from './peopleParts/TabFrame';
 import { Avatar, BondChip } from './peopleParts/personParts';
+import { SpendSection } from './spendParts/SpendSection';
+import { peopleSpend } from './spendParts/spendData';
 import { findMentions } from '../../../ui/people/mentions';
 import type { TabProps } from './types';
 import './people.css';
@@ -111,17 +113,18 @@ export function PeopleTab({ active }: TabProps) {
       {open ? (
         <PersonView entry={open} vm={vm} status={status} backRef={backRef} onBack={closeEntry} journal={snap.journal} />
       ) : (
-        <ListView vm={vm} status={status} filter={filter} setFilter={setFilter} memOpen={memOpen} setMemOpen={setMemOpen} entries={entries} listRef={listRef} onOpen={openEntry} />
+        <ListView active={active} vm={vm} status={status} filter={filter} setFilter={setFilter} memOpen={memOpen} setMemOpen={setMemOpen} entries={entries} listRef={listRef} onOpen={openEntry} />
       )}
       <TabNavSpace />
     </section>
   );
 }
 
-function ListView({ vm, status, filter, setFilter, memOpen, setMemOpen, entries, listRef, onOpen }: {
-  vm: PeopleVM | null; status: string | null; filter: Filter; setFilter(f: Filter): void; memOpen: boolean; setMemOpen(v: boolean): void;
+function ListView({ active, vm, status, filter, setFilter, memOpen, setMemOpen, entries, listRef, onOpen }: {
+  active: boolean; vm: PeopleVM | null; status: string | null; filter: Filter; setFilter(f: Filter): void; memOpen: boolean; setMemOpen(v: boolean): void;
   entries: Map<string, Entry>; listRef: RefObject<HTMLDivElement | null>; onOpen(id: string): void;
 }) {
+  const spend = useCoreView(peopleSpend);
   const counts: Record<Filter, number> = {
     family: vm?.family.length ?? 0, friends: vm?.friends.length ?? 0, pets: vm?.pets.length ?? 0, all: 0,
   };
@@ -195,6 +198,7 @@ function ListView({ vm, status, filter, setFilter, memOpen, setMemOpen, entries,
             </div>
           </section>
         )}
+        {spend && (spend.view.items.length > 0 || spend.view.habits.length > 0) && <SpendSection tab="people" data={spend} title={t('spend.people.title')} active={active} />}
       </TabScroll>
     </>
   );

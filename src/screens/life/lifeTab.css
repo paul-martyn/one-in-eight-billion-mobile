@@ -5,13 +5,15 @@
   --scene-h: clamp(184px, 29.93cqh, 255px);
   /* Полоса года заходит на низ шапки на столько (холст: полоса 236–262 при шапке 0–257). */
   --yb-over: 21px;
+  /* Сцена тускнеет, когда жизнь закончилась. */
+  --over-fade: 0.9s;
 }
 .lt--empty { display: grid; place-items: center; }
 .lt__wait { margin: 0; color: var(--color-muted); font-weight: 600; }
 
 /* ---- Шапка (вариант B2): светлый фон, свет за семьёй, показатели наверху ---- */
 .lt-scene {
-  position: relative; flex: none; height: var(--scene-h); overflow: hidden; border-bottom: 2px solid var(--color-line);
+  position: relative; flex: none; height: var(--scene-h); border-bottom: 2px solid var(--color-line);
   --stats-top: max(calc(var(--safe-top) + 6px), clamp(10px, 4.2cqh, 36px));
 }
 /*
@@ -20,7 +22,7 @@
  * не влезает в ширину или высоту.
  */
 .lt-scene .pa-home { top: calc(var(--stats-top) + 56px); bottom: calc(var(--yb-over) + 10px); left: 8px; right: 98px; }
-.lt-art { position: absolute; inset: 0; background: linear-gradient(#fff0c8, #ffc777); }
+.lt-art { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(#fff0c8, #ffc777); }
 .lt-art__light { position: absolute; left: 9%; right: 9%; top: 37%; height: 70%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0)); }
 
 .lt-top {
@@ -30,12 +32,12 @@
 .lt-stat { position: relative; display: block; flex: none; width: 58px; height: 58px; }
 .lt-stat__sil { position: absolute; left: 0; top: 0; display: block; transform-origin: 0 0; }
 .lt-stat__sil svg { display: block; overflow: visible; }
-.lt-stat__fill { position: absolute; left: 0; right: 0; bottom: 0; overflow: hidden; transition: height 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+.lt-stat__fill { position: absolute; left: 0; right: 0; bottom: 0; overflow: hidden; }
 .lt-stat__fill > span { position: absolute; left: 0; bottom: 0; }
 .lt-stat__n {
   position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center;
   top: 3px; color: var(--color-white); font-size: var(--font-size-small); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
-  text-shadow: 1.50px 0.00px 0 var(--color-ink), 1.39px 0.57px 0 var(--color-ink), 1.06px 1.06px 0 var(--color-ink), 0.57px 1.39px 0 var(--color-ink), 0.00px 1.50px 0 var(--color-ink), -0.57px 1.39px 0 var(--color-ink), -1.06px 1.06px 0 var(--color-ink), -1.39px 0.57px 0 var(--color-ink), -1.50px 0.00px 0 var(--color-ink), -1.39px -0.57px 0 var(--color-ink), -1.06px -1.06px 0 var(--color-ink), -0.57px -1.39px 0 var(--color-ink), -0.00px -1.50px 0 var(--color-ink), 0.57px -1.39px 0 var(--color-ink), 1.06px -1.06px 0 var(--color-ink), 1.39px -0.57px 0 var(--color-ink);
+  text-shadow: var(--text-outline-o);
 }
 /* Изменение показателя: значок на 1,6 с под силуэтом */
 .lt-stat__d {
@@ -46,6 +48,26 @@
 .lt-stat__d[data-up] { background: #dcf3cb; color: var(--color-money-up); }
 @keyframes lt-delta { 0% { opacity: 0; transform: translate(-50%, 6px); } 12%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -4px); } }
 
+/* Прилёт изменения после решения: кольцо, лёгкий рост или дрожь; остальные показатели на это время приглушены. */
+.lt-stat__in { position: absolute; inset: 0; display: block; }
+.lt-stat__in.is-gain { animation: lt-gain var(--duration-state) ease-out; }
+.lt-stat__in.is-loss { animation: lt-loss var(--duration-state) ease-out; }
+@keyframes lt-gain { 35% { transform: scale(1.1); } }
+@keyframes lt-loss { 33% { transform: translateX(-2px); } 66% { transform: translateX(1.5px); } }
+.lt-stat__ring { position: absolute; inset: -3px; border: 4px solid var(--color-year-fill); border-radius: 50%; animation: lt-ring var(--duration-slow) ease-out both; }
+.is-loss .lt-stat__ring { border-color: var(--color-chip-down-line); }
+@keyframes lt-ring { from { transform: scale(0.5); opacity: 0.95; } to { transform: scale(1.5); opacity: 0; } }
+.lt-stat { transition: opacity var(--duration-state); }
+.lt-top.is-gaining .lt-stat:not(.is-hot) { opacity: 0.5; }
+.lt-flyer { position: absolute; left: 0; top: 0; z-index: 12; width: 34px; height: 34px; pointer-events: none; will-change: transform; }
+.lt-flyer svg { display: block; }
+.lt-flyer i {
+  position: absolute; right: -5px; bottom: -3px; width: 17px; height: 17px; border: 2px solid var(--color-white); border-radius: 50%;
+  background: linear-gradient(var(--color-white), var(--color-white)) 50% / 8px 2.4px no-repeat var(--color-money-down);
+}
+
+/* Жизнь закончилась: сцена гаснет не рывком. */
+.lt-art, .lt-time, .lt-ffbadge, .lt-scene .pa-home, .lt-hero { transition: filter var(--over-fade) ease; }
 /* Игрок: инициал в круге, пока фигуры не готовы */
 .lt-hero {
   --hero: clamp(44px, calc(var(--scene-h) * 0.24), 76px);
@@ -84,18 +106,31 @@
   position: absolute; z-index: 2; left: 10px; bottom: calc(var(--yb-over) + 10px); display: inline-flex; align-items: center; gap: 4px;
   max-width: calc(100% - 160px); overflow: hidden; height: 24px; margin: 0; padding: 0 9px; border: 2px solid var(--color-line); border-radius: 12px;
   background: var(--color-teal); font-size: var(--font-size-label); font-weight: 700; white-space: nowrap; color: var(--color-white);
-  text-shadow: 1px 0 0 var(--color-ink), -1px 0 0 var(--color-ink), 0 1px 0 var(--color-ink), 0 -1px 0 var(--color-ink), 0 1.5px 0 var(--color-ink);
+  text-shadow: var(--text-outline-os);
 }
 .lt-ffbadge svg { width: 14px; height: 14px; }
 
 /* Кристалл над игроком (холст v322) */
-.lt-gem { display: block; width: 14px; height: 20px; filter: drop-shadow(0 2px 2px var(--color-gem-shadow)); animation: lt-gem 2.4s ease-in-out infinite; }
+.lt-gem { display: block; width: 14px; height: 20px; will-change: transform; animation: lt-gem 2.4s ease-in-out infinite; }
+.lt-gem__shade { fill: var(--color-gem-shadow); stroke: var(--color-gem-shadow); opacity: 0.45; }
 .lt-gem svg { display: block; overflow: visible; }
+/* Перед решением вместо кристалла всплывает мысль с вопросом (LifeScreen.useDecisionCall). */
+.lt-mark { position: relative; display: block; }
+.lt-mark .lt-gem { transition: opacity var(--duration-state); }
+.lt-mark.is-calling .lt-gem { opacity: 0; }
+.lt-idea {
+  position: absolute; left: 50%; bottom: 4px; display: flex; align-items: center; justify-content: center; width: 38px; height: 32px; margin-left: -19px;
+  border: 2px solid var(--color-line); border-radius: 16px; background: var(--color-white); color: var(--color-ink-dark); transform-origin: 50% 120%;
+  animation: lt-idea var(--duration-medium) var(--ease-pop) both;
+}
+.lt-idea b { font-family: var(--font-display); font-size: var(--font-size-lead); font-weight: 700; line-height: 1; }
+.lt-idea i { position: absolute; left: 50%; bottom: -9px; width: 7px; height: 7px; margin-left: -3px; border: 1.5px solid var(--color-line); border-radius: 50%; background: var(--color-white); }
+@keyframes lt-idea { from { opacity: 0; transform: translateY(8px) scale(0.4); } }
 @keyframes lt-gem { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 
 /* ---- Полоса года (холст «Жизнь · шаги», шаг 4, 17.11) ----
  * Во всю ширину на стыке шапки и плашек, заходит на низ шапки (--yb-over). Тёмная дорожка, жёлтая заливка — доля года
- * (scaleX, пишет YearBar каждый кадр), слева «Возраст N», справа следующий возраст. Текст белый с ровной обводкой
+ * (scaleX, ведёт анимация YearBar), слева «Возраст N», справа следующий возраст. Текст белый с ровной обводкой
  * кольцом (без утолщения книзу), по центру высоты — хвосты букв не касаются нижней границы.
  */
 .yb {
@@ -104,14 +139,14 @@
   box-shadow: var(--shadow-switch-track); transition: filter var(--duration-milestone) ease;
 }
 .yb__fill {
-  position: absolute; left: 0; top: 0; bottom: 0; width: 100%; transform-origin: 0 50%; transform: scaleX(0);
+  position: absolute; left: 0; top: 0; bottom: 0; width: 100%; transform-origin: 0 50%; transform: scaleX(0); will-change: transform;
   background: linear-gradient(var(--color-year-fill-hi), var(--color-year-fill)); box-shadow: var(--shadow-gloss);
 }
 .yb__age, .yb__next { position: absolute; top: 0; line-height: 22px; font-weight: 700; color: var(--color-white); font-variant-numeric: tabular-nums; }
-.yb__age { left: 10px; font-size: var(--font-size-small); transform-origin: 0 50%; text-shadow: 1.60px 0.00px 0 var(--color-ink), 1.48px 0.61px 0 var(--color-ink), 1.13px 1.13px 0 var(--color-ink), 0.61px 1.48px 0 var(--color-ink), 0.00px 1.60px 0 var(--color-ink), -0.61px 1.48px 0 var(--color-ink), -1.13px 1.13px 0 var(--color-ink), -1.48px 0.61px 0 var(--color-ink), -1.60px 0.00px 0 var(--color-ink), -1.48px -0.61px 0 var(--color-ink), -1.13px -1.13px 0 var(--color-ink), -0.61px -1.48px 0 var(--color-ink), -0.00px -1.60px 0 var(--color-ink), 0.61px -1.48px 0 var(--color-ink), 1.13px -1.13px 0 var(--color-ink), 1.48px -0.61px 0 var(--color-ink); }
-.yb__next { right: 10px; font-size: var(--font-size-label); opacity: 0.9; text-shadow: 1.30px 0.00px 0 var(--color-ink), 1.20px 0.50px 0 var(--color-ink), 0.92px 0.92px 0 var(--color-ink), 0.50px 1.20px 0 var(--color-ink), 0.00px 1.30px 0 var(--color-ink), -0.50px 1.20px 0 var(--color-ink), -0.92px 0.92px 0 var(--color-ink), -1.20px 0.50px 0 var(--color-ink), -1.30px 0.00px 0 var(--color-ink), -1.20px -0.50px 0 var(--color-ink), -0.92px -0.92px 0 var(--color-ink), -0.50px -1.20px 0 var(--color-ink), -0.00px -1.30px 0 var(--color-ink), 0.50px -1.20px 0 var(--color-ink), 0.92px -0.92px 0 var(--color-ink), 1.20px -0.50px 0 var(--color-ink); }
-.yb__age.is-pop { animation: yb-pop var(--duration-medium) var(--ease-screen); }
-@keyframes yb-pop { 0% { transform: scale(1.22); } 100% { transform: scale(1); } }
+.yb__age { left: 10px; font-size: var(--font-size-small); transform-origin: 0 50%; text-shadow: var(--text-outline-o); }
+.yb__next { right: 10px; font-size: var(--font-size-label); opacity: 0.9; text-shadow: var(--text-outline-m); }
+.yb__age.is-pop { animation: yb-pop var(--duration-medium) var(--ease-pop); }
+@keyframes yb-pop { 0% { transform: translateY(24px); } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .yb__age.is-pop { animation: none; } }
 .lt.is-over .yb { filter: grayscale(0.55) brightness(0.72); }
 
@@ -126,31 +161,22 @@
 .lp__icon svg { display: block; width: 26px; height: 26px; }
 .lp__text { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
 .lp__label { font-size: var(--font-size-label); font-weight: 700; line-height: 14px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lp__value {
-  /* Запас 2 px по бокам: обводка букв выходит за их рамку, а обрезка многоточием её бы срезала. */
-  margin: 1px -2px 0; padding: 0 2px; font-size: var(--font-size-lead); font-weight: 700; line-height: 22px; color: var(--color-white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  text-shadow: var(--text-outline-os);
-}
-.lp__value--m { font-size: var(--font-size-body); }
-.lp__value--s { font-size: var(--font-size-small); }
-.lp__value--xs { font-size: var(--font-size-caption); }
 /* Занятие (класс, должность, статус): обычный шрифт, приглушённый, одна строка, длинное — «…» (вариант Б, 17.11). */
 .lp__occ {
   font-size: var(--font-size-caption); font-weight: 500; line-height: 17px; color: var(--color-muted);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-/* Деньги: значок чуть правее, сумма — по центру места справа от него, чуть левее и выше (цифры без хвостов смотрятся низко). */
-.lp__plate--money .lp__icon { margin-left: 2px; }
-.lp__sum { flex: 1 1 auto; display: flex; justify-content: center; min-width: 0; }
-.lp__sum .lp__value { margin: 0 -2px; transform: translate(-2px, -1.5px); }
+/* Деньги: кошелёк во всю ширину своей трети. */
+.lp__money { display: grid; min-width: 0; }
+.lp__money .wallet { display: block; }
 
 /*
  * ---- Блок «Журнал» / «Фокус» (холст v411, 17.11): лист, под ним две вкладки по 120 по центру, между ними 6 ----
  * Подпись 16, значки 20. Выбранная вкладка заходит на лист и своей полосой (::after) закрывает его рамку под собой —
- * без тёмной щели на стыке. Список у верхнего и нижнего края листа мягко растворяется (маска; полоса прокрутки — без
- * маски), отступы списка равны длине затухания — в покое ничего не бледнеет.
+ * без тёмной щели на стыке. Список у верхнего и нижнего края листа мягко растворяется (накладки .lb__fade; полоса
+ * прокрутки — поверх), отступы списка равны длине затухания — в покое ничего не бледнеет.
  */
-.lb { position: relative; isolation: isolate; flex: 1 1 auto; min-height: 140px; margin: 8px 10px 0; }
+.lb { --lb-sheet: var(--color-journal-paper); position: relative; isolation: isolate; flex: 1 1 auto; min-height: 140px; margin: 8px 10px 0; }
 .lb__tabs { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; display: flex; justify-content: center; align-items: flex-start; gap: 6px; }
 .lb__tab {
   position: relative; z-index: 0; flex: 0 0 120px; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px;
@@ -168,9 +194,10 @@
 .lb__scroll {
   position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; padding: 14px 10px 18px;
   scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(transparent, var(--color-ink) 14px, var(--color-ink) calc(100% - 18px), transparent);
-  mask-image: linear-gradient(transparent, var(--color-ink) 14px, var(--color-ink) calc(100% - 18px), transparent);
 }
+/* Края списка растворяются накладками в цвет листа: маска на списке заставляла бы рисовать его заново в каждом кадре. */
+.lb__fade { position: absolute; left: 0; right: 0; top: 0; height: 14px; border-radius: 12px 12px 0 0; background: linear-gradient(var(--lb-sheet), transparent); pointer-events: none; }
+.lb__fade--low { top: auto; bottom: 0; height: 18px; border-radius: 0 0 12px 12px; background: linear-gradient(transparent, var(--lb-sheet)); }
 .lb__scroll:focus-visible { outline-offset: -3px; border-radius: 12px; }
 /*
  * Полоса прокрутки — свой элемент (ScrollRail): на iPhone системной полосы не видно. Дорожка 4 px в правом поле листа
@@ -180,6 +207,7 @@
 .lb__rail { position: absolute; z-index: 2; right: 3px; top: 14px; bottom: 14px; width: 4px; border-radius: 2px; background: var(--color-scroll-track); pointer-events: none; }
 .lb__thumb { position: absolute; left: 0; top: 0; width: 4px; border-radius: 2px; background: var(--color-muted); }
 /* Лист журнала (вид 3): нейтральный светло-серый; выбранная вкладка «Журнал» — в цвет листа. */
+.lb--journal { --lb-sheet: var(--color-journal-sheet); }
 .lb--journal .lb__box { background: var(--color-journal-sheet); }
 .lb--journal .lb__tab.is-on { background: var(--color-journal-sheet); }
 .lb__empty { margin: 18px 6px; text-align: center; color: var(--color-journal-ink); font-size: var(--font-size-body); line-height: var(--line-height-body); font-weight: 600; }
@@ -197,8 +225,6 @@
 .lc { display: flex; flex-direction: column; gap: 7px; margin: 0; padding: 0; list-style: none; }
 .lc__card { display: block; border-radius: 12px; background: var(--color-white); box-shadow: var(--shadow-card-soft); overflow: hidden; }
 .lc__card.is-quiet { background: var(--color-journal-card-quiet); }
-.lc__card.is-new { animation: lc-in 260ms var(--ease-glide) both; }
-@keyframes lc-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 .lc__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 11px 0; }
 .lc__age { font-size: var(--font-size-label); font-weight: 700; line-height: 16px; color: var(--color-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lc__kind { display: inline-flex; align-items: center; gap: 5px; min-width: 0; font-size: var(--font-size-label); font-weight: 700; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -317,11 +343,12 @@
 .sc-chip.is-down { background: var(--color-chip-down-bg); border-color: var(--color-chip-down-line); color: var(--color-chip-down-ink); }
 .sc-glyph { display: block; flex: none; }
 .sc-li { display: contents; }
-.sc-chip--money { min-width: 0; padding-right: 6px; }
+.sc-money { align-self: center; padding: 0 3px; font-size: var(--font-size-row); font-weight: 700; line-height: 24px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sc-money.is-up { color: var(--color-money-up); }
+.sc-money.is-down { color: var(--color-money-down); }
 
 /* ---- Жизнь закончилась (LiveCute v107, frame «died») ----
    Семья остаётся в кадре, тише; значок «You» гаснет; плашка места — «Life ended · …». */
-.lt-art, .lt-scene .pa-home, .lt-hero { transition: filter 0.9s ease; }
 .lt-scene.is-over .lt-art, .lt-scene.is-over .pa-home, .lt-scene.is-over .lt-hero { filter: grayscale(0.55) brightness(0.72); }
 .lt-hero__you { transition: opacity 0.5s ease; }
 .lt-scene.is-over .lt-hero__you, .lt-scene.is-over .lt-gem { opacity: 0; }

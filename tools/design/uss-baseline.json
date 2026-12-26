@@ -70,36 +70,61 @@
     "filter / backdrop-filter": 1,
     "@media / @container / @supports": 1
   },
-  "src/screens/life/life.css": {
-    "grid": 19,
-    "pseudo-element": 3,
-    "keyframes": 22,
-    "box-shadow": 15,
-    "gradient": 2,
+  "src/screens/life/decision/decision.css": {
+    "grid": 8,
+    "pseudo-element": 5,
+    "keyframes": 31,
+    "box-shadow": 1,
+    "clip-path / mask": 2,
+    "gradient": 5,
     "calc / clamp / min / max": 27,
-    "vh / vw / cq / em / rem": 7,
-    "z-index": 10,
+    "vh / vw / cq / em / rem": 1,
+    "z-index": 4,
+    "attribute selector": 14,
+    "structural pseudo-class": 4,
+    "sibling combinator": 3
+  },
+  "src/screens/life/life.css": {
+    "grid": 15,
+    "pseudo-element": 1,
+    "keyframes": 22,
+    "box-shadow": 11,
+    "gradient": 2,
+    "calc / clamp / min / max": 20,
+    "vh / vw / cq / em / rem": 5,
+    "z-index": 8,
     "attribute selector": 4,
-    "structural pseudo-class": 5,
-    "sibling combinator": 1,
-    "!important": 2,
-    "filter / backdrop-filter": 1
+    "structural pseudo-class": 3,
+    "!important": 2
   },
   "src/screens/life/lifeTab.css": {
-    "grid": 10,
+    "grid": 11,
     "pseudo-element": 5,
-    "keyframes": 14,
+    "keyframes": 20,
     "box-shadow": 19,
-    "clip-path / mask": 2,
-    "gradient": 6,
-    "calc / clamp / min / max": 18,
+    "gradient": 7,
+    "calc / clamp / min / max": 16,
     "vh / vw / cq / em / rem": 3,
-    "z-index": 10,
+    "z-index": 11,
     "attribute selector": 1,
-    "structural pseudo-class": 4,
+    "structural pseudo-class": 5,
     "sibling combinator": 1,
-    "filter / backdrop-filter": 3,
+    "filter / backdrop-filter": 2,
     "@media / @container / @supports": 2
+  },
+  "src/screens/life/tabs/acts/acts.css": {
+    "grid": 4,
+    "pseudo-element": 8,
+    "keyframes": 39,
+    "box-shadow": 9,
+    "gradient": 1,
+    "calc / clamp / min / max": 7,
+    "z-index": 17,
+    "attribute selector": 2,
+    "structural pseudo-class": 3,
+    "sibling combinator": 1,
+    "!important": 6,
+    "filter / backdrop-filter": 4
   },
   "src/screens/life/tabs/money.css": {
     "grid": 5,
@@ -177,8 +202,8 @@
     "grid": 4,
     "box-shadow": 2,
     "gradient": 1,
-    "calc / clamp / min / max": 7,
-    "vh / vw / cq / em / rem": 6,
+    "calc / clamp / min / max": 6,
+    "vh / vw / cq / em / rem": 5,
     "structural pseudo-class": 1
   },
   "src/screens/system.css": {
@@ -205,7 +230,8 @@
     "@media / @container / @supports": 2
   },
   "src/ui/people/people.css": {
-    "calc / clamp / min / max": 1,
+    "keyframes": 9,
+    "calc / clamp / min / max": 4,
     "z-index": 3,
     "structural pseudo-class": 5
   },
@@ -224,5 +250,14 @@
     "attribute selector": 1,
     "structural pseudo-class": 3,
     "filter / backdrop-filter": 1
+  },
+  "src/ui/wallet.css": {
+    "pseudo-element": 1,
+    "keyframes": 4,
+    "box-shadow": 1,
+    "gradient": 3,
+    "calc / clamp / min / max": 1,
+    "z-index": 2,
+    "attribute selector": 2
   }
 }
