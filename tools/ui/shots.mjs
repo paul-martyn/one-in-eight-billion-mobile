@@ -167,10 +167,15 @@ async function runFlow(browser, url, lang, [width, height]) {
     await waitScreen('life'); await page.waitForTimeout(2500); await shot('life');
     await button('life.ff').click();
     const dialog = page.getByRole('dialog');
-    await dialog.first().waitFor({ timeout: 30000 }); await page.waitForTimeout(1000); await shot('decision');
-    await dialog.first().locator('button.ld-opt, button:not(.ld-close)').first().click();
-    await page.waitForTimeout(1500); await shot('decision-answer');
-    await button('decision.continue').click(); await page.waitForTimeout(2000); await shot('life-after');
+    const decision = page.locator('.dc');
+    await decision.waitFor({ timeout: 30000 }); await page.waitForTimeout(1500); await shot('decision');
+    // Ответ раскрывается, потом подтверждается; у питомца перед этим имя.
+    await decision.locator('.dc-side, .dc-list .dc-row:not(.is-locked)').first().click();
+    await page.waitForTimeout(700); await shot('decision-answer');
+    const dice = decision.locator('.dc-dice');
+    if (await dice.isVisible().catch(() => false)) await dice.click();
+    await decision.locator('.dc-det .dc-yes, .dc-confirm.is-l .dc-yes').first().click();
+    await decision.waitFor({ state: 'detached' }); await page.waitForTimeout(3500); await shot('life-after');
     for (const tab of ['people', 'activities', 'money', 'odds']) {
       await button(`tab.${tab}`, true).click(); await page.waitForTimeout(1300); await shot(`tab-${tab}`);
     }

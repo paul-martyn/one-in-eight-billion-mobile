@@ -1,9 +1,10 @@
 // Значки статов по дизайн-коду (холст, страница «Дизайн-код», v350): у значка изменения сначала число, потом значок
 // стата; цвет — по знаку (плюс зелёный, минус красный), стат узнаётся по значку, у значка обводка тёмным тоном своего
-// цвета. Порядок всегда: здоровье → счастье → знания → отношения. Деньги — не стат: значков денег нет.
+// цвета. Порядок всегда: здоровье → счастье → знания → отношения. Деньги — не стат: они числом, без значка.
 import { Fragment } from 'react';
 import { t } from '../../../i18n';
 import type { Fx, MoneyVM } from '../../../adapters/viewModels';
+import type { AnswerFx } from '../../../adapters/vm/answers';
 import type { StatKey } from '../../../ui/components';
 import { fxText, STAT_LABEL } from './lifeHooks';
 // Стрелки пользователя (холст 17.11, production-ui/icons/arrows v2): зелёная вверх, красная вниз.
@@ -62,21 +63,24 @@ export function FxArrows({ fx }: { fx: Fx }) {
   );
 }
 
-/** Значок денег — банкноты, как на плашке денег под сценой. */
-export const MoneyGlyph = ({ size = 17 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className="sc-glyph">
-    <rect x="5" y="4.5" width="16.5" height="10" rx="2" fill="#6fbf3a" stroke="var(--color-ink)" strokeWidth="1.5" />
-    <rect x="2.5" y="9.5" width="16.5" height="10" rx="2" fill="var(--color-cta-green)" stroke="var(--color-ink)" strokeWidth="1.5" />
-    <circle cx="10.75" cy="14.5" r="2.4" fill="#e1f1ce" stroke="var(--color-ink)" strokeWidth="1.3" />
-  </svg>
-);
-
-/** Значок суммы денег («+3,1 Br» с банкнотами), цвет по знаку — как у значков статов (журнал, 18.11). */
+/** Сумма в журнале — просто число, цвет по знаку, без подложки и значка (единый вид денег, 25.12). */
 export function MoneyChip({ money }: { money: MoneyVM }) {
+  return <b className={`sc-money ${money.up ? 'is-up' : 'is-down'}`} aria-label={t('life.card.money', { v: money.v })}>{money.v}</b>;
+}
+
+/** Что даст ответ: те же значки, что в журнале; числа ядро не назвало — стрелка вместо числа. */
+export function AnswerChips({ fx }: { fx: AnswerFx[] }) {
+  const list = ORDER.flatMap(k => fx.filter(f => f.k === k));
+  if (!list.length) return null;
   return (
-    <span className={`sc-chip sc-chip--money ${money.up ? 'is-up' : 'is-down'}`} aria-label={t('life.card.money', { v: money.v })}>
-      <span aria-hidden="true">{money.v}</span>
-      <MoneyGlyph />
+    <span className="sc-row">
+      {list.map(f => (
+        <span key={f.k} className={`sc-chip ${f.up ? 'is-up' : 'is-down'}`}>
+          <span className="sr-only">{f.n === null ? `${t(STAT_LABEL[f.k])} ${f.up ? '↑' : '↓'}` : fxText(f.k, f.up ? f.n : -f.n)}</span>
+          {f.n === null ? <img className="sa-arrow" src={f.up ? arrowUp : arrowDown} alt="" /> : <span aria-hidden="true">{f.up ? '+' : '−'}{f.n}</span>}
+          <StatGlyph k={f.k} />
+        </span>
+      ))}
     </span>
   );
 }
@@ -88,7 +92,7 @@ export function FxChips({ fx, money = null, className = '' }: { fx: Fx; money?: 
   return (
     <ul className={`sc-row ${className}`}>
       {list.map(f => (
-        <li key={f.k} className={`sc-chip ${f.d > 0 ? 'is-up' : 'is-down'}`} aria-label={fxText(f.k, f.d)}>
+        <li key={f.k} data-fx={f.k} className={`sc-chip ${f.d > 0 ? 'is-up' : 'is-down'}`} aria-label={fxText(f.k, f.d)}>
           <span aria-hidden="true">{f.d > 0 ? `+${f.d}` : `−${Math.abs(f.d)}`}</span>
           <StatGlyph k={f.k} />
         </li>

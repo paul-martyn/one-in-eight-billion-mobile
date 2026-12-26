@@ -4,27 +4,32 @@
 // пауза и «до следующего решения» (17.11: выбора скорости нет). Полосы жизни, плашки места и кнопки меню
 // в этом варианте нет; возраст виден в заголовках журнала. Пока детали персонажей
 // грузятся — инициал игрока в круге.
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../../../i18n';
 import { gestureId, useAdapter } from '../../../adapters/useGame';
-import type { LifeVM } from '../../../adapters/viewModels';
+import type { JournalEntryVM, LifeVM } from '../../../adapters/viewModels';
 import { householdAppearances } from '../../../adapters/vm/appearance';
 import type { StatKey } from '../../../ui/components';
+import { useReducedMotion } from '../../../ui/motionPrefs';
 import { useSharedCoreView } from '../../../ui/people/hooks';
 import { Household, type HouseholdMemberView } from '../../../ui/people/Household';
 import { SIL } from '../../birthOdds/oddsArt';
 import { FastGlyph, PauseGlyph, PlayGlyph } from './lifeIcons';
+import type { AwardView, Landed } from './useAward';
 
-/** Кристалл над игроком (холст v322): «это вы», без подписи. */
-function Crystal() {
+/** Кристалл над игроком (холст v322): «это вы», без подписи. Перед решением на его месте всплывает мысль. */
+function Crystal({ calling }: { calling: boolean }) {
   return (
-    <span className="lt-gem" aria-hidden="true">
+    <span className={`lt-mark${calling ? ' is-calling' : ''}`} aria-hidden="true">
+      <span className="lt-gem">
       <svg width="14" height="20" viewBox="0 0 18 26">
         <path d="M9 1.2 L1.2 13 L9 24.8 Z" fill="#9be57a" />
         <path d="M9 1.2 L16.8 13 L9 24.8 Z" fill="#62c43f" />
         <path d="M1.2 13 H16.8" stroke="#2f5a17" strokeWidth="1.1" opacity="0.35" />
         <path d="M9 1.2 L16.8 13 L9 24.8 L1.2 13 Z" fill="none" stroke="#2f5a17" strokeWidth="1.6" strokeLinejoin="round" />
       </svg>
+      </span>
+      {calling ? <span className="lt-idea"><b>?</b><i /></span> : null}
     </span>
   );
 }
@@ -40,30 +45,75 @@ function useTapGuard(ms = 350) {
   };
 }
 
-export type StatFlash = { id: number; d: Partial<Record<StatKey, number>> };
+/** Изменения под показателями: id — номер появления. */
+export type StatFlash = Partial<Record<StatKey, { id: number; d: number }>>;
 /** Показатель оригинала → силуэт макета и сдвиг числа к середине силуэта. */
 const STATS: { key: StatKey; art: string; dy: number }[] = [
   { key: 'hl', art: 'health', dy: -3 }, { key: 'h', art: 'joy', dy: 2 }, { key: 'sm', art: 'mind', dy: 1 }, { key: 'so', art: 'ties', dy: 5 },
 ];
 const SIZE = 58;
 
-/** Четыре показателя наверху: силуэт заполняется по значению, число — внутри. */
-function TopStats({ life, k, flash }: { life: LifeVM; k: number; flash: StatFlash | null }) {
+/** Показатель меняется плавно: число и заливка идут вместе. При входе на вкладку — сразу настоящее значение. */
+const CHANGE_MS = 450;
+function useSmooth(value: number, reduced: boolean): number {
+  const [shown, setShown] = useState(value);
+  const at = useRef(value);
+  useEffect(() => {
+    const a = at.current;
+    if (a === value) return;
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (now: number) => {
+      const p = reduced ? 1 : Math.min(1, Math.max(0, (now - t0) / CHANGE_MS));
+      at.current = p < 1 ? a + (value - a) * (1 - (1 - p) ** 3) : value;
+      setShown(at.current);
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value, reduced]);
+  return shown;
+}
+
+/** Показатель: силуэт заполняется по значению, число — внутри. value — без изменений, которые ещё летят. */
+function TopStat({ stat: { key, art, dy }, value, delta, hot, land }: {
+  stat: (typeof STATS)[number]; value: number; delta: { id: number | string; d: number } | null; hot: boolean; land: Landed | undefined;
+}) {
+  const a = SIL[art]!, s = SIZE / a.box, n = useSmooth(value, useReducedMotion());
   return (
-    <div className="lt-top" role="group" aria-label={t('life.stats', { name: life.given })}>
-      {STATS.map(({ key, art, dy }) => {
-        const a = SIL[art]!, s = SIZE / a.box, v = life.stats[key], d = flash?.d[key];
-        return (
-          <span key={key} className="lt-stat" role="meter" aria-label={t(`stat.${key}`)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v)}>
-            <span className="lt-stat__sil" aria-hidden="true" style={{ width: a.box, height: a.box, transform: `scale(${s})` }}>
-              <span dangerouslySetInnerHTML={{ __html: a.base }} />
-              <span className="lt-stat__fill" style={{ height: a.b0 + Math.max(0, Math.min(1, (v / 100) * k)) * a.span }}>
-                <span dangerouslySetInnerHTML={{ __html: a.fill }} />
-              </span>
-            </span>
-            <b className="lt-stat__n" aria-hidden="true" style={{ top: dy }}>{Math.round(v * k)}</b>
-            {d ? <span key={flash!.id} className="lt-stat__d" data-up={d > 0 || undefined} aria-hidden="true">{d > 0 ? `+${d}` : `−${Math.abs(d)}`}</span> : null}
+    <span className={`lt-stat${hot ? ' is-hot' : ''}`} data-stat={key} role="meter" aria-label={t(`stat.${key}`)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value)}>
+      <span key={land?.id ?? 0} className={`lt-stat__in${land ? (land.d > 0 ? ' is-gain' : ' is-loss') : ''}`}>
+        <span className="lt-stat__sil" aria-hidden="true" style={{ width: a.box, height: a.box, transform: `scale(${s})` }}>
+          <span dangerouslySetInnerHTML={{ __html: a.base }} />
+          <span className="lt-stat__fill" style={{ height: a.b0 + Math.max(0, Math.min(1, n / 100)) * a.span }}>
+            <span dangerouslySetInnerHTML={{ __html: a.fill }} />
           </span>
+        </span>
+        <b className="lt-stat__n" aria-hidden="true" style={{ top: dy }}>{Math.round(n)}</b>
+        {land ? <span className="lt-stat__ring" aria-hidden="true" /> : null}
+      </span>
+      {delta ? <span key={delta.id} className="lt-stat__d" data-up={delta.d > 0 || undefined} aria-hidden="true">{delta.d > 0 ? `+${delta.d}` : `−${Math.abs(delta.d)}`}</span> : null}
+    </span>
+  );
+}
+
+/** Четыре показателя наверху. */
+function TopStats({ life, waiting, flash, award }: { life: LifeVM; waiting: JournalEntryVM[]; flash: StatFlash; award: AwardView | null }) {
+  // Показатель меняется вместе со своей записью: изменения записей, которые ещё ждут очереди, пока не видны. У краёв
+  // шкалы ядро могло учесть меньше, чем в записи, — там значение сразу настоящее.
+  const early = (key: StatKey) => {
+    const v = life.stats[key];
+    return v <= 0 || v >= 100 ? 0 : waiting.reduce((n, e) => n + e.fx.reduce((m, f) => (f.k === key ? m + f.d : m), 0), 0);
+  };
+  return (
+    <div className={`lt-top${award?.flying ? ' is-gaining' : ''}`} role="group" aria-label={t('life.stats', { name: life.given })}>
+      {STATS.map(stat => {
+        const land = award?.landed[stat.key], d = flash[stat.key];
+        return (
+          <TopStat
+            key={stat.key} stat={stat} value={Math.max(0, Math.min(100, life.stats[stat.key] - (award?.held[stat.key] ?? 0) - early(stat.key)))}
+            delta={land ? { id: `a${land.id}`, d: land.d } : d ?? null} hot={!!award?.hot[stat.key]} land={land}
+          />
         );
       })}
     </div>
@@ -74,7 +124,9 @@ function TopStats({ life, k, flash }: { life: LifeVM; k: number; flash: StatFlas
  * over — жизнь закончилась (snapshot.lifePhase 'dead'): кнопки времени скрыты,
  * сцена приглушена, значок «You» гаснет.
  */
-export function Scene({ life, k, enabled, over, flash }: { life: LifeVM; k: number; enabled: boolean; over: boolean; flash: StatFlash | null }) {
+export function Scene({ life, waiting, enabled, over, flash, award, calling }: {
+  life: LifeVM; waiting: JournalEntryVM[]; enabled: boolean; over: boolean; flash: StatFlash; award: AwardView | null; calling: boolean;
+}) {
   const adapter = useAdapter();
   const guard = useTapGuard();
   // Пока открыто решение, core не принимает паузу и «до следующего решения» (время и так стоит).
@@ -116,8 +168,8 @@ export function Scene({ life, k, enabled, over, flash }: { life: LifeVM; k: numb
   return (
     <header className={`lt-scene ${over ? 'is-over' : ''}`}>
       <div className="lt-art" aria-hidden="true"><span className="lt-art__light" /></div>
-      <TopStats life={life} k={k} flash={flash} />
-      <Household members={members} badge={<Crystal />} label={homeLabel} fallback={hero} />
+      <TopStats life={life} waiting={waiting} flash={flash} award={award} />
+      <Household members={members} badge={<Crystal calling={calling} />} label={homeLabel} fallback={hero} />
       {over ? null : (
         <>
           {life.fastForward && <p className="lt-ffbadge" role="status"><FastGlyph />{t('life.ffBadge')}</p>}
