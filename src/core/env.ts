@@ -195,7 +195,7 @@ export function createCoreGlobals(opts: CoreEnvOptions, required: readonly strin
     reload: noop, assign: noop, replace: noop,
   };
   const navigator = {
-    userAgent: 'one-in-eight-billion-mobile/core', language: opts.lang, languages: [opts.lang],
+    userAgent: 'peepulation/core', language: opts.lang, languages: [opts.lang],
     // Без согласия на аналитику оригинал не включает STATS_ON.
     globalPrivacyControl: true, doNotTrack: '1', onLine: false, maxTouchPoints: 0,
     sendBeacon: (url: unknown) => { net('beacon', url); return false; },

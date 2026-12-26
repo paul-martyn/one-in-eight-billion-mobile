@@ -119,7 +119,7 @@
 .hub-country { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 4; text-align: center; pointer-events: none; }
 .hub-country__label, .hub-country__name { position: absolute; left: 0; right: 0; margin: 0; font-weight: 700; opacity: 0; transition: opacity 0.25s ease, transform 0.35s var(--ease-pop); }
 .hub-country__label { font-size: 20px; line-height: 30px; color: var(--color-accent-orange); transform: scale(0.94); }
-.hub-country__name { line-height: 60px; white-space: nowrap; color: var(--color-white); paint-order: stroke fill; transform: scale(0.92); }
+.hub-country__name { line-height: 60px; white-space: nowrap; color: var(--color-white); text-shadow: var(--text-outline-name); transform: scale(0.92); }
 .hub[data-country] .hub-country__label, .hub[data-country] .hub-country__name { opacity: 1; transform: none; }
 .hub-country__back, .hub-country__born { opacity: 0; visibility: hidden; transform: translateY(10px); transition: opacity 0.25s ease, transform 0.25s ease, visibility 0s linear 0.25s; }
 .hub-country__back { left: 18.5px; }

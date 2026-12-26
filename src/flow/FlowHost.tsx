@@ -15,7 +15,6 @@ import { hasPlanet } from '../screens/layouts';
 import { FrameProvider, frameVars, useFrameBox } from '../ui/frame/Frame';
 import { useBasics, usePeopleDrawn, useWarmPeople } from '../ui/people/warm';
 import { logoSrc } from '../ui/frame/parts';
-import { getLocale } from '../i18n';
 import arrowUp from '../screens/life/parts/arrows/arrow-up.png';
 import arrowDown from '../screens/life/parts/arrows/arrow-down.png';
 import { PlanetStage } from './PlanetStage';
@@ -78,7 +77,7 @@ export function FlowHost() {
   const frame = useFrameBox(hostRef, probeRef);
   const kind = reduced ? 'none' : visualKind(flow);
   useWarmPeople(frame.k);
-  const basics = useBasics([logoSrc(getLocale()), arrowUp, arrowDown], BASICS_CAP_MS);
+  const basics = useBasics([logoSrc, arrowUp, arrowDown], BASICS_CAP_MS);
   const people = usePeopleDrawn(PEOPLE_CAP_MS);
 
   const depth = useRef(0);

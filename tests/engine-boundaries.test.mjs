@@ -94,7 +94,7 @@ test('production rejects old domains inside owned JS, raw files and remote or mi
 test('removed service dictionary keys cannot return under another language; the product name stays valid', t => {
   const key = REMOVED_LEGACY_TRANSLATION_KEYS[0];
   const root = fixture(t, {
-    'src/engine/game.en.js': `export const name="One in Eight Billion"; const I18N_T={${JSON.stringify(key)}:"Реклама удалённого сервиса"};`,
+    'src/engine/game.en.js': `export const name="Peepulation"; const I18N_T={${JSON.stringify(key)}:"Реклама удалённого сервиса"};`,
   }, { source: true });
   assert.ok(verifySourceBoundaries(root).some(f => f.includes('Legacy service translation keys') && f.includes(key)));
   const dist = fixture(t, {
@@ -102,7 +102,7 @@ test('removed service dictionary keys cannot return under another language; the 
     'assets/app.js': `const translations={${JSON.stringify(key)}:"Ancien service"};`,
   });
   assert.ok(verifyDistributionBoundaries(dist).some(f => f.includes('Legacy service translation keys') && f.includes(key)));
-  fs.writeFileSync(path.join(root, 'src/engine/game.en.js'), `export const name="One in Eight Billion"; const historicalKey=${JSON.stringify(key)};`);
+  fs.writeFileSync(path.join(root, 'src/engine/game.en.js'), `export const name="Peepulation"; const historicalKey=${JSON.stringify(key)};`);
   assert.deepEqual(verifySourceBoundaries(root), [], 'a textual key mention and the retained product title are allowed');
   fs.writeFileSync(path.join(root, 'src/engine/game.en.js'), 'const I18N_T={"281khouc24m":"<div class=\\"deadstack\\">Old screen</div>"};');
   assert.ok(verifySourceBoundaries(root).some(f => f.includes('Unused original death/share UI')), 'the used death-certificate key cannot regain its removed old-screen tail');

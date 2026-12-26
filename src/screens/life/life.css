@@ -144,8 +144,7 @@
 
 .lfd__title {
   flex: none; margin: var(--gap) 0 0; font-size: clamp(28px, 4cqh, 34px); font-weight: 700; line-height: 1.18; color: #ff7676; text-align: center;
-  text-shadow: 2.5px 0 0 #2a1424, -2.5px 0 0 #2a1424, 0 2.5px 0 #2a1424, 0 -2.5px 0 #2a1424, 1.8px 1.8px 0 #2a1424, -1.8px 1.8px 0 #2a1424,
-    1.8px -1.8px 0 #2a1424, -1.8px -1.8px 0 #2a1424, 0 4px 0 #2a1424, 0 0 22px rgba(255, 118, 118, 0.45);
+  text-shadow: var(--text-outline-death), 0 0 22px rgba(255, 118, 118, 0.45);
   animation: lfd-rise 0.55s var(--ease-screen) 0.3s both;
 }
 

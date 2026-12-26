@@ -261,7 +261,7 @@ function CertificateView({ cert, filled, lead, nav, onReroll, rerolling }: { cer
 
         {/* Сцена рождения: подпись и имя сверху (как на рулетке), малыш на месте планеты, родители под ним */}
         <p className="cx-its" aria-hidden="true" style={{ top: L.label, opacity: p >= 5 && !cert6 ? 1 : 0, transform: `scale(${p >= 5 ? 1 : 0.85})`, transition: tr(`opacity 0.25s ease, transform 0.35s ${POPQ}`) }}>{t('cert.itsA', { sex: sexWord(cert.sex) })}</p>
-        <p className="cx-babyname" aria-hidden="true" style={{ top: L.name, fontSize: nameSize, WebkitTextStroke: `${((nameSize / 40) * 4.4).toFixed(1)}px #5a3418`, textShadow: `0 ${((nameSize / 40) * 3.5).toFixed(1)}px 0 #5a3418`, opacity: p >= 5 && !cert6 ? 1 : 0, transform: `translateY(${p >= 5 ? 0 : 10}px) scale(${p >= 5 ? 1 : 0.9})`, transition: tr(`opacity 0.3s ease 0.05s, transform 0.4s ${POPQ} 0.05s`) }}>{babyName}</p>
+        <p className="cx-babyname" aria-hidden="true" style={{ top: L.name, fontSize: nameSize, opacity: p >= 5 && !cert6 ? 1 : 0, transform: `translateY(${p >= 5 ? 0 : 10}px) scale(${p >= 5 ? 1 : 0.9})`, transition: tr(`opacity 0.3s ease 0.05s, transform 0.4s ${POPQ} 0.05s`) }}>{babyName}</p>
         <p className="cx-born" aria-hidden="true" style={{ top: L.name + 64, opacity: p >= 5 && !cert6 ? 1 : 0, transition: tr('opacity 0.3s ease 0.05s') }}>{t('certificate.bornLine', { date: dateText, place: cert.place })}</p>
 
         <svg className="cx-tree" width="393" height={frame.H} aria-hidden="true" style={{ opacity: cert6 ? 0 : 1, transition: tr('opacity 0.3s ease') }}>
@@ -355,7 +355,8 @@ function CertificateView({ cert, filled, lead, nav, onReroll, rerolling }: { cer
               <defs><path id={`cx-ring-${stampId}`} d="M44 44 m-31 0 a31 31 0 1 1 62 0 a31 31 0 1 1 -62 0" /></defs>
               <circle cx="44" cy="44" r="42" fill="none" stroke="#e0505e" strokeWidth="2.5" />
               <circle cx="44" cy="44" r="24" fill="none" stroke="#e0505e" strokeWidth="1.5" />
-              <text fontSize="8.5" fontWeight="700" letterSpacing="1.8" fill="#e0505e"><textPath href={`#cx-ring-${stampId}`}>{t('certificate.stampRing', { year: cert.year })}</textPath></text>
+              {/* Надпись растянута ровно на кольцо (2π · 31 ≈ 195): слова на разных языках разной длины. */}
+              <text fontSize="8.5" fontWeight="700" letterSpacing="1.3" textLength="193" fill="#e0505e"><textPath href={`#cx-ring-${stampId}`}>{t('certificate.stampRing', { year: cert.year })}</textPath></text>
               <text x="44" y="45" textAnchor="middle" fontSize="14" fontWeight="800" fill="#e0505e">{cert.iso}</text>
               <text x="44" y="54" textAnchor="middle" fontSize="6" fontWeight="700" fill="#e0505e">{cert.month.toLocaleUpperCase()}</text>
               <text x="44" y="61" textAnchor="middle" fontSize="6" fontWeight="700" fill="#e0505e">{cert.year}</text>

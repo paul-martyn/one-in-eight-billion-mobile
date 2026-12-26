@@ -214,7 +214,7 @@ export function HubScreen({ nav, active }: ScreenProps) {
         {/* Страница страны: подпись и название сверху, сводка и кнопки внизу — как на рулетке */}
         <div className="hub-country" aria-hidden={!away || undefined} inert={!away || undefined}>
           <p className="hub-country__label" style={{ top: page.label }}>{t('hub.country.label')}</p>
-          <p className="hub-country__name" aria-hidden="true" style={{ top: page.name, fontSize: nameSize, WebkitTextStroke: `${((nameSize / 52) * 5).toFixed(1)}px #5a3418`, textShadow: `0 ${((nameSize / 52) * 4).toFixed(1)}px 0 #5a3418` }}>{countryName}</p>
+          <p className="hub-country__name" aria-hidden="true" style={{ top: page.name, fontSize: nameSize }}>{countryName}</p>
           <p className="sr-only" role="status">{country?.shown ? t('hub.country.status', { country: country.land.name }) : ''}</p>
           <Summary land={country?.land ?? null} shown={!!country?.shown} fast style={{ bottom: page.summaryBottom }} />
           <button type="button" className="side-btn hub-country__back" style={{ top: page.cta + 3 }} onClick={toPlanet} disabled={!!bornIn || busy} aria-label={t('hub.country.back')}>
@@ -257,10 +257,10 @@ export function HubScreen({ nav, active }: ScreenProps) {
                     onClick={() => pick(x.key)}
                   >
                     <svg className="hub-tab__icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">{x.icon}</svg>
-                    <span className="t-stroke-s hub-tab__label" aria-hidden="true">{t(x.label)}</span>
+                    <span className="k-os hub-tab__label" aria-hidden="true">{t(x.label)}</span>
                     {x.key === 'lives' && reward.badge > 0 && (
                       <>
-                        <span className="t-stroke-s hub-tab__badge" data-new={reward.landed || undefined} aria-hidden="true">{reward.badge}</span>
+                        <span className="k-os hub-tab__badge" data-new={reward.landed || undefined} aria-hidden="true">{reward.badge}</span>
                         <span className="sr-only">{reward.badge === 1 ? t('hub.livesNewOne') : t('hub.livesNew', { n: reward.badge })}</span>
                       </>
                     )}

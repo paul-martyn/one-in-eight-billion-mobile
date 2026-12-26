@@ -10,7 +10,7 @@ export function LoadingScreen(_: ScreenProps) {
   return (
     <main className="screen sys" aria-busy="true">
       <div className="sys__orb" aria-hidden="true" />
-      <h1 className="k-big sys__title">{t('app.title')}</h1>
+      <h1 className="k-big sys__title">{t('app.name')}</h1>
       <p className="sys__text" role="status">{t('app.loading')}</p>
       <p className="sys__sub">{t('app.loadingDetail')}</p>
     </main>
