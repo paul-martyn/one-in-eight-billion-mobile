@@ -6,14 +6,19 @@
 // сёстрами, один слева, другой справа.
 // Ближние перекрывают дальних. Если родителей дома нет или нет никого, кроме родителей, планов два, как раньше.
 // Люди живые (дыхание, моргание — LivePerson; в сокращённом режиме игры — нет). Если людей много, ряды встают
-// теснее, а потом уменьшается весь кадр. Семья появляется вся сразу, когда готовы снимки всех. fallback (инициал
-// игрока) — если игрока нет в данных или детали генератора не загрузились.
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+// теснее, а потом уменьшается весь кадр. Семья появляется вся сразу, когда готовы снимки всех; дальше перемены идут по
+// шагам (useFamily): исчез — облачко, повзрослел — волна, появился — прыжок. fallback (инициал игрока) — если игрока нет в данных или детали генератора не загрузились.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { PersonLook } from '../../adapters/vm/appearance';
 import { useReducedMotion } from '../motionPrefs';
 import { BODY_BOX, bodyOf, peepBand } from '../peeps/peeps';
 import type { PeepBand } from '../../vendor/peepulation/peepulation.js';
+import { useFrame } from '../frame/Frame';
+import { bakeBody, keyOf } from '../peeps/bake';
 import { LivePerson, bodyRes } from './LivePerson';
+import { uniqueKeys } from './familyChange';
+import { cloudDelay, hopDelay, playAged, playCloud, playHop, playSlide, playWave } from './familyMoves';
+import { useFamily } from './useFamily';
 import { usePeepsStatus } from './PersonArt';
 
 /** far — дальний план (родители). */
@@ -110,7 +115,8 @@ export function householdLayout(bodies: Person[], room: { left: number; right: n
   const left = near.slice(0, nL).reverse().map(p => slot(p, 0)); // от ближнего к игроку
   const right = near.slice(nL).map(p => slot(p, 0));
   // Родители — по краям, по одному на сторону: первый — туда, где меньше людей (при равенстве — слева), дальше поочерёдно.
-  let toLeft = left.length <= right.length;
+  // Родителей двое — первый всегда слева: иначе при рождении брата или сестры они менялись бы местами.
+  let toLeft = far.length > 1 || left.length <= right.length;
   for (const p of far) { (toLeft ? left : right).push(slot(p, 1)); toLeft = !toLeft; }
   const meHalf = me.b.headHalf;
   const L = side(left, meHalf, overlapFor(left, meHalf, room.left));
@@ -134,21 +140,33 @@ export function householdLayout(bodies: Person[], room: { left: number; right: n
   return { k, placed };
 }
 
-export function Household({ members, badge, label, fallback }: { members: HouseholdMemberView[]; badge: ReactNode; label: string; fallback: ReactNode }) {
+type Room = { c: number; left: number; right: number; h: number; /** Сцена вокруг области людей: её левый край, ширина и поля сверху и снизу. */ x: number; w: number; top: number; low: number };
+
+export function Household({ members, badge, label, fallback, instant = false, delay = 0, onBusy }: {
+  members: HouseholdMemberView[]; badge: ReactNode; label: string; fallback: ReactNode;
+  /** Перемены без движения (пропуск, конец жизни). */
+  instant?: boolean;
+  /** Пауза перед движением, мс: экран решения ещё растворяется. */
+  delay?: number;
+  /** Идёт показ перемен; следующий вопрос ждёт его конца. */
+  onBusy?: (busy: boolean) => void;
+}) {
   const status = usePeepsStatus();
   const ready = status === 'ready';
   const reduced = useReducedMotion();
+  const frame = useFrame();
   const ref = useRef<HTMLDivElement | null>(null);
+  const fx = useRef<HTMLSpanElement | null>(null);
   // Место под людей: от центра кадра (середина сцены) до краёв области .pa-home и её высота.
-  const [room, setRoom] = useState({ c: 0, left: 0, right: 0, h: 0 });
+  const [room, setRoom] = useState<Room>({ c: 0, left: 0, right: 0, h: 0, x: 0, w: 0, top: 0, low: 0 });
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const read = () => {
-      const parentW = (el.offsetParent as HTMLElement | null)?.clientWidth ?? el.clientWidth;
-      const c = parentW / 2 - el.offsetLeft;
-      const next = { c, left: c, right: el.clientWidth - c, h: el.clientHeight };
-      setRoom(r => (r.c === next.c && r.right === next.right && r.h === next.h ? r : next));
+      const box = el.offsetParent as HTMLElement | null;
+      const w = box?.clientWidth ?? el.clientWidth, c = w / 2 - el.offsetLeft, h = el.clientHeight;
+      const next: Room = { c, left: c, right: el.clientWidth - c, h, x: -el.offsetLeft, w, top: el.offsetTop, low: (box?.clientHeight ?? h) - el.offsetTop - h };
+      setRoom(r => ((Object.keys(next) as (keyof Room)[]).every(q => r[q] === next[q]) ? r : next));
     };
     read();
     if (typeof ResizeObserver === 'undefined') return;
@@ -157,9 +175,17 @@ export function Household({ members, badge, label, fallback }: { members: Househ
     return () => ro.disconnect();
   }, [ready]);
 
-  const shown = members.filter(m => m.look);
-  const drawn = useRef(new Set<string>());
+  const known = useMemo(() => uniqueKeys(members.filter(m => m.look)), [members]);
   const [up, setUp] = useState(false);
+  const { layers, step } = useFamily(known, {
+    drawing: look => keyOf(bodyOf(look).svg),
+    prepare: list => Promise.all(list.map(m => bakeBody(bodyOf(m.look!).svg, householdRes(m.me, frame.k)))),
+    instant: instant || reduced || !up,
+    delay, onBusy,
+  });
+
+  const shown = layers[layers.length - 1]!.members;
+  const drawn = useRef(new Set<string>());
   const count = ready ? shown.length : 0;
   const onShown = (key: string) => {
     drawn.current.add(key);
@@ -171,27 +197,77 @@ export function Household({ members, badge, label, fallback }: { members: Househ
     return () => clearTimeout(id);
   }, [count]);
 
+  // Движение начинается в том же кадре, в котором React поставил людей на места шага.
+  useLayoutEffect(() => {
+    const el = ref.current, air = fx.current;
+    if (!el || !air || step.kind === 'still') return;
+    const boxes = [...el.querySelectorAll<HTMLElement>('.pa-home__layer')], top = boxes[boxes.length - 1]!;
+    const people = [...top.querySelectorAll<HTMLElement>('.pa-home__p')].filter(p => step.who.includes(p.dataset.key!));
+    const { placed, k } = householdLayout(shown.map(m => ({ m, b: bodyOf(m.look!) })), room);
+    const spots = new Map(placed.map(p => [p.m.key, { x: room.c + p.x * k, y: p.lift * k, tall: tallOf(p.b.scale) * k * p.s, baby: peepBand(p.m.look!.years) === 'baby' }]));
+    if (step.kind === 'wave' && boxes.length > 1) playWave(air, boxes[0]!, top, { left: room.x, width: room.w, bottom: -room.low, height: room.top + room.h + room.low });
+    people.forEach((p, i) => {
+      const at = spots.get(p.dataset.key!);
+      if (!at) return;
+      if (step.kind === 'cloud') playCloud(air, at, cloudDelay(i, people.length));
+      const whole = p.querySelector<HTMLElement>('.pa-home__move')!, figure = p.querySelector<HTMLElement>('.pa-home__body')!;
+      if (step.kind === 'hop') playHop(air, whole, figure, at, at.baby, hopDelay(i, people.length));
+      if (step.kind === 'wave') playAged(air, figure, at, (at.x - room.x) / (room.w || 1));
+    });
+    // Шаг — новый объект на каждую перемену; остальное к этому кадру уже его.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
+
   if (status === 'error' || !shown.some(m => m.me)) return <>{fallback}</>;
   if (!ready) return null;
-  const { k, placed } = householdLayout(shown.map(m => ({ m, b: bodyOf(m.look!) })), room);
   return (
     <div ref={ref} className={`pa-home ${reduced ? '' : 'is-alive'} ${up ? '' : 'is-waiting'}`}>
       {label ? <p className="sr-only">{label}</p> : null}
-      {placed.map(({ m, b, x, s, lift, z }) => {
-        const kp = k * s;
+      {layers.map(layer => {
+        const { k, placed } = householdLayout(layer.members.map(m => ({ m, b: bodyOf(m.look!) })), room);
         return (
-          <span
-            key={m.key}
-            className={`pa-home__p ${m.me ? 'pa-home__p--me' : ''}`}
-            style={{ left: room.c + x * k - BODY_BOX.cx * kp, bottom: lift * k, width: BODY_BOX.w * kp, height: BODY_BOX.h * kp, zIndex: z }}
-            aria-hidden="true"
-          >
-            <span className="pa-home__shadow" style={{ width: Math.max(18, 40 * b.scale) * (kp / SHADOW_K) }} />
-            <span className="pa-home__body"><LivePerson svg={b.svg} scale={b.scale} height={BODY_BOX.h * kp} zoom={m.me ? HERO_ZOOM : 1} keepSvg={m.me} onShown={up ? undefined : () => onShown(m.key)} /></span>
-            {m.me ? <span className="pa-home__badge" style={{ top: (14 + 164 * (1 - b.scale) + BADGE_DROP + (BADGE_BAND[peepBand(m.look!.years)] ?? 0) * b.scale) * kp }}>{badge}</span> : null}
-          </span>
+          // Окно во всю сцену: во время волны оно обрезает свою семью (is-cut), в остальное время ни на что не влияет.
+          <div key={layer.id} className={`pa-home__layer${layers.length > 1 ? ' is-cut' : ''}`} style={{ left: room.x, width: room.w, top: -room.top, bottom: -room.low }}>
+            <div className="pa-home__in" style={{ left: -room.x, right: 0, top: room.top, bottom: room.low }}>
+              {placed.map(p => (
+                <Member key={p.m.key} p={p} k={k} room={room} badge={badge} onShown={up ? undefined : () => onShown(p.m.key)} />
+              ))}
+            </div>
+          </div>
         );
       })}
+      <span ref={fx} className="pa-home__fx" style={{ zIndex: 40 }} aria-hidden="true" />
     </div>
+  );
+}
+
+/** Человек на своём месте. Когда место меняется, он переходит на него, а не перескакивает. */
+function Member({ p: { m, b, x, s, lift, z }, k, room, badge, onShown }: { p: Placed; k: number; room: Room; badge: ReactNode; onShown: (() => void) | undefined }) {
+  const kp = k * s, cx = room.c + x * k, bottom = lift * k;
+  const move = useRef<HTMLSpanElement | null>(null);
+  const was = useRef({ room, cx, bottom, kp });
+  const reduced = useReducedMotion();
+  useLayoutEffect(() => {
+    const a = was.current;
+    was.current = { room, cx, bottom, kp };
+    // Изменился сам экран — люди сразу на местах.
+    if (a.room !== room || reduced || !move.current) return;
+    if (Math.abs(a.cx - cx) + Math.abs(a.bottom - bottom) + Math.abs(a.kp / kp - 1) > 0.01) playSlide(move.current, a.cx - cx, bottom - a.bottom, a.kp / kp);
+  }, [room, cx, bottom, kp, reduced]);
+  return (
+    <span
+      data-key={m.key}
+      className={`pa-home__p ${m.me ? 'pa-home__p--me' : ''}`}
+      style={{ left: cx - BODY_BOX.cx * kp, bottom, width: BODY_BOX.w * kp, height: BODY_BOX.h * kp, zIndex: z }}
+      aria-hidden="true"
+    >
+      <span ref={move} className="pa-home__move">
+        <span className="pa-home__shadow" style={{ width: Math.max(18, 40 * b.scale) * (kp / SHADOW_K) }} />
+        <span className="pa-home__body">
+          <LivePerson svg={b.svg} scale={b.scale} height={BODY_BOX.h * kp} zoom={m.me ? HERO_ZOOM : 1} keepSvg={m.me} onShown={onShown} />
+          {m.me ? <span className="pa-home__badge" style={{ top: (14 + 164 * (1 - b.scale) + BADGE_DROP + (BADGE_BAND[peepBand(m.look!.years)] ?? 0) * b.scale) * kp }}>{badge}</span> : null}
+        </span>
+      </span>
+    </span>
   );
 }

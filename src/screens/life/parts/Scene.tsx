@@ -127,8 +127,10 @@ function TopStats({ life, waiting, flash, award }: { life: LifeVM; waiting: Jour
  * over — жизнь закончилась (snapshot.lifePhase 'dead'): кнопки времени скрыты,
  * сцена приглушена, значок «You» гаснет.
  */
-export function Scene({ life, waiting, enabled, over, flash, award, calling }: {
+export function Scene({ life, waiting, enabled, over, flash, award, calling, instant, delay, onBusy }: {
   life: LifeVM; waiting: JournalEntryVM[]; enabled: boolean; over: boolean; flash: StatFlash; award: AwardView | null; calling: boolean;
+  /** Перемены в семье: без движения, с паузой перед ним и сигнал, что показ идёт (Household). */
+  instant: boolean; delay: number; onBusy: (busy: boolean) => void;
 }) {
   const adapter = useAdapter();
   const guard = useTapGuard();
@@ -155,7 +157,7 @@ export function Scene({ life, waiting, enabled, over, flash, award, calling }: {
   const household = useSharedCoreView(householdAppearances);
   const members = useMemo<HouseholdMemberView[]>(
     // Семья клином: родители — дальний план, по краям (Household).
-    () => (household ?? []).map((p, i) => ({ key: `${i}:${p.look?.id ?? p.role}`, look: p.look, me: p.role === 'me', far: p.role === 'par' })),
+    () => (household ?? []).map(p => ({ key: p.look?.id ?? p.role, look: p.look, me: p.role === 'me', far: p.role === 'par' })),
     [household],
   );
   const homeLabel = household && household.length > 1
@@ -172,7 +174,7 @@ export function Scene({ life, waiting, enabled, over, flash, award, calling }: {
     <header className={`lt-scene ${over ? 'is-over' : ''}`}>
       <div className="lt-art" aria-hidden="true"><span className="lt-art__light" /></div>
       <TopStats life={life} waiting={waiting} flash={flash} award={award} />
-      <Household members={members} badge={<Crystal calling={calling} />} label={homeLabel} fallback={hero} />
+      <Household members={members} badge={<Crystal calling={calling} />} label={homeLabel} fallback={hero} instant={instant || over} delay={delay} onBusy={onBusy} />
       {over ? null : (
         <>
           {life.fastForward && <p className="lt-ffbadge" role="status"><FastGlyph />{t('life.ffBadge')}</p>}

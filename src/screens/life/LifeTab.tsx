@@ -19,13 +19,17 @@ import { YearBar } from './parts/YearBar';
 import { Flyer, useAward } from './parts/useAward';
 import './lifeTab.css';
 
+/** Экран решения успевает раствориться, и только потом семья меняется. */
+const AFTER_CHOICE_MS = 500;
+
 export function LifeTab({ active, onBusy, calling = false }: TabProps) {
   const snap = useSnapshot();
   const reduced = useReducedMotion();
   const { journal, waiting } = useJournalQueue(snap.journal, snap.lifeSeq, {
     now: !!snap.lastChoice || snap.skipping || snap.lifePhase !== 'life', fast: !!snap.life?.fastForward,
   });
-  const busy = waiting.length > 0;
+  const [familyBusy, setFamilyBusy] = useState(false);
+  const busy = waiting.length > 0 || familyBusy;
   useEffect(() => { onBusy?.(busy); }, [onBusy, busy]);
   const track = useJournalTrack(journal, snap.lifeSeq);
   const flash = useStatFlash(track, snap.lastChoice);
@@ -39,7 +43,7 @@ export function LifeTab({ active, onBusy, calling = false }: TabProps) {
   }
   return (
     <section ref={box} className={`lt ${over ? 'is-over' : ''}`} aria-label={t('tab.life')}>
-      <Scene life={life} waiting={waiting} enabled={active} over={over} flash={flash} award={award.view} calling={calling} />
+      <Scene life={life} waiting={waiting} enabled={active} over={over} flash={flash} award={award.view} calling={calling} key={snap.lifeSeq} instant={snap.skipping} delay={snap.lastChoice ? AFTER_CHOICE_MS : 0} onBusy={setFamilyBusy} />
       <YearBar age={life.age} over={over} />
       <Plates life={life} />
       <Journal journal={journal} offset={track.offset} freshFrom={track.freshFrom} reduced={reduced} lifeSeq={snap.lifeSeq} over={over} life={life} enabled={active} award={!!snap.lastChoice} />

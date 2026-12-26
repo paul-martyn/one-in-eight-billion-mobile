@@ -36,7 +36,10 @@
 /* Семья появляется вся сразу, когда готовы все снимки. */
 .pa-home.is-waiting { opacity: 0; }
 .pa-home__p { position: absolute; display: block; }
-.pa-home__body { position: absolute; inset: 0; display: block; }
+.pa-home__layer, .pa-home__in { position: absolute; pointer-events: none; }
+.pa-home__layer.is-cut { overflow: hidden; }
+.pa-home__fx { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.pa-home__move, .pa-home__body { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: block; transform-origin: 50% 97.8%; }
 .pa-home__shadow {
   position: absolute; z-index: -1; left: 50%; bottom: 0; height: 6px; border-radius: 50%; transform: translateX(-50%);
   background: rgba(107, 66, 38, 0.2);

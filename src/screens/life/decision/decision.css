@@ -41,15 +41,12 @@
 .dc-globe__land { will-change: transform; animation: dc-land calc(var(--duration-milestone) * 7.5) linear infinite; }
 @keyframes dc-land { to { transform: translateX(-36px); } }
 .dc-globe__bang {
-  position: absolute; right: -1px; top: -3px; width: 20px; height: 20px; border: 2px solid var(--color-ink); border-radius: 50%;
-  background: var(--color-accent-orange); color: var(--color-white); font-size: var(--font-size-small); font-style: normal; font-weight: 700; line-height: 16px; text-align: center;
-  transform-origin: 20% 90%; animation: dc-bang calc(var(--duration-milestone) * 3) var(--duration-milestone) ease-in-out 4 both;
+  position: absolute; right: 3px; top: -3px; transform: rotate(12deg); transform-origin: 40% 96%;
+  animation: dc-bang var(--duration-milestone) var(--ease-sine-in-out) infinite alternate;
   transition: transform var(--duration-state), opacity var(--duration-state);
 }
-@keyframes dc-bang {
-  0% { transform: scale(0); } 9% { transform: scale(1.3) rotate(10deg); } 15%, 55% { transform: none; }
-  60% { transform: translateY(-7px) rotate(-12deg) scale(1.12); } 66% { transform: translateY(0) rotate(9deg); } 72%, 100% { transform: none; }
-}
+/* Наклейка на краю Земли плавно качается всё время, пока справку не открыли. */
+@keyframes dc-bang { from { transform: rotate(0deg); } to { transform: rotate(24deg); } }
 .dc-globe.is-seen .dc-globe__bang { animation: none; transform: scale(0); opacity: 0; }
 .dc-veil { position: absolute; inset: 0; z-index: 10; background: var(--color-dec-shade); animation: dc-fade var(--duration-state) both; }
 .dc .dc-globe--lift { position: absolute; margin: 0; animation: dc-lift var(--duration-state) var(--ease-spring) both; }

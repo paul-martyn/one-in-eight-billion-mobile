@@ -4,7 +4,7 @@ import { t } from '../../../i18n';
 import type { AnswerValue, AnswerVM } from '../../../adapters/vm/answers';
 import { useBack } from '../../../flow/useBack';
 import { AnswerChips } from '../parts/StatChips';
-import { GlobeArt, NoteGlyph } from './art';
+import { BangSticker, GlobeArt, NoteGlyph } from './art';
 
 export type Question = { id: string; title: string; body: string; note: string; fact: string; famLine: string };
 
@@ -53,7 +53,7 @@ export function Situation({ q, titleId, onHint }: { q: Question; titleId: string
         <h2 id={titleId}>{q.title}</h2>
         {q.fact ? (
           <button type="button" className={`dc-globe${seen ? ' is-seen' : ''}`} aria-label={t('life.dec.world')} onClick={e => { setSeen(true); onHint(e.currentTarget); }}>
-            <GlobeArt /><i className="dc-globe__bang" aria-hidden="true">!</i>
+            <GlobeArt /><span className="dc-globe__bang" aria-hidden="true"><BangSticker /></span>
           </button>
         ) : null}
       </div>

@@ -145,8 +145,8 @@
 .yb__age, .yb__next { position: absolute; top: 0; line-height: 22px; font-weight: 700; color: var(--color-white); font-variant-numeric: tabular-nums; }
 .yb__age { left: 10px; font-size: var(--font-size-small); transform-origin: 0 50%; text-shadow: var(--text-outline-o); }
 .yb__next { right: 10px; font-size: var(--font-size-label); opacity: 0.9; text-shadow: var(--text-outline-m); }
-.yb__age.is-pop { animation: yb-pop var(--duration-medium) var(--ease-screen); }
-@keyframes yb-pop { 0% { transform: scale(1.22); } 100% { transform: scale(1); } }
+.yb__age.is-pop { animation: yb-pop var(--duration-medium) var(--ease-pop); }
+@keyframes yb-pop { 0% { transform: translateY(24px); } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .yb__age.is-pop { animation: none; } }
 .lt.is-over .yb { filter: grayscale(0.55) brightness(0.72); }
 
