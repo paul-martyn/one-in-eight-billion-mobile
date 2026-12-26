@@ -1,0 +1,237 @@
+/* Хост вкладок жизни, окно паузы, сообщения (экран решения — decision/decision.css). Значения — LiveCute.dc.html. */
+.lf__body, .lf__stage, .lf__pane { position: absolute; inset: 0; }
+/* Пауза, пропуск и конец жизни: сцена под окном замирает, телефон отдыхает. */
+.lf.is-held .pa-live > img, .lf.is-held .lt-gem { animation-play-state: paused; }
+.lf__pane.is-current { z-index: 2; }
+.lf__pane.is-leaving { z-index: 1; pointer-events: none; }
+
+/* ---- Окно паузы: настройки в игре (холст «Пауза · варианты», вариант 1, 15 ноября 2026) ----
+   Окно дизайн-кода (#fffaf0, рамка 2, радиус 26) пониже середины, под ним красная «Закрыть»; затемнение сильнее,
+   чем у окна решения. Подтверждение «Закончить жизнь» — то же окно: заголовок белой надписью, что теряется
+   (бледно-красные строки), «Отмена» жёлтая и «Закончить жизнь» красная, без крестика. */
+.ps-layer {
+  position: absolute; inset: 0; z-index: 30; background: var(--color-backdrop-strong);
+}
+.ps-wrap {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px;
+  padding: calc(var(--safe-top) + 126px) 26px calc(var(--safe-bottom) + 24px);
+}
+.ps {
+  position: relative; width: 100%; max-width: 341px; padding: 16px 16px 14px; border: 2px solid var(--color-line); border-radius: 26px;
+  background: var(--color-paper); box-shadow: var(--shadow-window); color: var(--color-ink-dark);
+}
+.ps:focus { outline: none; }
+.ps__rows { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ps-row {
+  display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 8px 10px 8px 9px;
+  border: 1.5px solid var(--color-divider); border-radius: 16px; background: var(--color-card);
+}
+.ps-row__tile { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border: 1.5px solid var(--color-divider); border-radius: 11px; background: var(--color-paper); }
+.ps-row__tile svg { display: block; }
+.ps-row__name { flex: 1; min-width: 0; font-size: var(--font-size-body); font-weight: 700; line-height: 20px; overflow-wrap: break-word; }
+/* Переключатель: дорожка 54 × 32 (зелёная — включено), кружок 24 с губой; касание — вся дорожка и запас вокруг. */
+.ps-switch {
+  position: relative; flex: none; width: 54px; height: 32px; padding: 0; border: 2px solid var(--color-line); border-radius: 16px;
+  background: var(--color-switch-off); box-shadow: var(--shadow-switch-track); transition: background-color var(--duration-fast) ease;
+}
+.ps-switch::after { content: ''; position: absolute; inset: -8px -6px; }
+.ps-switch[aria-checked='true'] { background: var(--color-cta-green); }
+.ps-switch__knob {
+  position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border: 2px solid var(--color-line); border-radius: 12px;
+  background: var(--color-paper); box-shadow: var(--shadow-knob); transition: transform var(--duration-fast) var(--ease-screen);
+}
+.ps-switch[aria-checked='true'] .ps-switch__knob { transform: translateX(22px); }
+.ps__end { display: flex; justify-content: center; margin-top: 18px; }
+.ps__links { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 18px; margin-top: 14px; padding-top: 8px; border-top: 1.5px dashed var(--color-divider); }
+.ps-link { display: inline-block; padding: 8px 2px; font-size: var(--font-size-small); font-weight: 600; line-height: 18px; color: var(--color-muted); text-decoration: underline; text-underline-offset: 3px; }
+.ps-close {
+  flex: none; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 2px solid var(--color-line); border-radius: 50%;
+  background: var(--color-close-x); box-shadow: var(--shadow-lip), var(--shadow-gloss), var(--shadow-close-drop); transition: transform var(--duration-fast) var(--ease-screen);
+}
+.ps-close:active { transform: translateY(2px) scale(0.95); }
+.ps--confirm { padding: 18px 16px 16px; text-align: center; }
+.ps__title { display: flex; justify-content: center; margin: 0; line-height: 0; }
+.ps-warn { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; text-align: left; }
+.ps-warn li {
+  display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 12px; border: 1.5px solid var(--color-chip-down-line);
+  border-radius: 14px; background: var(--color-chip-down-bg); font-size: var(--font-size-body); font-weight: 700; line-height: 21px; color: var(--color-ink-dark);
+}
+.ps-lost { position: relative; flex: none; width: 34px; height: 34px; }
+.ps-lost svg { display: block; }
+.ps-lost__x { position: absolute; right: -4px; bottom: -3px; }
+.ps__buttons { display: flex; gap: 10px; margin-top: 18px; }
+.ps__buttons .cta { flex: 1 1 0; min-width: 0; width: auto; height: 52px; padding: 0 4px; border-radius: 15px; }
+
+/* ---- Сообщения ---- */
+.lf-toasts {
+  position: absolute; z-index: 40; left: 12px; right: 12px; top: calc(var(--safe-top) + 8px);
+  display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
+}
+.lf-toast {
+  display: flex; align-items: center; gap: 2px; max-width: 100%; min-height: 44px; padding: 4px 2px 4px 14px; pointer-events: auto;
+  border: 2px solid var(--color-line); border-radius: 14px; background: var(--color-card); box-shadow: var(--shadow-card); color: var(--color-ink);
+}
+.lf-toast__text { margin: 0; font-size: var(--font-size-body); font-weight: 600; line-height: var(--line-height-body); text-align: left; overflow-wrap: break-word; hyphens: auto; }
+.lf-toast__x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -4px 0; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--color-line); }
+
+/* ---- «Skip to the end» идёт ---- */
+.lfs {
+  position: absolute; inset: 0; z-index: 35; display: flex; align-items: center; justify-content: center;
+  padding: calc(var(--safe-top) + 24px) 18px calc(var(--safe-bottom) + 24px);
+  background: rgba(40, 25, 50, 0.62);
+}
+.lfs:focus { outline: none; }
+.lfs__card {
+  position: relative; width: min(340px, 100%); margin-top: 40px; padding: 56px 18px 18px;
+  border: 2px solid var(--color-line); border-radius: 20px; background: var(--color-card); box-shadow: 0 10px 26px rgba(28, 22, 36, 0.4);
+  color: var(--color-ink-dark); text-align: center;
+}
+.lfs__medal {
+  position: absolute; left: 50%; top: -44px; width: 84px; height: 84px; margin-left: -42px; display: grid; place-items: center;
+  border: 2px solid var(--color-line); border-radius: 50%; background: #e6dcf7; box-shadow: inset 0 -4px 0 rgba(90, 52, 24, 0.14);
+}
+.lfs__glass { display: grid; animation: lfs-turn 4.8s cubic-bezier(0.6, 0, 0.4, 1) infinite; }
+@keyframes lfs-turn { 0%, 40% { transform: rotate(0deg); } 50%, 90% { transform: rotate(180deg); } 100% { transform: rotate(360deg); } }
+.lfs__title { margin: 0; font-size: var(--font-size-title); font-weight: 700; line-height: 1.25; }
+.lfs__who { margin: 6px 0 0; font-size: var(--font-size-small); font-weight: 600; color: var(--color-muted); overflow-wrap: break-word; hyphens: auto; }
+.lfs__bar { margin: 18px 6px 0; }
+.lfs__year { display: block; height: 4px; margin: 12px 6px 0; border-radius: 2px; background: rgba(90, 52, 24, 0.16); overflow: hidden; }
+.lfs__year-fill { display: block; height: 100%; background: var(--color-teal-dark); transform-origin: 0 50%; }
+.lfs__note { margin: 14px 0 0; font-size: var(--font-size-body); font-weight: 500; line-height: var(--line-height-body); color: #7a4f2c; }
+
+/* ---- Конец жизни (LiveCute v107, frame «died») ----
+   Значения — из макета 393 × 852; на низких экранах размеры и отступы сжимаются. */
+.lfd-dim {
+  position: absolute; inset: 0; z-index: 35; padding: 0; border: 0; border-radius: 0;
+  background: rgba(40, 25, 50, 0.2); animation: lfd-fade var(--duration-slow) ease both;
+}
+.lfd-dim:focus-visible { outline-offset: -4px; }
+
+.lfd {
+  --skull: clamp(72px, 13.1cqh, 112px);
+  --gap: clamp(8px, 2.35cqh, 20px);
+  position: absolute; inset: 0; z-index: 35; overflow: hidden; color: #e6dcf7;
+  transition: opacity 0.35s ease;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-y;
+}
+.lfd:focus { outline: none; }
+.lfd.is-peek { opacity: 0; }
+.lfd__bg { position: absolute; inset: 0; background: rgba(28, 22, 36, 0.93); animation: lfd-fade var(--duration-slow) ease both; }
+.lfd__star { position: absolute; animation: lfd-twinkle 2.4s ease-in-out infinite; }
+.lfd__col {
+  position: relative; height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  display: flex; flex-direction: column; align-items: center;
+  padding: calc(var(--safe-top) + 12px) 24px calc(var(--safe-bottom) + clamp(8px, 26cqh - 96px, 140px));
+}
+.lfd__col::-webkit-scrollbar { display: none; }
+/* Посередине, пока помещается; иначе прокрутка с начала. */
+.lfd__col > :first-child { margin-top: auto; }
+.lfd__col > :last-child { margin-bottom: auto; }
+
+.lfd__skull { position: relative; flex: none; width: var(--skull); height: var(--skull); }
+.lfd__glow {
+  position: absolute; left: 50%; top: 50%; width: calc(var(--skull) * 1.96); height: calc(var(--skull) * 1.96);
+  transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(201, 182, 255, 0.38) 0%, rgba(201, 182, 255, 0.14) 60%, rgba(201, 182, 255, 0) 100%);
+}
+.lfd__float { position: absolute; inset: 0; animation: lfd-float 3.2s ease-in-out 1s infinite; }
+.lfd__disc {
+  display: grid; place-items: center; width: 100%; height: 100%; border: 2px solid var(--color-line); border-radius: 50%; background: var(--color-lavender);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4), inset 0 -5px 0 rgba(90, 52, 24, 0.18);
+  animation: lfd-skull 0.75s cubic-bezier(0.3, 1.5, 0.5, 1) 0.1s both;
+}
+.lfd__disc svg { width: 75%; height: 75%; }
+
+.lfd__title {
+  flex: none; margin: var(--gap) 0 0; font-size: clamp(28px, 4cqh, 34px); font-weight: 700; line-height: 1.18; color: #ff7676; text-align: center;
+  text-shadow: var(--text-outline-death), 0 0 22px rgba(255, 118, 118, 0.45);
+  animation: lfd-rise 0.55s var(--ease-screen) 0.3s both;
+}
+
+.lfd__who {
+  flex: none; display: flex; align-items: center; gap: 12px; max-width: 100%; margin-top: calc(var(--gap) * 0.8);
+  animation: lfd-rise 0.55s var(--ease-screen) 0.42s both;
+}
+.lfd__face {
+  flex: none; display: grid; place-items: center; width: 60px; height: 60px; overflow: hidden;
+  border: 2px solid var(--color-line); border-radius: 16px; background: var(--color-portrait-sky);
+}
+.lfd__face canvas { display: block; }
+/* Пока портрет не собран (или внешности нет) — инициал в круге, как игрок в сцене. */
+.lfd__initial {
+  display: grid; place-items: center; width: 46px; height: 46px; border: 2px solid var(--color-line); border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff6cf 0%, var(--color-cta) 62%); font-size: 24px; font-weight: 700; line-height: 1;
+}
+.lfd__names { min-width: 0; text-align: left; }
+.lfd__name { display: block; font-size: var(--font-size-title); font-weight: 700; line-height: 26px; overflow-wrap: break-word; hyphens: auto; }
+.lfd__years { display: block; margin-top: 3px; font-size: var(--font-size-small); font-weight: 600; line-height: var(--line-height-body); color: #cdbfe6; }
+
+.lfd__cause {
+  flex: none; align-self: stretch; margin-top: calc(var(--gap) * 1.5); padding: 12px 14px 13px;
+  border: 2px solid var(--color-line); border-radius: 16px; background: var(--color-card); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  color: var(--color-ink-dark); text-align: left;
+  animation: lfd-rise 0.55s var(--ease-screen) 0.58s both;
+}
+.lfd__cause-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--font-size-lead); font-weight: 700; line-height: 22px; overflow-wrap: break-word; hyphens: auto; }
+.lfd__cause-text { margin: 6px 0 0; font-size: var(--font-size-body); font-weight: 500; line-height: var(--line-height-body); overflow-wrap: break-word; hyphens: auto; }
+
+.lfd__hold {
+  flex: none; display: flex; align-items: center; justify-content: center; gap: 12px; margin: var(--gap) 0 0;
+  font-size: var(--font-size-lead); font-weight: 700; line-height: 22px; color: #e6dcf7; text-align: center;
+  animation: lfd-rise 0.55s var(--ease-screen) 0.85s both;
+}
+.lfd__hold-icon { position: relative; flex: none; width: 34px; height: 34px; }
+.lfd__ring {
+  position: absolute; left: 3px; top: 1px; width: 22px; height: 22px; border: 2.5px solid #cdbfe6; border-radius: 11px;
+  animation: lfd-hold 1.6s ease-out infinite;
+}
+.lfd__ring--late { animation-delay: 0.8s; }
+.lfd__hand { position: absolute; left: 4px; top: 4px; display: block; animation: lfd-press 1.6s ease-in-out infinite; }
+.lfd__hand svg { display: block; }
+
+.lfd__actions {
+  flex: none; display: flex; justify-content: center; margin-top: calc(var(--gap) * 1.3); pointer-events: none;
+  animation: lfd-rise 0.55s var(--ease-screen) 0.95s both;
+}
+.lfd__actions.is-ready { pointer-events: auto; }
+.lfd__cta {
+  /* Ширина по подписи (не меньше 210): «Оглянуться назад» с иконкой не помещалась в 210. */
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 210px; max-width: 100%; height: clamp(56px, 8cqh, 68px); padding: 0 20px;
+  border: 2px solid var(--color-line); border-radius: 20px; background: var(--color-cta);
+  box-shadow: var(--shadow-cta-lip);
+}
+.lfd__cta .k-o { font-size: var(--font-size-title); font-weight: 700; white-space: nowrap; }
+.lfd__cta:active:not([aria-disabled='true']) { transform: translateY(2px) scale(0.98); }
+.lfd__cta[aria-disabled='true'] { cursor: default; }
+
+/* Сокращённое движение: окно сразу в конечном виде. */
+.lfd.is-still, .lfd.is-still * { animation: none !important; transition: none !important; }
+
+@keyframes lfd-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lfd-twinkle { 0%, 100% { opacity: 0.25; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.1); } }
+@keyframes lfd-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes lfd-hold { 0% { opacity: 0.9; transform: scale(0.5); } 100% { opacity: 0; transform: scale(1.9); } }
+@keyframes lfd-press { 0%, 100% { transform: translateY(0); } 40%, 60% { transform: translateY(3px) scale(0.94); } }
+@keyframes lfd-rise { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes lfd-skull {
+  0% { transform: scale(0) rotate(-14deg); } 55% { transform: scale(1.15) rotate(6deg); }
+  80% { transform: scale(0.95) rotate(-2deg); } 100% { transform: scale(1) rotate(0deg); }
+}
+
+/* Нижняя плашка вместо стикер-меню после смерти. */
+.lfd-bar {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; height: calc(100px + var(--safe-bottom));
+  display: flex; align-items: center; gap: 10px; padding: 12px 14px calc(20px + var(--safe-bottom));
+  border-top: 2px solid var(--color-line); background: var(--color-secondary);
+}
+.lfd-bar__chip {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px 0 9px;
+  border: 2px solid var(--color-line); border-radius: 17px; background: #5a4a6e; color: var(--color-white); font-size: var(--font-size-small); font-weight: 700; white-space: nowrap;
+}
+.lfd-bar__cta {
+  flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; height: 58px; padding: 0 12px;
+  border: 2px solid var(--color-line); border-radius: 16px; background: var(--color-cta);
+  box-shadow: var(--shadow-cta-lip);
+}
+.lfd-bar__cta .k-o { min-width: 0; font-size: var(--font-size-title); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lfd-bar__cta:active { transform: translateY(2px) scale(0.98); }

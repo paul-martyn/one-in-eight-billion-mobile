@@ -1,11 +1,19 @@
+import { useEffect } from 'react';
 import { PortraitShell } from '../components/PortraitShell';
-import { FoundationScreen } from '../screens/FoundationScreen';
-import { foundationFixture } from '../fixtures/foundation';
+import { GameProvider } from '../adapters/useGame';
+import { FlowHost } from '../flow/FlowHost';
+import { adapter, startBoot } from './game';
+import { setLocale, useLocale } from '../i18n';
 
 export function App() {
+  const locale = useLocale();
+  useEffect(() => { setLocale(locale); }, [locale]);
+  useEffect(() => { void startBoot(); }, []);
   return (
     <PortraitShell>
-      <FoundationScreen model={foundationFixture} />
+      <GameProvider adapter={adapter}>
+        <FlowHost />
+      </GameProvider>
     </PortraitShell>
   );
 }

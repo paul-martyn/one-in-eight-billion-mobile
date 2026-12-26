@@ -1,23 +1,44 @@
 {
-  "name": "one-in-eight-billion-mobile",
-  "version": "0.1.0",
+  "name": "peepulation",
+  "version": "0.1.0-experimental",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24.16.0" },
-  "scripts": {
-    "dev": "vite --host 127.0.0.1 --port 4190 --strictPort",
-    "typecheck": "tsc -b",
-    "verify:core": "node tools/verify-core.mjs",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs",
-    "check": "npm run verify:core && npm run typecheck && npm test",
-    "build": "npm run verify:core && npm run typecheck && vite build",
-    "preview": "vite preview --host 127.0.0.1 --port 4191 --strictPort"
+  "engines": {
+    "node": ">=24.16.0"
   },
-  "dependencies": { "react": "19.3.1", "react-dom": "19.3.1" },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 4192 --strictPort",
+    "typecheck": "tsc -b",
+    "verify:core": "npm run verify:engine",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs tests/core/*.test.mjs",
+    "test:equivalence": "node --experimental-strip-types --test tests/core/regressions.test.mjs",
+    "tokens": "node tools/design/tokens-to-css.mjs",
+    "peeps:sync": "node tools/peeps/sync.mjs",
+    "check:tokens": "node tools/design/check-tokens.mjs",
+    "lint:uss": "node tools/design/lint-uss.mjs",
+    "shots": "node tools/ui/shots.mjs",
+    "check": "npm run check:tokens && npm run lint:uss && npm run verify:engine && npm run typecheck && npm test",
+    "build": "npm run verify:engine && npm run typecheck && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4193 --strictPort",
+    "verify:build": "node --experimental-strip-types tools/harness/check-build.mjs",
+    "verify:engine": "node tools/verify-engine.mjs",
+    "test:oracle": "node --experimental-strip-types tools/verification/run-oracle-tests.mjs"
+  },
+  "dependencies": {
+    "@fontsource/caveat": "5.3.0",
+    "@fontsource/courier-prime": "5.3.0",
+    "@fontsource/fredoka": "5.3.0",
+    "@fontsource/rubik": "5.3.0",
+    "motion": "14.2.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
   "devDependencies": {
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.1.2",
+    "acorn": "8.15.0",
+    "playwright-core": "1.64.1",
     "typescript": "7.0.2",
     "vite": "8.3.5"
   }

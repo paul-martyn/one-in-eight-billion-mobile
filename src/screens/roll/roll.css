@@ -1,0 +1,44 @@
+/* «2 · Birth roll» (RollCute холста) в кадре 393 × H: подпись, название страны, место
+   планеты 368 с орбитой-подсказкой, сводка о стране (summary.css), Spin! / Meet me! 196 × 70
+   и зелёная кнопка переброса 64 × 64. Места по высоте считает layRoll. */
+.rl { text-align: center; }
+
+.rl-label {
+  position: absolute; left: 0; right: 0; margin: 0; font-size: 17px; font-weight: 700; line-height: 30px; color: var(--color-muted);
+  transform: scale(0.94); transition: transform 0.4s var(--ease-pop), color 0.3s ease, font-size 0.3s ease;
+}
+.rl-label[data-on] { font-size: 20px; color: var(--color-accent-orange); transform: none; }
+.rl-name {
+  position: absolute; left: 0; right: 0; margin: 0; font-weight: 700; line-height: 60px; white-space: nowrap;
+  color: var(--color-white); text-shadow: var(--text-outline-name);
+  opacity: 0.6; transform: scale(0.92); transition: opacity 0.25s ease, transform 0.35s ease;
+}
+.rl-name[data-on] { opacity: 1; transform: none; }
+
+/* Орбита с надписью и палец-подсказка: уходят, как только бросок начался */
+.rl-orbit { position: absolute; left: 0; top: 0; width: 393px; height: 852px; transform-origin: 0 0; pointer-events: none; opacity: 0; transition: opacity 0.3s ease; }
+.rl-orbit[data-on] { opacity: 1; }
+.rl-orbit > svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.rl-txt { font-family: var(--font-display); }
+.rl-hand-box { position: absolute; left: 0; top: 0; width: 40px; height: 40px; opacity: 0; transition: opacity 0.3s ease; }
+.rl-hand-box[data-on] { opacity: 1; }
+.rl-hand { position: absolute; left: 0; top: 0; width: 40px; height: 40px; opacity: 0; transform-origin: 18px 5.6px; will-change: transform; }
+.rl-hand svg { display: block; overflow: visible; filter: drop-shadow(0 3px 3px rgba(90, 52, 24, 0.28)); }
+
+/* Кнопки: Spin! до броска, Meet me! и переброс — когда планета села */
+.rl-cta { position: absolute; left: 98.5px; }
+.rl-spin { transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s linear 0s; }
+.rl:not([data-phase='idle']) .rl-spin { opacity: 0; visibility: hidden; transform: scale(0.9); transition-delay: 0s, 0s, 0.3s; }
+.rl-meet, .rl-again {
+  opacity: 0; visibility: hidden; transform: translateY(10px);
+  transition: opacity 0.6s ease, transform 0.6s ease, visibility 0s linear 0.6s;
+}
+.rl-again { left: 310.5px; }
+.rl[data-fast] .rl-meet, .rl[data-fast] .rl-again { transition-duration: 0.25s, 0.25s, 0s; }
+.rl[data-phase='revealed'] .rl-meet { opacity: 1; visibility: visible; transform: none; transition-delay: 0.15s, 0.15s, 0s; }
+.rl[data-phase='revealed'] .rl-again { opacity: 1; visibility: visible; transform: none; transition-delay: 0.25s, 0.25s, 0s; }
+.rl[data-phase='revealed'][data-fast] .rl-meet { transition-delay: 0.05s, 0.05s, 0s; }
+.rl[data-phase='revealed'][data-fast] .rl-again { transition-delay: 0.1s, 0.1s, 0s; }
+.rl[data-phase='revealed'] .rl-meet:active:not(:disabled) { transform: translateY(2px) scale(0.97); transition: transform 140ms var(--ease-screen); }
+.rl[data-phase='revealed'] .rl-again:active:not(:disabled) { transform: translateY(2px) scale(0.96); transition: transform 140ms var(--ease-screen); }
+.rl-wait { position: absolute; left: 24px; right: 24px; margin: 0; font-size: 12px; font-weight: 600; line-height: 15px; color: var(--color-muted); }

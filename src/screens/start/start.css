@@ -1,0 +1,8 @@
+/* «1 · Start» (StartCute холста) в кадре 393 × H: заголовок, место планеты 280,
+   облачко 304 × 86, счётчики, «Be Born!» 196 × 70. Места по высоте считает
+   layStart (src/screens/layouts.ts); здесь — только то, что не зависит от высоты. */
+.st__cta { position: absolute; left: 98.5px; }
+
+/* Под основной кнопкой (старт и хаб): строка ожидания энергии и «Continue …». */
+.below { position: absolute; left: 24px; right: 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 10px; }
+.below .continue-btn { width: 300px; max-width: 100%; height: 44px; min-height: 0; }
