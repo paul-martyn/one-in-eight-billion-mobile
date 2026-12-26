@@ -1,6 +1,13 @@
-/* Экран решений (макет «Экран решений», 25.12): единицы кадра 393 × H (масштаб — .screen--u). Герой мысли — человек из сцены,
-   его движение и уход показателей и журнала — в lifeTab.css (.lf.is-deciding). Всё появление — в пределах 1,6 с. */
-.dc-layer { position: absolute; inset: 0; z-index: 30; overflow: hidden; }
+/* Экран решений (макет «Экран решений», 25.12): единицы кадра 393 × H (масштаб — .screen--u). «Жизнь» под слоем не
+   двигается: слой проявляется поверх неё целиком, на чистом фоне появляется герой, за ним вопрос, мысль и ответы. */
+.dc-layer {
+  position: absolute; inset: 0; z-index: 30; overflow: hidden; animation: dc-fade var(--duration-medium) ease both;
+  background: radial-gradient(90% 34% at 50% 84%, var(--color-sky-shine), transparent), linear-gradient(var(--color-sky-top), var(--color-sky-low));
+}
+/* Сначала гаснет содержимое, потом фон: текст решения и журнала не просвечивают друг через друга. */
+.dc-layer.is-leaving { animation: dc-uncover var(--duration-state) var(--duration-fast) ease both; }
+.is-leaving .dc { animation: dc-uncover var(--duration-fast) ease both; }
+@keyframes dc-uncover { to { opacity: 0; } }
 .dc {
   position: absolute; inset: 0; overflow: hidden; color: var(--color-ink-dark); font-family: var(--font-display); font-size: var(--font-size-body); line-height: var(--line-height-snug);
   user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
@@ -76,6 +83,8 @@
 .dc-chance--3 i { background: var(--color-cta-green); }
 
 /* ---- Общая мысль ---- */
+.dc-hero { position: absolute; left: 0; right: 0; display: flex; justify-content: center; align-items: flex-end; transform-origin: 50% 100%; }
+.dc-hero > i { position: absolute; left: 50%; bottom: -2px; height: 13px; border-radius: 50%; transform: translateX(-50%); background: var(--color-figure-shadow); }
 .dc-outside { position: absolute; inset: 0; }
 .dc-trail i { position: absolute; left: 50%; border: 2px solid var(--color-line); border-radius: 50%; background: var(--color-white); }
 .dc-thought {
@@ -127,10 +136,9 @@
 .is-plain .dc-notes li::before { display: none; }
 .dc-acts { flex: none; display: flex; gap: 9px; padding: 0 13px; transition: opacity var(--duration-press); }
 .dc-acts button { flex: 1; min-width: 0; min-height: 46px; padding: 0 8px; border-radius: 20px; font-size: var(--font-size-answer); font-weight: 700; line-height: 1.1; }
-.dc .dc-back { border: 2px solid var(--color-rule); background: var(--color-paper); color: var(--color-muted); }
-.dc .dc-back:active { background: var(--color-focus-on); }
-.dc .dc-yes { border: 2px solid var(--color-line); background: var(--color-cta-green); box-shadow: var(--shadow-cta-lip); color: var(--color-white); text-shadow: var(--text-outline-os); }
-.dc-yes:active:not(:disabled) { transform: translateY(2px); }
+.dc .dc-back, .dc .dc-yes { border: 2px solid var(--color-line); background: var(--color-cta-green); box-shadow: var(--shadow-cta-lip); color: var(--color-white); text-shadow: var(--text-outline-os); }
+.dc .dc-back { background: var(--color-cta-red); }
+.dc-back:active, .dc-yes:active:not(:disabled) { transform: translateY(2px); }
 .dc .dc-yes:disabled { border-color: var(--color-rule); background: var(--color-switch-off); box-shadow: none; }
 .dc-det.is-out .dc-det__body, .dc-det.is-out .dc-acts { opacity: 0; }
 
@@ -203,9 +211,11 @@
 .dc-confirm p { padding: 3px 18px 0; font-size: var(--font-size-row); line-height: 1.25; text-wrap: balance; }
 .dc-confirm .dc-acts { margin-top: 10px; }
 
-/* ---- Появление: вопрос, герой, точки, ответы по одному ---- */
-.dc { --dc-in: calc(var(--duration-fast) * 2); }
-.is-entering > .dc-q { animation: dc-say var(--duration-medium) var(--dc-in) var(--ease-screen) backwards; }
+/* ---- Появление: чистый фон, герой, вопрос, точки, ответы по одному ---- */
+.dc { --dc-in: var(--duration-state); }
+.is-entering .dc-hero { animation: dc-arrive var(--duration-medium) var(--dc-in) var(--ease-spring) backwards; }
+@keyframes dc-arrive { from { opacity: 0; transform: translateY(26px) scale(0.88); } }
+.is-entering > .dc-q { animation: dc-say var(--duration-medium) calc(var(--dc-in) + var(--duration-fast) * 0.7) var(--ease-screen) backwards; }
 @keyframes dc-say { from { opacity: 0; transform: translateY(-14px); } }
 .is-entering .dc-trail i { animation: dc-dot var(--duration-state) calc(var(--dc-in) + var(--duration-fast) * 1.8) var(--ease-spring) backwards; }
 .is-entering .dc-trail i + i { animation-delay: calc(var(--dc-in) + var(--duration-fast) * 2.4); }

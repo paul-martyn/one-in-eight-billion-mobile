@@ -66,34 +66,8 @@
   background: linear-gradient(var(--color-white), var(--color-white)) 50% / 8px 2.4px no-repeat var(--color-money-down);
 }
 
-/* ---- Экран решения (decision/): сцена занимает весь экран ----
- * Показатели уезжают вверх, полоса года, плашки, журнал и меню — вниз, родные гаснут, герой едет к месту под мыслью
- * (--hero-* пишет decision/hero.ts) — и так же возвращаются после выбора. Двигаются только transform и opacity.
- */
-.lt__sky {
-  position: absolute; inset: 0; opacity: 0; transition: opacity var(--duration-slow) ease;
-  background: radial-gradient(90% 34% at 50% 84%, var(--color-sky-shine), transparent), linear-gradient(var(--color-sky-top), var(--color-sky-low));
-}
-.lt-top { transition: transform var(--duration-slow) var(--ease-sine-in-out), opacity var(--duration-medium) ease; }
-.yb, .lp, .lb, .lf .stickers { transition: transform var(--duration-slow) var(--ease-sine-in-out); }
-.lt-art, .lt-time, .lt-ffbadge, .pa-home__badge { transition: opacity var(--duration-medium) ease, filter var(--over-fade) ease; }
-/* Герой поверх журнала, пока едет туда и обратно (z-index возвращается, когда он встал на место). */
-.lt-scene .pa-home { transition: filter var(--over-fade) ease, z-index 0s var(--duration-slow); }
-.is-deciding .lt-scene .pa-home { z-index: 3; transition-delay: 0s; }
-.lt-scene .pa-home__p, .lt-hero { transform-origin: 50% 98%; transition: translate var(--duration-slow) var(--ease-sine-in-out), scale var(--duration-slow) var(--ease-sine-in-out), opacity var(--duration-state) ease, filter var(--over-fade) ease; }
-.lt-scene { transition: border-color var(--duration-medium); }
-/* Уехавшее вниз не должно прокручивать экран, если на него попадёт фокус. */
-.screen.lf, .lf .lt { overflow: clip; }
-.is-deciding .lt__sky { opacity: 1; }
-.is-deciding .lt-scene { border-color: transparent; }
-.is-deciding .lt-top { transform: translateY(calc(-60px - var(--stats-top))); opacity: 0; }
-.is-deciding :is(.yb, .lp, .lb, .stickers) { transform: translateY(80cqh); }
-.is-deciding :is(.lt-art, .lt-time, .lt-ffbadge, .pa-home__badge, .lt-hero__you) { opacity: 0; }
-.is-deciding .pa-home__p:not(.pa-home__p--me) { opacity: 0; translate: 0 30px; scale: 0.85; }
-.is-deciding :is(.pa-home__p--me, .lt-hero) { translate: var(--hero-x, 0) var(--hero-y, 0); scale: var(--hero-k, 1); }
-/* Карточка на два ответа рисует героя сама. */
-.is-deciding[data-decision='card'] :is(.pa-home__p--me, .lt-hero) { opacity: 0; }
-
+/* Жизнь закончилась: сцена гаснет не рывком. */
+.lt-art, .lt-time, .lt-ffbadge, .lt-scene .pa-home, .lt-hero { transition: filter var(--over-fade) ease; }
 /* Игрок: инициал в круге, пока фигуры не готовы */
 .lt-hero {
   --hero: clamp(44px, calc(var(--scene-h) * 0.24), 76px);
