@@ -270,6 +270,36 @@ export function householdAppearances(T: Top): HouseholdMember[] | null {
   return out;
 }
 
+/**
+ * Ключи близких, которые умерли (те же, что в сцене): по ним «Жизнь» отличает смерть от отъезда. Источники те же, что у
+ * раздела «In memory» вкладки People; ребёнок бывшего партнёра, с которым нет связи (cut), в игре тоже «не жив», но это
+ * не смерть.
+ */
+function lostKeys(T: Top): string[] {
+  const S = T.S as Any, fam = S.fam as Any;
+  const dead = (m: Any | null | undefined) => !!m && m.alive === false;
+  const out: string[] = [];
+  if (dead(fam.mom)) out.push('mom|' + fullName(fam.mom));
+  if (dead(fam.dad)) out.push('dad|' + fullName(fam.dad));
+  if (dead(fam.step)) out.push('step');
+  const raised = S.flags?.raised as Any | null | undefined;
+  if (raised?.k === 'gp' && ((fam.gp || []) as Any[]).some(g => dead(g) && g.side === raised.side && g.sex === raised.sex)) out.push('raised');
+  if (dead(fam.partner)) out.push('pt|' + fullName(fam.partner));
+  if (dead(fam.wife2)) out.push('pt2|' + fullName(fam.wife2));
+  for (const m of (fam.kids || []) as Any[]) if (dead(m) && m.cut == null) out.push(kidKey(m));
+  if (typeof T.sibList === 'function' && typeof T.sibAliveList === 'function') {
+    const alive = new Set((T.sibAliveList() as Any[]).map(y => y.i));
+    (T.sibList() as Any[]).forEach((y, i) => { if (!alive.has(i) && S.age + y.d >= 0) out.push(sibKey(y.d, y.sex)); });
+  }
+  return out;
+}
+
+/** Сцена «Жизни»: кто дома и кого больше нет в живых. Одним чтением, чтобы не копировать состояние игры дважды. */
+export function householdScene(T: Top): { people: HouseholdMember[]; lost: string[] } | null {
+  const people = householdAppearances(T);
+  return people && { people, lost: lostKeys(T) };
+}
+
 // ---------------------------------------------------------------- свидетельство
 
 export type FamilyLooks = {

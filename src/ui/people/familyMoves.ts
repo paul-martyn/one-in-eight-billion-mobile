@@ -1,10 +1,12 @@
-// Движения семьи на сцене «Жизни» (выбор 26.12.2026): исчез человек — «Облачко», появился — «Прыжок», повзрослел —
-// «Волна» света. Двигаются готовые снимки: только transform и opacity, в конце лишние элементы убираются.
+// Движения семьи на сцене «Жизни» (выбор 26.12.2026): уехал человек — «Облачко», умер — тихо тает, появился — «Прыжок»,
+// повзрослел — «Волна» света. Двигаются готовые снимки: только transform и opacity, в конце лишние элементы убираются.
 // Размеры — единицы кадра. Частицы рисуются в отдельном пустом слое fx, которого React не касается.
 const SINE = 'cubic-bezier(0.37, 0, 0.63, 1)', OUT = 'cubic-bezier(0, 0, 0.58, 1)', IN = 'cubic-bezier(0.5, 0, 0.75, 0)';
 
 /** Облачко закрыло человека (в этот миг он исчезает) и растаяло. */
 export const CLOUD_COVER_MS = 230, CLOUD_MS = 640;
+/** Смерть близкого: человек медленно тает. */
+export const FADE_MS = 1900;
 /** Прыжок: человек коснулся земли; весь прыжок. */
 const LAND_MS = 340;
 export const HOP_MS = 800;
@@ -24,6 +26,8 @@ const PUFF = '<svg width="15" height="15" viewBox="0 0 15 15" style="display:blo
 const DUST = '<svg width="16" height="9" viewBox="0 0 16 9" style="display:block"><ellipse cx="8" cy="4.5" rx="8" ry="4.5" fill="#fff3d6"/></svg>';
 const HEART = '<svg width="14" height="13" viewBox="0 0 16 15" style="display:block"><path d="M8 13.6C3.6 10.5 1.2 8.3 1.2 5.2 1.2 3 2.8 1.3 4.8 1.3 6.2 1.3 7.3 2 8 3.1 8.7 2 9.8 1.3 11.2 1.3c2 0 3.6 1.7 3.6 3.9 0 3.1-2.4 5.3-6.8 8.4Z" fill="#ff6f8a" stroke="#5a3418" stroke-width="1.5" stroke-linejoin="round"/></svg>';
 const STAR = '<svg width="14" height="14" viewBox="0 0 16 16" style="display:block"><path d="M8 .8C8.7 5.4 10.6 7.3 15.2 8 10.6 8.7 8.7 10.6 8 15.2 7.3 10.6 5.4 8.7.8 8 5.4 7.3 7.3 5.4 8 .8Z" fill="#fff"/></svg>';
+
+const GLOW = '<svg width="8" height="8" viewBox="0 0 8 8" style="display:block"><circle cx="4" cy="4" r="4" fill="#fff" opacity="0.45"/><circle cx="4" cy="4" r="2.2" fill="#fff"/></svg>';
 
 /** Частица живёт одну анимацию и убирает себя; отменённая — тоже. */
 function bit(fx: HTMLElement, art: string, css: Partial<CSSStyleDeclaration>, frames: Keyframe[], opts: KeyframeAnimationOptions): void {
@@ -49,6 +53,18 @@ export function playCloud(fx: HTMLElement, at: Spot, delay: number): void {
       { transform: `translate(calc(-50% + ${x * 0.62}px), calc(50% + ${y * 0.5}px)) scale(1)`, opacity: 1, offset: 0.5 },
       { transform: `translate(calc(-50% + ${x * 0.74}px), calc(50% + ${y * 0.6 - 8}px)) scale(0.2)`, opacity: 0 },
     ], { duration: 620, delay: delay + CLOUD_COVER_MS });
+  }
+}
+
+/** Умер близкий: без облачка и пружин. Фигура медленно тает и чуть поднимается, над ней гаснут несколько огоньков. */
+export function playFade(fx: HTMLElement, whole: HTMLElement, figure: HTMLElement, at: Spot): void {
+  const timing: KeyframeAnimationOptions = { duration: FADE_MS, easing: SINE, fill: 'forwards' };
+  whole.animate([{ opacity: 1 }, { opacity: 0 }], timing);
+  figure.animate([{ transform: 'none' }, { transform: 'translateY(-14px)' }], timing);
+  for (let i = 0; i < 4; i++) {
+    bit(fx, GLOW, { left: `${at.x + (i - 1.5) * at.tall * 0.2 - 4}px`, bottom: `${at.y + at.tall * (0.4 + 0.15 * ((i * 3) % 4))}px` }, [
+      { transform: 'none', opacity: 0 }, { opacity: 0.9, offset: 0.35 }, { transform: 'translateY(-34px)', opacity: 0 },
+    ], { duration: FADE_MS * 0.8, delay: FADE_MS * 0.05 * i, easing: SINE });
   }
 }
 
