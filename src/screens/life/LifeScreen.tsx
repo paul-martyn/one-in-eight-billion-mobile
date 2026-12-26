@@ -132,7 +132,7 @@ export function LifeScreen({ screen, nav, active }: ScreenProps) {
   };
 
   return (
-    <main className={`screen screen--u lf ${dead ? 'is-over' : ''}${decisionOpen ? ' is-deciding' : ''}`} data-tab={tab}>
+    <main className={`screen screen--u lf ${dead ? 'is-over' : ''}${decisionOpen ? ' is-deciding' : ''}${pauseOpen || dead || skipping ? ' is-held' : ''}`} data-tab={tab}>
       <div className="lf__body" inert={blocked || undefined}>
         <div className="lf__stage">
           {shown.map(id => {

@@ -1,8 +1,27 @@
 /* Люди из генератора персонажей Peepulation: портреты, фигуры, семья в сцене вкладки «Жизнь». */
 .pa-figure, .pa-portrait { display: block; flex: none; }
-.pa-figure > svg, .pa-portrait > svg, .pa-home__body > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.pa-figure { position: relative; }
+.pa-live__svg > svg, .pa-portrait > svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .pa-portrait > svg { overflow: hidden; }
 .pa-fill { width: 100%; height: 100%; border-radius: inherit; }
+
+/*
+ * Живой человек (LivePerson): неподвижные снимки слоёв, движутся только transform и opacity — их ведёт видеочип.
+ * Дыхание: тело чуть тянется от ступней, голова и задние волосы приподнимаются; моргание — на миг видна голова с
+ * закрытыми глазами. --pp-k (пожилые медленнее), --pp-d (сдвиг фазы) и --pp-b (период моргания) — из генератора.
+ */
+.pa-live__svg, .pa-live { position: absolute; display: block; }
+.pa-live__svg { left: 0; top: 0; width: 100%; height: 100%; }
+.pa-live__svg.is-hidden { visibility: hidden; }
+.pa-live > img { position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%; }
+.pa-live__shut { opacity: 0; }
+.is-alive .pa-live__body { transform-origin: 50% 92.2%; animation: pa-breathe calc(var(--duration-milestone) * 2.1 * var(--pp-k, 1)) ease-in-out var(--pp-d, 0s) infinite; }
+.is-alive .pa-live__back, .is-alive .pa-live__head { animation: pa-bob calc(var(--duration-milestone) * 2.1 * var(--pp-k, 1)) ease-in-out var(--pp-d, 0s) infinite; }
+.is-alive .pa-live__shut { animation: pa-bob calc(var(--duration-milestone) * 2.1 * var(--pp-k, 1)) ease-in-out var(--pp-d, 0s) infinite, pa-blink var(--pp-b) linear var(--pp-d, 0s) infinite; }
+.is-alive .is-still img { animation: none; }
+@keyframes pa-breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.02); } }
+@keyframes pa-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(var(--pa-bob, 0)); } }
+@keyframes pa-blink { 0%, 94%, 98.5%, 100% { opacity: 0; } 95.5%, 97% { opacity: 1; } }
 
 /*
  * Семья в сцене (Household): у каждого человека своё место, масштаб и подъём земли (глубина: задний план мельче

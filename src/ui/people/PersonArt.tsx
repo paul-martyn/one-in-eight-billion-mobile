@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import type { PersonLook } from '../../adapters/vm/appearance';
 import { bodyOf, loadPeeps, peepsStatus, portraitOf, subscribePeeps, type Face, type Frame } from '../peeps/peeps';
+import { LivePerson } from './LivePerson';
 import './people.css';
 
 /** true — детали генератора загружены; первый вызов запускает загрузку. */
@@ -32,17 +33,15 @@ export function PersonPortrait({ look, size, fallback = null, className = '', fa
 
 /**
  * Человек во весь рост, ноги на нижнем крае. height — высота рамки тела генератора (157 × 182 единицы) в CSS px:
- * все в одном масштабе, ребёнок ниже взрослого. Айдл — у контейнера с классом .peeps-idle.
+ * все в одном масштабе, ребёнок ниже взрослого. Дышит и моргает внутри контейнера с классом .is-alive.
  */
 export function PersonFigure({ look, height, fallback = null, className = '', face = 'alive' }: { look: PersonLook | null | undefined; height: number; fallback?: ReactNode; className?: string; face?: Face }) {
   const ready = usePeepsReady();
   if (!ready || !look) return <>{fallback}</>;
+  const body = bodyOf(look, face);
   return (
-    <span
-      className={`pa-figure ${face === 'dead' ? 'peeps-still' : ''} ${className}`}
-      style={{ width: (height * 157) / 182, height }}
-      aria-hidden="true"
-      dangerouslySetInnerHTML={{ __html: bodyOf(look, face).svg }}
-    />
+    <span className={`pa-figure ${face === 'dead' ? 'is-still' : ''} ${className}`} style={{ width: (height * 157) / 182, height }} aria-hidden="true">
+      <LivePerson svg={body.svg} scale={body.scale} height={height} keepSvg />
+    </span>
   );
 }

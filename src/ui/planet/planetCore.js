@@ -29,6 +29,8 @@ var COL = {
 var FIB_N = 20000;
 var GOLD_DEG = 180 * (3 - Math.sqrt(5));
 var SPIN = 8;
+// The least time between frames of the calm planet: every second frame of a 60 Hz screen, 40 a second at 120 Hz.
+var CALM_MS = 24;
 // A flick faster than this (degrees a second) rolls the birth; on screen about 450 px a second.
 var FLICK = 200;
 // Zooming by hand (the wheel, a two-finger pinch) and two quick taps into a country are off
@@ -444,14 +446,25 @@ class Component extends DCLogic {
     if (bus && typeof bus.on === 'function') this.unsub = bus.on(function (type, p) { if (type === 'cmd') self.command(p); });
     this.last = performance.now();
     // One clock for everything: the frame's own timestamp can lag behind the one taken in a handler.
-    var loop = function () {
-      self.frame(performance.now());
-      self.raf = requestAnimationFrame(loop);
+    // A frame redraws thousands of dots, so the idle spin runs at half the screen's rate; whatever follows the
+    // finger or flies (drag, fling, birth spin, dive, glide) keeps every frame. Asleep, it only looks in now and then.
+    this.loop = function () {
+      var now = performance.now();
+      if (self.props.asleep) { self.frame(now); self.raf = 0; self.nap = setTimeout(self.loop, 250); return; }
+      self.raf = requestAnimationFrame(self.loop);
+      if (self.calm() && now - self.last < CALM_MS) return;
+      self.frame(now);
     };
-    this.raf = requestAnimationFrame(loop);
+    this.raf = requestAnimationFrame(this.loop);
+  }
+  // Nothing but the slow spin and the flashes is moving.
+  calm() {
+    return this.phase === 'idle' && !this.dragging && !this.tween && !this.roll && !this.turn && !this.geoTw && !this.sel &&
+      !this.flyers.length && Math.abs(this.vel) < SPIN;
   }
   componentWillUnmount() {
     cancelAnimationFrame(this.raf);
+    clearTimeout(this.nap);
     clearTimeout(this.wheelEnd);
     clearTimeout(this.toastT);
     if (this.io) this.io.disconnect();
@@ -461,6 +474,7 @@ class Component extends DCLogic {
     if (!this.W) return;
     this.applyNames();
     var now = performance.now();
+    if (prev.asleep && !this.props.asleep && !this.raf && this.loop) { clearTimeout(this.nap); this.last = now; this.loop(); }
     if (prev.grid !== this.props.grid) {
       if (this.sel) this.deselect(now);
       if (this.dive) this.dive.cap = this.capFor(this.dive.ci);
