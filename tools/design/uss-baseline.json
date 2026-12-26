@@ -216,7 +216,7 @@
     "@media / @container / @supports": 2
   },
   "src/ui/people/people.css": {
-    "keyframes": 7,
+    "keyframes": 9,
     "calc / clamp / min / max": 4,
     "z-index": 3,
     "structural pseudo-class": 5

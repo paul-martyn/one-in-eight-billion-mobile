@@ -105,8 +105,7 @@ const equal = (a: Uint8ClampedArray, b: Uint8ClampedArray) => a.every((v, i) => 
  * Safari отдаёт SVG-картинку готовой раньше, чем раскодированы картинки в её масках, и первый рисунок бывает
  * неполным. Поэтому слой берётся, когда он непустой и два отпечатка подряд совпали.
  */
-async function drawLayer(root: SVGSVGElement, res: number): Promise<string | null> {
-  const w = Math.round(SPRITE_W * res), h = Math.round(SPRITE_H * res);
+async function snap(root: SVGSVGElement, w: number, h: number): Promise<string | null> {
   const im = await toImage(root, w, h);
   let last = print(im);
   for (let i = 0; ; i++) {
@@ -135,64 +134,109 @@ async function drawLayer(root: SVGSVGElement, res: number): Promise<string | nul
   return src;
 }
 
-async function bake(svg: string, res: number): Promise<Baked | null> {
-  // Маски добора контура генератор считает в фоне (доли секунды).
+/** Маски добора контура генератор считает в фоне (доли секунды): дождаться всех, что нужны рисунку. */
+async function masksReady(svg: string): Promise<boolean> {
   for (let i = 0; defsFor(svg) === null; i++) {
-    if (i >= 100) return null;
-    await wait(50);
+    if (i >= 200) return false;
+    await wait(25);
   }
-  const layers: Baked['layers'] = [];
-  for (const id of ['back', 'body', 'head', 'shut'] as const) {
+  return true;
+}
+
+async function bake(svg: string, res: number): Promise<Baked | null> {
+  if (!await masksReady(svg)) return null;
+  // Слои снимаются вместе: почти всё время — ожидание браузера, пока он раскодирует детали.
+  const made = await Promise.all((['back', 'body', 'head', 'shut'] as const).map(async id => {
     const root = layerSvg(svg, id);
-    if (!root) {
-      if (id === 'body' || id === 'head') return null;
-      continue;
-    }
-    const src = await drawLayer(root, res);
-    if (!src) return null;
-    layers.push({ id, src });
-  }
+    return { id, has: !!root, src: root ? await snap(root, Math.round(SPRITE_W * res), Math.round(SPRITE_H * res)) : null };
+  }));
+  if (made.some(l => (l.has ? !l.src : l.id === 'body' || l.id === 'head'))) return null;
+  const layers = made.filter(l => l.src).map(({ id, src }) => ({ id, src: src! }));
   const style = parse(svg).querySelector<SVGGElement>('.pp')?.style;
   const vars = Object.fromEntries(['--pp-k', '--pp-d', '--pp-b'].map(k => [k, style?.getPropertyValue(k) ?? '']).filter(([, v]) => v));
   return { res, layers, vars };
 }
 
+/** Портрет одной картинкой: меньшая сторона рамки — side пикселей. */
+async function bakePortrait(svg: string, side: number): Promise<string | null> {
+  if (!await masksReady(svg)) return null;
+  const root = parse(svg);
+  const [, , w = 1, h = 1] = (root.getAttribute('viewBox') ?? '').split(' ').map(Number);
+  const k = side / Math.min(w, h);
+  return snap(root, Math.round(w * k), Math.round(h * k));
+}
+
 // ------------------------------------------------------------ очередь и кэш
 
+/**
+ * Снимки делаются по одному, чтобы не задерживать кадры. Сначала — те, что уже нужны на экране, потом — запас
+ * (idle): между снимками запаса остаётся пауза.
+ */
+type Job = { key: string; idle: boolean; run: () => Promise<void> };
+const jobs: Job[] = [];
+let busy = false;
+async function pump(): Promise<void> {
+  if (busy) return;
+  busy = true;
+  while (jobs.length) {
+    const at = Math.max(0, jobs.findIndex(j => !j.idle));
+    const job = jobs.splice(at, 1)[0]!;
+    await job.run();
+    if (job.idle) await wait(IDLE_GAP);
+  }
+  busy = false;
+}
+const IDLE_GAP = 40;
+
+/** Кэш снимков одного вида: size — разрешение; снимок крупнее нужного подходит, мельче — нет. */
+function store<T>(name: string, limit: number, make: (svg: string, size: number) => Promise<T | null>) {
+  const cache = new Map<string, { size: number; shot: T }>();
+  const pending = new Map<string, Promise<T | null>>();
+  const now = (svg: string, size: number): T | null => {
+    const key = keyOf(svg), hit = cache.get(key);
+    if (!hit || hit.size < size) return null;
+    cache.delete(key);
+    cache.set(key, hit); // последним пользовались — последним и уйдёт
+    return hit.shot;
+  };
+  const get = (svg: string, size: number, idle = false): Promise<T | null> => {
+    const hit = now(svg, size);
+    if (hit) return Promise.resolve(hit);
+    const key = keyOf(svg), id = `${name}|${size}|${key}`;
+    const going = pending.get(id);
+    if (going) {
+      // Запас понадобился на экране раньше, чем до него дошла очередь.
+      if (!idle) for (const j of jobs) if (j.key === id) j.idle = false;
+      return going;
+    }
+    const p = new Promise<T | null>(ok => {
+      jobs.push({ key: id, idle, run: async () => {
+        const shot = now(svg, size) ?? await make(svg, size).catch(() => null);
+        pending.delete(id);
+        if (shot && !now(svg, size)) {
+          cache.set(key, { size, shot });
+          for (const k of cache.keys()) { if (cache.size <= limit) break; cache.delete(k); }
+        }
+        ok(shot);
+      } });
+    });
+    pending.set(id, p);
+    void pump();
+    return p;
+  };
+  return { now, get };
+}
 /** Одежда получает номера clipPath при каждой отрисовке — для сравнения рисунков они не важны. */
 const keyOf = (svg: string) => svg.replace(/\bbody\d+\b/g, 'body');
-const LIMIT = 40;
-const cache = new Map<string, Baked>();
-const pending = new Map<string, Promise<Baked | null>>();
-let queue: Promise<unknown> = Promise.resolve();
+
+const bodies = store<Baked>('body', 40, bake);
+const portraits = store<string>('portrait', 80, bakePortrait);
 
 /** Готовый снимок не мельче res или null. */
-export function bakedNow(svg: string, res: number): Baked | null {
-  const key = keyOf(svg), hit = cache.get(key);
-  if (!hit || hit.res < res) return null;
-  cache.delete(key);
-  cache.set(key, hit); // последним пользовались — последним и уйдёт
-  return hit;
-}
-
-/** Снять слои человека; снимки делаются по одному, чтобы не задерживать кадры. null — не вышло, остаётся SVG. */
-export function bakeBody(svg: string, res: number): Promise<Baked | null> {
-  const hit = bakedNow(svg, res);
-  if (hit) return Promise.resolve(hit);
-  const key = keyOf(svg), job = `${key}@${res}`;
-  let p = pending.get(job);
-  if (!p) {
-    p = queue.then(() => bakedNow(svg, res) ?? bake(svg, res)).catch(() => null).then(b => {
-      pending.delete(job);
-      if (b) {
-        cache.delete(key);
-        cache.set(key, b);
-        for (const k of cache.keys()) { if (cache.size <= LIMIT) break; cache.delete(k); }
-      }
-      return b;
-    });
-    pending.set(job, p);
-    queue = p;
-  }
-  return p;
-}
+export const bakedNow = bodies.now;
+/** Снять слои человека. null — не вышло, остаётся SVG. idle — впрок: после всего, что уже нужно на экране. */
+export const bakeBody = bodies.get;
+/** Готовый портрет (data URL) не мельче side пикселей или null. */
+export const portraitNow = portraits.now;
+/** Снять портрет одной картинкой. null — не вышло, остаётся SVG. */
+export const portraitShot = portraits.get;

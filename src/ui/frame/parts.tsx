@@ -125,6 +125,8 @@ const LOGOS: Record<Locale, { src: string; w: number; h: number }> = {
   fr: { src: logoFr, w: 442, h: 80 },
   es: { src: logoEs, w: 414, h: 80 },
 };
+/** Рисунок логотипа языка — для загрузки заранее. */
+export const logoSrc = (lang: Locale) => (LOGOS[lang] ?? LOGOS.en).src;
 const TITLE_W = 352;
 
 /** Заголовок «1 in 8 B»: рисунок, цифра 8 жёлтая; длинные переводы ужимаются по ширине кадра. */

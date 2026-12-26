@@ -6,14 +6,15 @@
 // сёстрами, один слева, другой справа.
 // Ближние перекрывают дальних. Если родителей дома нет или нет никого, кроме родителей, планов два, как раньше.
 // Люди живые (дыхание, моргание — LivePerson; в сокращённом режиме игры — нет). Если людей много, ряды встают
-// теснее, а потом уменьшается весь кадр. Пока детали грузятся — fallback (инициал игрока).
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+// теснее, а потом уменьшается весь кадр. Семья появляется вся сразу, когда готовы снимки всех. fallback (инициал
+// игрока) — если игрока нет в данных или детали генератора не загрузились.
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { PersonLook } from '../../adapters/vm/appearance';
 import { useReducedMotion } from '../motionPrefs';
 import { BODY_BOX, bodyOf, peepBand } from '../peeps/peeps';
 import type { PeepBand } from '../../vendor/peepulation/peepulation.js';
-import { LivePerson } from './LivePerson';
-import { usePeepsReady } from './PersonArt';
+import { LivePerson, bodyRes } from './LivePerson';
+import { usePeepsStatus } from './PersonArt';
 
 /** far — дальний план (родители). */
 export type HouseholdMemberView = { key: string; look: PersonLook | null; me: boolean; far?: boolean };
@@ -39,6 +40,10 @@ const HEAD_OVERLAP = 10;
 const HEAD_OVERLAP_MAX = 30;
 /** На экране решений герой из сцены вырастает примерно во столько раз: его снимок делается сразу крупным. */
 const HERO_ZOOM = 3;
+/** Дольше этого семья не ждёт отстающих: показываются те, кто готов. */
+const WAIT_ALL_MS = 4000;
+/** Разрешение снимка для запаса (warm.ts): не мельче, чем понадобится сцене, — кадр без семьи самый крупный. */
+export const householdRes = (me: boolean, k: number) => bodyRes(BODY_BOX.h * FRONT_K * (me ? 1 : BACK), k, me ? HERO_ZOOM : 1);
 /** Масштаб, от которого считаются тени (на нём их ширина подобрана в макете). */
 const SHADOW_K = 0.5;
 /** Над головой игрока — значок: его высота с зазором, px макета. */
@@ -130,7 +135,8 @@ export function householdLayout(bodies: Person[], room: { left: number; right: n
 }
 
 export function Household({ members, badge, label, fallback }: { members: HouseholdMemberView[]; badge: ReactNode; label: string; fallback: ReactNode }) {
-  const ready = usePeepsReady();
+  const status = usePeepsStatus();
+  const ready = status === 'ready';
   const reduced = useReducedMotion();
   const ref = useRef<HTMLDivElement | null>(null);
   // Место под людей: от центра кадра (середина сцены) до краёв области .pa-home и её высота.
@@ -151,11 +157,25 @@ export function Household({ members, badge, label, fallback }: { members: Househ
     return () => ro.disconnect();
   }, [ready]);
 
-  const shown = ready ? members.filter(m => m.look) : [];
-  if (!ready || !shown.some(m => m.me)) return <>{fallback}</>;
+  const shown = members.filter(m => m.look);
+  const drawn = useRef(new Set<string>());
+  const [up, setUp] = useState(false);
+  const count = ready ? shown.length : 0;
+  const onShown = (key: string) => {
+    drawn.current.add(key);
+    if (shown.every(m => drawn.current.has(m.key))) setUp(true);
+  };
+  useEffect(() => {
+    if (!count) return;
+    const id = setTimeout(() => setUp(true), WAIT_ALL_MS);
+    return () => clearTimeout(id);
+  }, [count]);
+
+  if (status === 'error' || !shown.some(m => m.me)) return <>{fallback}</>;
+  if (!ready) return null;
   const { k, placed } = householdLayout(shown.map(m => ({ m, b: bodyOf(m.look!) })), room);
   return (
-    <div ref={ref} className={`pa-home ${reduced ? '' : 'is-alive'}`}>
+    <div ref={ref} className={`pa-home ${reduced ? '' : 'is-alive'} ${up ? '' : 'is-waiting'}`}>
       {label ? <p className="sr-only">{label}</p> : null}
       {placed.map(({ m, b, x, s, lift, z }) => {
         const kp = k * s;
@@ -167,7 +187,7 @@ export function Household({ members, badge, label, fallback }: { members: Househ
             aria-hidden="true"
           >
             <span className="pa-home__shadow" style={{ width: Math.max(18, 40 * b.scale) * (kp / SHADOW_K) }} />
-            <span className="pa-home__body"><LivePerson svg={b.svg} scale={b.scale} height={BODY_BOX.h * kp} zoom={m.me ? HERO_ZOOM : 1} keepSvg={m.me} /></span>
+            <span className="pa-home__body"><LivePerson svg={b.svg} scale={b.scale} height={BODY_BOX.h * kp} zoom={m.me ? HERO_ZOOM : 1} keepSvg={m.me} onShown={up ? undefined : () => onShown(m.key)} /></span>
             {m.me ? <span className="pa-home__badge" style={{ top: (14 + 164 * (1 - b.scale) + BADGE_DROP + (BADGE_BAND[peepBand(m.look!.years)] ?? 0) * b.scale) * kp }}>{badge}</span> : null}
           </span>
         );
