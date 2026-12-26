@@ -17,6 +17,11 @@
 .dc-q h2 { flex: 1; min-width: 0; font-size: var(--font-size-question); font-weight: 700; line-height: var(--line-height-tight); text-wrap: balance; overflow-wrap: break-word; hyphens: auto; }
 .dc-q__body { line-height: 1.36; text-wrap: pretty; white-space: pre-line; }
 .dc-q .dc-q__fam { margin-top: 4px; font-size: var(--font-size-small); font-weight: 600; opacity: 0.85; }
+.dc-q .dc-q__note {
+  display: flex; gap: 6px; align-items: flex-start; margin-top: 9px; padding-top: 7px; border-top: 1px dashed var(--color-dot-outline);
+  font-size: var(--font-size-caption); font-weight: 500; line-height: 17px; color: var(--color-muted); text-wrap: pretty; overflow-wrap: break-word; hyphens: auto;
+}
+.dc-q__note svg { flex: none; display: block; margin-top: 1px; }
 .dc[data-fit='tight'] .dc-q h2, .dc[data-fit='small'] .dc-q h2 { font-size: var(--font-size-title); }
 .dc[data-fit='small'] .dc-q__body { font-size: var(--font-size-row); line-height: var(--line-height-snug); }
 

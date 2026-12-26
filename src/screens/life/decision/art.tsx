@@ -39,3 +39,10 @@ export function GlobeArt() {
     </svg>
   );
 }
+
+/** Значок сноски: пояснение, а не статистика (у неё в журнале столбики). */
+export const NoteGlyph = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="9.5" /><path d="M12 11v5.5M12 7.3v.2" />
+  </svg>
+);

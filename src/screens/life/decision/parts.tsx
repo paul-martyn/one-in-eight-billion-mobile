@@ -4,9 +4,9 @@ import { t } from '../../../i18n';
 import type { AnswerValue, AnswerVM } from '../../../adapters/vm/answers';
 import { useBack } from '../../../flow/useBack';
 import { AnswerChips } from '../parts/StatChips';
-import { GlobeArt } from './art';
+import { GlobeArt, NoteGlyph } from './art';
 
-export type Question = { id: string; title: string; body: string; fact: string; famLine: string };
+export type Question = { id: string; title: string; body: string; note: string; fact: string; famLine: string };
 
 /** Деньги — число с цветом по знаку, период светлее; доходность — бирюзовым; шанс — тремя точками. */
 export function Value({ value }: { value: AnswerValue }) {
@@ -44,7 +44,7 @@ export function Effects({ a }: { a: AnswerVM }) {
   );
 }
 
-/** Вопрос и ситуация целиком: простой текст, без панели. */
+/** Вопрос и ситуация целиком: простой текст, без панели; пояснение — сноской, как справка в записи журнала. */
 export function Situation({ q, titleId, onHint }: { q: Question; titleId: string; onHint: (from: HTMLElement) => void }) {
   const [seen, setSeen] = useState(false);
   return (
@@ -59,6 +59,7 @@ export function Situation({ q, titleId, onHint }: { q: Question; titleId: string
       </div>
       {q.body ? <p className="dc-q__body">{q.body}</p> : null}
       {q.famLine ? <p className="dc-q__fam">{q.famLine}</p> : null}
+      {q.note ? <p className="dc-q__note"><NoteGlyph /><span>{q.note}</span></p> : null}
     </div>
   );
 }

@@ -5,6 +5,7 @@
 import type { Top } from '../commands';
 import { plain } from '../text.ts';
 import { answerEffects } from './answerEffects.ts';
+import { splitNote } from './decisionNote.ts';
 import { answerFacts, currencyMark, type AnswerVM } from './answers.ts';
 
 /** Перевод строки оригинала функцией L (1367): шаблон без подстановок. */
@@ -18,6 +19,9 @@ function tr(T: Top, korean: string): string {
 export type DecisionExtraVM = {
   /** Id открытого решения (сверяется с life.pending.id). */
   id: string;
+  /** Текст ситуации без пояснения и само пояснение — сноской под ним. */
+  body: string;
+  note: string;
   /** Возраст членов семьи, упомянутых в тексте (decFa, 203083). */
   famLine: string;
   /** Ответы в порядке decChoicesHTML (203092-203113) одним списком: варианты групп идут подряд, недоступные — в конце. */
@@ -61,7 +65,7 @@ export function decisionExtra(T: Top): DecisionExtraVM | null {
     answers.push({ k: `locked:${i}`, label: plain(l.label), value: null, fx: [], later: [], notes: sub ? [sub] : [], locked: true });
   });
   const nameInput = v.name && typeof v.name === 'object' ? { placeholder: plain(v.name.ph), max: Number(v.name.max) || 12 } : null;
-  return { id, famLine, answers, nameInput };
+  return { id, ...splitNote(T, id, plain(v.body)), famLine, answers, nameInput };
 }
 
 export type LifeNoticeTexts = {
