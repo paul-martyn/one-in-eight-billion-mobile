@@ -60,7 +60,7 @@ function Stage({ pending, extra, look, initial, onAnswered }: {
   const [entering, setEntering] = useState(!reduced);
   const [hint, setHint] = useState<HTMLElement | null>(null);
 
-  const q: Question = { id: pending.id, title: pending.title, body: pending.body, fact: pending.fact, famLine: extra?.famLine ?? '' };
+  const q: Question = { id: pending.id, title: pending.title, body: extra?.body ?? pending.body, note: extra?.note ?? '', fact: pending.fact, famLine: extra?.famLine ?? '' };
   // Животные называются коротко и одним списком («Собака», «Кошка», «Рыбка»…).
   const answers = useMemo<AnswerVM[]>(() => (
     extra?.answers ?? pending.choices.map(c => ({ k: c.k, label: c.label, value: null, fx: [], later: [], notes: c.sub ? [c.sub] : [], locked: false }))

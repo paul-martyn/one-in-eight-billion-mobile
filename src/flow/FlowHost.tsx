@@ -13,7 +13,14 @@ import { SCREENS, type ScreenProps } from '../screens/registry';
 import { useBack, useBackKey } from './useBack';
 import { hasPlanet } from '../screens/layouts';
 import { FrameProvider, frameVars, useFrameBox } from '../ui/frame/Frame';
+import { useBasics, usePeopleDrawn, useWarmPeople } from '../ui/people/warm';
+import { logoSrc } from '../ui/frame/parts';
+import arrowUp from '../screens/life/parts/arrows/arrow-up.png';
+import arrowDown from '../screens/life/parts/arrows/arrow-down.png';
 import { PlanetStage } from './PlanetStage';
+
+/** Экран загрузки ждёт графику первого экрана, но не дольше, мс: шрифты и логотип; люди сохранённой жизни. */
+const BASICS_CAP_MS = 2500, PEOPLE_CAP_MS = 6000;
 
 export type Nav = {
   go(to: Screen, kind?: TransitionKind): void;
@@ -69,6 +76,9 @@ export function FlowHost() {
   const probeRef = useRef<HTMLElement | null>(null);
   const frame = useFrameBox(hostRef, probeRef);
   const kind = reduced ? 'none' : visualKind(flow);
+  useWarmPeople(frame.k);
+  const basics = useBasics([logoSrc, arrowUp, arrowDown], BASICS_CAP_MS);
+  const people = usePeopleDrawn(PEOPLE_CAP_MS);
 
   const depth = useRef(0);
   depth.current = flow.stack.length;
@@ -86,10 +96,11 @@ export function FlowHost() {
     nav.back();
   }, { layer: 'flow' });
 
-  // Первый экран после загрузки core и честный экран ошибки.
+  // Первый экран после загрузки core и графики для него и честный экран ошибки.
   useEffect(() => {
     if (snap.status === 'error') { dispatch({ type: 'go', to: { id: 'error' }, kind: 'fade' }); return; }
     if (snap.status !== 'ready' || flow.screen.id !== 'loading') return;
+    if (!basics || ((snap.lifePhase === 'life' || snap.lifePhase === 'birth') && !people)) return;
     if (snap.lifePhase === 'life') dispatch({ type: 'go', to: { id: 'life', tab: 'life' }, kind: 'fade' });
     else if (snap.lifePhase === 'birth') dispatch({ type: 'go', to: { id: 'certificate', filled: true }, kind: 'fade' });
     // Хаб: есть что продолжить, прошлые жизни или неполученная награда за жизнь.
@@ -97,7 +108,7 @@ export function FlowHost() {
     // Первый запуск: язык и валюта (выбор валюты ещё не сохранён).
     else if (adapter.currencyKey() == null) dispatch({ type: 'go', to: { id: 'language' }, kind: 'fade' });
     else dispatch({ type: 'go', to: { id: 'start' }, kind: 'fade' });
-  }, [snap.status, snap.lifePhase, snap.resume, snap.pastLives.length, snap.meta, flow.screen.id, adapter]);
+  }, [snap.status, snap.lifePhase, snap.resume, snap.pastLives.length, snap.meta, flow.screen.id, adapter, basics, people]);
 
   // Смерть показывается на экране жизни (макет v107, frame «died»): если игрок был
   // на другой вкладке, возвращаемся на вкладку Life. Дальше — Look back → итоги.

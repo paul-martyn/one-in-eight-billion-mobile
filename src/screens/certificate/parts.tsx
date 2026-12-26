@@ -6,7 +6,7 @@ import { familyAppearances, type FamilyLooks, type PersonLook } from '../../adap
 import type { Nav } from '../../flow/FlowHost';
 import { t } from '../../i18n';
 import { useSharedCoreView } from '../../ui/people/hooks';
-import { PersonPortrait, usePeepsReady } from '../../ui/people/PersonArt';
+import { PersonPortrait, usePeepsStatus } from '../../ui/people/PersonArt';
 
 const segmenter = typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
 
@@ -41,7 +41,7 @@ function lookFor(fam: FamilyLooks | null, name: string, bg: string): PersonLook 
 
 /**
  * Портрет из генератора персонажей (семья при рождении, src/adapters/vm/appearance.ts);
- * пока детали грузятся или человека нет в данных — буква в цветном круге/квадрате.
+ * если человека нет в данных или детали не загрузились — буква в цветном круге/квадрате.
  */
 export function Initial({ name, bg, className = '', shape = 'circle' }: { name: string; bg: string; className?: string; shape?: 'circle' | 'square' }) {
   const fam = useSharedCoreView(familyAppearances);
@@ -52,12 +52,12 @@ export function Initial({ name, bg, className = '', shape = 'circle' }: { name: 
   );
 }
 
-/** Братья и сёстры при рождении: до двух портретов внахлёст; пока их нет — значок «несколько человек». */
+/** Братья и сёстры при рождении: до двух портретов внахлёст; если их нет — значок «несколько человек». */
 export function PeopleGlyph({ size = 26 }: { size?: number }) {
   const fam = useSharedCoreView(familyAppearances);
   const sibs = fam ? fam.siblings.slice(0, 2) : [];
-  const ready = usePeepsReady();
-  if (sibs.length && ready) {
+  const status = usePeepsStatus();
+  if (sibs.length && status !== 'error') {
     return (
       <span className="pa-sibs" aria-hidden="true">
         {sibs.map((look, i) => <span key={i} className="pa-sibs__one"><PersonPortrait look={look} frame="square" /></span>)}

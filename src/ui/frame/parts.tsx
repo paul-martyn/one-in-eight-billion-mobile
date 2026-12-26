@@ -115,6 +115,8 @@ export function Since({ style, className = '' }: { style?: CSSProperties; classN
 
 // Логотип — рисунок, один на все языки: имя игры не переводится.
 const LOGO = { w: 304, h: 36 };
+/** Рисунок логотипа — для загрузки заранее. */
+export const logoSrc = logo;
 
 /** Логотип PEEPULATION (буква «O» жёлтая). */
 export function Title({ style, className = '' }: { style?: CSSProperties; className?: string }) {

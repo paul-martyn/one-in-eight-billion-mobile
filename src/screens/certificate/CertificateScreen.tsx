@@ -22,6 +22,7 @@ import { useReducedMotion } from '../../ui/motionPrefs';
 import { layCert } from '../layouts';
 import type { ScreenProps } from '../registry';
 import { RerollButton } from '../roll/RerollButton';
+import { usePeopleDrawn } from '../../ui/people/warm';
 import { spendReroll } from '../roll/rerolls';
 import { birthDate, graphemes, Initial, PeopleGlyph, PORTRAIT_BG, sexLabel, sexWord, useStartLife } from './parts';
 import './certificate.css';
@@ -33,6 +34,8 @@ const CERT_PHASE = PHASES.length;
 const POPQ = 'cubic-bezier(.3,1.5,.5,1)';
 const POP = `cubic-bezier(${(spec.easing.pop as number[]).join(',')})`;
 const GLIDE = `cubic-bezier(${(spec.easing.glide as number[]).join(',')})`;
+/** Рождение начинается, когда малыш и родители нарисованы, но не позже, мс. */
+const DRAWN_CAP_MS = 4000;
 /** Задержка начала рождения после перехода с рулетки (screen.birth). */
 const LEAD_MS = spec.screenTransitions.find(x => x.id === 'screen.birth')?.durationMs ?? 240;
 
@@ -58,6 +61,7 @@ export function CertificateScreen({ screen, nav }: ScreenProps) {
   const snap = useSnapshot();
   const cert = snap.certificate;
   const filled = screen.id === 'certificate' && screen.filled;
+  const drawn = usePeopleDrawn(DRAWN_CAP_MS);
   // Переброс ребёнка: пока новая жизнь готовится, экран пуст; затем рождение играет заново.
   const [rerolling, setRerolling] = useState(false);
   const [replayed, setReplayed] = useState(false);
@@ -77,6 +81,7 @@ export function CertificateScreen({ screen, nav }: ScreenProps) {
   };
 
   if (!cert) return rerolling ? <main className="screen cx" aria-busy="true" /> : <CertificateWaiting />;
+  if (!drawn) return <main className="screen cx" aria-busy="true" />;
   // С рулетки рождение начинается после перехода; после переброса — сразу.
   const lead = !filled && !replayed && cert.certNo === firstNo.current ? LEAD_MS : 0;
   return <CertificateView key={cert.certNo} cert={cert} filled={filled && !replayed} lead={lead} nav={nav} onReroll={() => reroll(cert.iso)} rerolling={rerolling} />;

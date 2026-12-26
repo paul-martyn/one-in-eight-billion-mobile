@@ -3,6 +3,11 @@
 .pa-figure { position: relative; }
 .pa-live__svg > svg, .pa-portrait > svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .pa-portrait > svg { overflow: hidden; }
+.pa-shot { display: block; width: 100%; height: 100%; object-fit: contain; }
+.pa-shot.is-bust { object-fit: cover; }
+/* Снимок не был готов к открытию экрана: человек мягко проявляется целиком, а не по слоям. */
+.pa-shot.is-late { animation: pa-appear var(--duration-state) ease-out; }
+@keyframes pa-appear { from { opacity: 0; } }
 .pa-fill { width: 100%; height: 100%; border-radius: inherit; }
 
 /*
@@ -27,7 +32,9 @@
  * Семья в сцене (Household): у каждого человека своё место, масштаб и подъём земли (глубина: задний план мельче
  * и выше). Рамка каждого — 157 × 182 единицы генератора, ноги на 178 от верха (на 4 выше низа рамки).
  */
-.pa-home { position: absolute; z-index: 1; left: 8px; right: 8px; bottom: calc(25% - 8px); pointer-events: none; }
+.pa-home { position: absolute; z-index: 1; left: 8px; right: 8px; bottom: calc(25% - 8px); pointer-events: none; transition: opacity var(--duration-state) ease-out; }
+/* Семья появляется вся сразу, когда готовы все снимки. */
+.pa-home.is-waiting { opacity: 0; }
 .pa-home__p { position: absolute; display: block; }
 .pa-home__body { position: absolute; inset: 0; display: block; }
 .pa-home__shadow {
