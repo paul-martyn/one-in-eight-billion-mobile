@@ -5,6 +5,7 @@
 // пока крутится планета, сцена «Жизни» — пока игрок читает свидетельство, вкладка People — после открытия «Жизни».
 // Здесь только чтение данных (adapter.view) и рисование; игра о запасе не знает.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { whenStill } from '../../app/pace';
 import type { GameAdapter, Snapshot } from '../../adapters/gameAdapter';
 import { companionAppearances, familyAppearances, householdAppearances, peopleAppearances, playerAppearance, type PersonLook } from '../../adapters/vm/appearance';
 import { useAdapter, useSnapshot } from '../../adapters/useGame';
@@ -17,27 +18,43 @@ import { portraitSide, usePeepsStatus } from './PersonArt';
 const BABY = 160, PHOTO = 84, ROW = 56;
 
 type Draw = Promise<unknown>;
+/** Очередь: каждый следующий — когда готов прежний, планета не летит и браузер успел показать пару кадров. */
+let line: Draw = Promise.resolve();
+/** Растёт с каждой новой жизнью: люди прежней (переброс) уже не нужны, их очередь пропускается. */
+let round = 0;
+function inTurn(draw: () => Draw): Draw {
+  const mine = round;
+  line = line.then(async () => {
+    if (mine !== round) return;
+    await new Promise(ok => setTimeout(ok, 34));
+    await whenStill();
+    if (mine === round) await draw();
+  }).catch(() => undefined);
+  return line;
+}
 const portraitFor = (k: number) => (look: PersonLook | null | undefined, css: number, frame: Frame, idle = false, face: Face = 'alive'): Draw[] =>
   (look ? [portraitShot(portraitOf(look, face, frame), portraitSide(css, k), idle)] : []);
 function plan(adapter: GameAdapter, phase: Snapshot['lifePhase'], k: number): Draw[] {
   const portrait = portraitFor(k);
-  const scene = (idle: boolean): Draw[] => (adapter.view(householdAppearances) ?? []).flatMap(p =>
-    (p.look ? [bakeBody(bodyOf(p.look).svg, householdRes(p.role === 'me', k), idle)] : []));
-
   if (phase === 'birth') {
     const fam = adapter.view(familyAppearances);
     if (!fam) return [];
+    round++;
+    // По одному человеку: рисунок каждого — это работа на десятки миллисекунд, а под экраном крутится планета.
     const parents = [fam.mother?.look, fam.father?.look];
+    const one = (look: PersonLook | null | undefined, css: number, frame: Frame) => inTurn(() => Promise.all(portrait(look, css, frame)));
     const need = [
-      ...parents.flatMap(l => portrait(l, PHOTO, 'circle')),
-      ...portrait(fam.me.look, BABY, 'circle'), ...portrait(fam.me.look, PHOTO, 'square'),
-      ...parents.flatMap(l => portrait(l, PHOTO, 'square')), ...fam.siblings.slice(0, 2).flatMap(l => portrait(l, PHOTO, 'square')),
+      ...parents.map(l => one(l, PHOTO, 'circle')),
+      one(fam.me.look, BABY, 'circle'), one(fam.me.look, PHOTO, 'square'),
+      ...parents.map(l => one(l, PHOTO, 'square')), ...fam.siblings.slice(0, 2).map(l => one(l, PHOTO, 'square')),
     ];
-    scene(true);
+    for (const p of adapter.view(householdAppearances) ?? []) {
+      if (p.look) void inTurn(() => bakeBody(bodyOf(p.look!).svg, householdRes(p.role === 'me', k), true));
+    }
     return need;
   }
   if (phase === 'life') {
-    const need = scene(false);
+    const need = (adapter.view(householdAppearances) ?? []).flatMap(p => (p.look ? [bakeBody(bodyOf(p.look).svg, householdRes(p.role === 'me', k))] : []));
     for (const l of Object.values(adapter.view(peopleAppearances) ?? {})) portrait(l, ROW, 'bust', true);
     return need;
   }
@@ -63,8 +80,9 @@ export function useWarmPeople(k: number): void {
   useEffect(() => {
     if (snap.status !== 'ready' || (peeps !== 'ready' && peeps !== 'error')) return;
     let live = true;
-    const all = peeps === 'ready' ? plan(adapter, snap.lifePhase, k) : [];
-    void Promise.all(all).then(() => { if (live) { done = stage; listeners.forEach(l => l()); } });
+    // Уже сам рисунок человека заказывает генератору маски контура, а это десятки миллисекунд на каждую: пока планета
+    // летит к следующему экрану или крутится, запас ждёт.
+    void whenStill().then(() => Promise.all(live && peeps === 'ready' ? plan(adapter, snap.lifePhase, k) : [])).then(() => { if (live) { done = stage; listeners.forEach(l => l()); } });
     return () => { live = false; };
     // Фаза и номер жизни входят в stage; каждый год заново запас не делается.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -72,7 +90,10 @@ export function useWarmPeople(k: number): void {
   // Четыре жизни, начатые в ту же секунду, досчитываются позже рождения.
   const comps = snap.lifePhase === 'birth' && snap.companionsReady && peeps === 'ready';
   useEffect(() => {
-    if (comps) for (const l of adapter.view(companionAppearances) ?? []) portraitFor(k)(l, ROW, 'circle', true);
+    if (!comps) return;
+    let live = true;
+    void whenStill().then(() => { if (live) for (const l of adapter.view(companionAppearances) ?? []) portraitFor(k)(l, ROW, 'circle', true); });
+    return () => { live = false; };
   }, [adapter, comps, snap.lifeSeq, k]);
 }
 

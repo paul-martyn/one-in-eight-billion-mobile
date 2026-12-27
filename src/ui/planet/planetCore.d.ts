@@ -59,6 +59,8 @@ export type PlanetView = {
   h: number;
   label: string;
   setCanvas: (el: HTMLCanvasElement | null) => void;
+  /** Холст под основным: тело планеты на видеочипе (planetGL.js). */
+  setGL: (el: HTMLCanvasElement | null) => void;
   setTip: (el: HTMLElement | null) => void;
   setTipPath: (el: SVGPathElement | null) => void;
   down: (e: PointerEvent<HTMLCanvasElement>) => void;

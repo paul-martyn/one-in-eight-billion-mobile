@@ -6,25 +6,33 @@
 // переброс. Тап во время вращения ускоряет его.
 // Страна уже выбрана core (startLife) до открытия экрана: планета получает её как
 // «судьбу» (PlanetStage) и только показывает результат. Переброс — новая жизнь без
-// энергии (adapter.rerollLife). Планета общая, под экраном; экран слушает её шину.
+// энергии (adapter.rerollLife). «Назад», пока планету не крутили, отменяет рождение и возвращает
+// в меню вместе с энергией (adapter.cancelBirth). Планета общая, под экраном; экран слушает её шину.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../../i18n';
 import { gestureId, useAdapter, useSnapshot } from '../../adapters/useGame';
 import { rollVM } from '../../adapters/vm/roll';
 import { Frame, useFrame } from '../../ui/frame/Frame';
+import { useFontsReady } from '../../ui/frame/fit';
 import { CtaButton } from '../../ui/frame/parts';
 import { useReducedMotion } from '../../ui/motionPrefs';
+import { usePeopleDrawn } from '../../ui/people/warm';
 import { planetBus, usePlanetEvents } from '../../ui/planet/bus';
+import { useBack } from '../../flow/useBack';
+import { GameIcon } from '../../ui/gameIcons';
 import { layRoll } from '../layouts';
 import type { ScreenProps } from '../registry';
 import { capFirst, fmtInt } from '../start/shared';
 import type { Land } from './luck';
+import { BOX, CYCLE, makeOrbit, ORBIT_ANGLE, ORBIT_START, orbitSpeed } from './orbitArt';
 import { RerollButton } from './RerollButton';
 import { spendReroll } from './rerolls';
 import { Summary } from './Summary';
 import './roll.css';
 
 type Phase = 'idle' | 'spin' | 'landed' | 'revealed';
+/** Сколько Meet me! ждёт рисунков семьи после начала жизни. */
+const DRAWN_CAP_MS = 12000;
 /** Кегль названия страны: помещается в 330 (RollCute nameSize). */
 const nameSize = (name: string) => Math.max(28, Math.min(52, Math.floor(330 / Math.max(1, [...name].length * 0.58))));
 
@@ -36,12 +44,16 @@ export function RollScreen({ nav, active }: ScreenProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const data = useMemo(() => (snap.status === 'ready' && snap.lifePhase === 'birth' ? adapter.view(rollVM) : null), [adapter, snap.status, snap.lifePhase, snap.lifeSeq]);
   const L = layRoll(frame);
+  // Рождение открывается сразу с людьми: Meet me! ждёт и сопутствующие жизни, и рисунки семьи.
+  const drawn = usePeopleDrawn(DRAWN_CAP_MS);
+  const canMeet = snap.companionsReady && drawn;
   const [phase, setPhase] = useState<Phase>('idle');
   const [center, setCenter] = useState('');
   const [land, setLand] = useState<Land | null>(null);
   const [touched, setTouched] = useState(false);
   const [fast, setFast] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [left, setLeft] = useState(false);
 
   usePlanetEvents((type, p) => {
     if (type === 'touch') setTouched(true);
@@ -64,9 +76,17 @@ export function RollScreen({ nav, active }: ScreenProps) {
   const ready = !!data && snap.status === 'ready';
 
   const spin = () => { if (active && ready && idle) planetBus.emit('cmd', 'spin'); };
+  // Главное меню — хаб, а до первой прожитой жизни — старт.
+  const onBack = () => {
+    if (!active || busy || left || !idle || !adapter.cancelBirth(gestureId())) return;
+    setLeft(true);
+    const s = adapter.getSnapshot();
+    nav.go({ id: s.resume || s.pastLives.length || s.meta?.pendingReward ? 'hub' : 'start' });
+  };
+  useBack(onBack, { enabled: active && idle && !left });
   const opening = useRef(false);
   const onMeet = () => {
-    if (!active || busy || opening.current || !snap.companionsReady) return;
+    if (!active || busy || opening.current || !canMeet) return;
     opening.current = true;
     if (adapter.revealCertificate(gestureId())) nav.go({ id: 'certificate', filled: false });
     else opening.current = false;
@@ -101,86 +121,88 @@ export function RollScreen({ nav, active }: ScreenProps) {
 
         <Summary land={land} shown={revealed} fast={fast} style={{ bottom: L.summaryBottom }} fallback={oneIn} />
 
-        <CtaButton className="rl-cta rl-spin" style={{ top: L.cta }} label={t('roll.spin')} aria-label={t('roll.spinLabel')} onClick={spin} disabled={!ready} tabIndex={idle ? 0 : -1} />
-        <CtaButton className="rl-cta rl-meet" style={{ top: L.cta }} label={t('roll.meet')} onClick={onMeet} disabled={!snap.companionsReady || busy} aria-busy={!snap.companionsReady || undefined} tabIndex={revealed ? 0 : -1} />
+        <CtaButton className="rl-cta rl-first rl-spin" style={{ top: L.cta }} label={t('roll.spin')} aria-label={t('roll.spinLabel')} onClick={spin} disabled={!ready && !left} tabIndex={idle ? 0 : -1} />
+        <button type="button" className="side-btn rl-first rl-back" style={{ top: L.cta + 3 }} onClick={onBack} disabled={busy} aria-label={t('roll.back')} tabIndex={idle ? 0 : -1}>
+          <GameIcon name="back" size={32} />
+        </button>
+        <CtaButton className="rl-cta rl-meet" style={{ top: L.cta }} label={t('roll.meet')} onClick={onMeet} disabled={!canMeet || busy} aria-busy={!canMeet || undefined} tabIndex={revealed ? 0 : -1} />
         <RerollButton className="rl-again" style={{ top: L.cta + 3 }} onClick={reroll} disabled={busy} tabIndex={revealed ? 0 : -1} />
-        <p className="rl-wait" role="status" style={{ top: L.cta + 102 }}>{revealed && !snap.companionsReady ? t('roll.waitComps') : ''}</p>
+        <p className="rl-wait" role="status" style={{ top: L.cta + 102 }}>{revealed && !canMeet ? t('roll.waitComps') : ''}</p>
       </Frame>
     </main>
   );
 }
 
+/** Подсказка гаснет столько (roll.css), и всё это время продолжает вращаться — всё быстрее, до SPIN_AWAY рад/мс. */
+const HINT_OUT_MS = 320, SPIN_AWAY = 0.007;
+
+/** Палец-подсказка в момент c цикла: появляется слева на орбите, «нажимает» и быстро смахивает вправо. */
+function moveHand(el: HTMLElement | null, c: number) {
+  if (!el) return;
+  let u = 0.96, a = 0, tilt = 0, sc = 1;
+  if (c < 420) {
+    const q = c / 420; a = q; u = 0.04; sc = 1.12 - 0.22 * q; tilt = -4 - 6 * q;
+  } else if (c < 900) {
+    const q = (c - 420) / 480, e = q * q * (3 - 2 * q);
+    u = 0.04 + 0.92 * e; a = 1 - Math.max(0, (q - 0.55) / 0.45); sc = 0.9; tilt = -10 + 34 * e;
+  }
+  const v = 1 - u;
+  const x = v * v * 77.8 + 2 * v * u * 196.5 + u * u * 315.2;
+  const y = v * v * 446.3 + 2 * v * u * 478.1 + u * u * 446.3;
+  el.style.opacity = a.toFixed(3);
+  el.style.transform = `translate(${(x - 18).toFixed(1)}px, ${(y - 5.6).toFixed(1)}px) rotate(${tilt.toFixed(1)}deg) scale(${sc.toFixed(3)})`;
+}
+
 /**
- * Орбита вокруг планеты с надписью и пальцем-подсказкой (RollCute ANIM): палец входит
- * слева, быстро «смахивает» вправо, слова один раз объезжают планету (за ней их не
- * видно) и останавливаются спереди; затем снова. Цикл 4,4 с. Координаты — макета
- * (планета 368 с центром 196,5 × 386); группа сдвинута и сжата под место планеты.
+ * Орбита вокруг планеты с надписью и пальцем-подсказкой: палец «смахивает» орбиту, она делает круг,
+ * плавно замедляется и дальше медленно плывёт до следующего взмаха, не останавливаясь (orbitArt.ts).
+ * Когда бросок начался, она разгоняется вместе с планетой и гаснет. Координаты — макета (планета 368
+ * с центром 196,5 × 386); группа сдвинута и сжата под место планеты.
  */
 function OrbitHint({ cx, cy, k, shown, hand, still }: { cx: number; cy: number; k: number; shown: boolean; hand: boolean; still: boolean }) {
   const root = useRef<HTMLDivElement | null>(null);
+  const [up, setUp] = useState(false); // первый кадр — скрыта, дальше проявляется переходом (roll.css)
+  useEffect(() => setUp(shown), [shown]);
+  const on = useRef(shown);
+  on.current = shown;
+  const frame = useFrame();
+  const fonts = useFontsReady();
+  const text = t('roll.orbit');
+  const scale = Math.max(2, Math.min(3, (window.devicePixelRatio || 1) * frame.k * k));
   useEffect(() => {
-    const r = root.current;
-    if (!r || !shown || still) return;
-    const handEl = r.querySelector<HTMLElement>('.rl-hand');
-    const tps = r.querySelectorAll<SVGTextPathElement>('.rl-tp');
-    const txts = r.querySelectorAll<SVGTextElement>('.rl-txt');
-    const dashes = r.querySelectorAll<SVGPathElement>('.rl-dash');
-    let raf = 0;
-    const tick = () => {
-      const c = performance.now() % 4400;
-      let u = 0, a = 0, tilt = 0, sc = 1;
-      if (c < 420) {
-        // Палец появляется слева на орбите и «нажимает».
-        const q = c / 420; a = q; u = 0.04; sc = 1.12 - 0.22 * q; tilt = -4 - 6 * q;
-      } else if (c < 820) {
-        // Быстрый взмах вправо с наклоном, в конце палец исчезает.
-        const q = (c - 420) / 400, e = 1 - Math.pow(1 - q, 3);
-        u = 0.04 + 0.92 * e; a = 1 - Math.max(0, (q - 0.55) / 0.45); sc = 0.9; tilt = -10 + 34 * Math.sin(Math.min(1, q * 1.25) * Math.PI / 2);
-      } else { a = 0; u = 0.96; }
-      const v = 1 - u;
-      const x = v * v * 77.8 + 2 * v * u * 196.5 + u * u * 315.2;
-      const y = v * v * 446.3 + 2 * v * u * 478.1 + u * u * 446.3;
-      if (handEl) {
-        handEl.style.opacity = a.toFixed(3);
-        handEl.style.transform = `translate(${(x - 18).toFixed(1)}px, ${(y - 5.6).toFixed(1)}px) rotate(${tilt.toFixed(1)}deg) scale(${sc.toFixed(3)})`;
-      }
-      // Слова уезжают вслед за пальцем: один круг, сначала быстро, и останавливаются спереди.
-      const tt = (c - 520) / 2900, p = tt <= 0 ? 0 : tt >= 1 ? 1 : 1 - Math.pow(1 - tt, 3);
-      const off = `${(100 / 6 + (p * 100) / 3).toFixed(3)}%`;
-      tps.forEach(el => el.setAttribute('startOffset', off));
-      // Инерция: сразу после толчка буквы чуть расходятся и снова сходятся.
-      const spread = tt > 0 && tt < 0.36 ? Math.sin((Math.PI * tt) / 0.36) : 0;
-      txts.forEach(el => { el.style.letterSpacing = `${(1.8 + 3.4 * spread).toFixed(2)}px`; });
-      dashes.forEach(el => { el.style.strokeDashoffset = (-p * 871).toFixed(1); });
+    const canvas = root.current?.querySelector('canvas');
+    if (!canvas) return;
+    const paint = makeOrbit(canvas, text, scale);
+    paint(ORBIT_ANGLE);
+    if (still) return;
+    const handEl = root.current!.querySelector<HTMLElement>('.rl-hand');
+    let raf = 0, last = 0, clock = ORBIT_START, angle = ORBIT_ANGLE, speed = orbitSpeed(clock), gone = 0;
+    const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
+      const dt = last ? Math.min(40, now - last) : 0;
+      last = now;
+      if (!on.current) {
+        // Бросок начался: орбита разгоняется вслед за планетой, пока гаснет, и ждёт следующего раза.
+        if (gone >= HINT_OUT_MS) return;
+        gone += dt;
+        speed += (SPIN_AWAY - speed) * Math.min(1, dt / 160);
+        if (gone >= HINT_OUT_MS) { clock = ORBIT_START; angle = ORBIT_ANGLE; speed = orbitSpeed(clock); }
+      } else {
+        gone = 0;
+        clock = (clock + dt) % CYCLE;
+        speed += (orbitSpeed(clock) - speed) * Math.min(1, dt / 60);
+        moveHand(handEl, clock);
+      }
+      angle = (angle + speed * dt) % (Math.PI * 2);
+      paint(angle);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [shown, still]);
+  }, [still, text, scale, fonts]);
 
-  const text = t('roll.orbit');
-  const words = (
-    <text className="rl-txt" fontSize="15" fontWeight="700" letterSpacing="1.8" fill="#ffffff" stroke="#5a3418" strokeWidth="3" strokeLinejoin="round" paintOrder="stroke">
-      <textPath className="rl-tp" href="#rl-orbit" startOffset={still ? '50%' : '16.667%'} textAnchor="middle"><tspan dy="-5">{text}</tspan></textPath>
-    </text>
-  );
   return (
-    <div ref={root} className="rl-orbit" aria-hidden="true" data-on={shown || undefined} style={{ transform: `translate(${cx}px, ${cy}px) scale(${k}) translate(-196.5px, -386px)` }}>
-      <svg width="393" height="852" viewBox="0 0 393 852">
-        <defs>
-          <clipPath id="rl-front"><rect x="-60" y="411.8" width="513" height="300" /></clipPath>
-          <clipPath id="rl-back"><rect x="-60" y="111.8" width="513" height="300" /></clipPath>
-          <mask id="rl-disc" maskUnits="userSpaceOnUse" x="-60" y="0" width="513" height="852">
-            <rect x="-60" y="0" width="513" height="852" fill="#ffffff" />
-            <circle cx="196.5" cy="386" r="163.9" fill="#000000" />
-          </mask>
-          <path id="rl-orbit" d="M196.5 367.6A191.4 44.2 0 0 0 196.5 456.0A191.4 44.2 0 0 0 196.5 367.6A191.4 44.2 0 0 0 196.5 456.0A191.4 44.2 0 0 0 196.5 367.6A191.4 44.2 0 0 0 196.5 456.0A191.4 44.2 0 0 0 196.5 367.6" fill="none" />
-        </defs>
-        <g mask="url(#rl-disc)"><path className="rl-dash" d="M387.9 411.8A191.4 44.2 0 0 0 5.1 411.8" fill="none" stroke="#5a3418" strokeWidth="2" strokeLinecap="round" strokeDasharray="14 12" opacity="0.7" /></g>
-        <path className="rl-dash" d="M5.1 411.8A191.4 44.2 0 0 0 387.9 411.8" fill="none" stroke="#5a3418" strokeWidth="2" strokeLinecap="round" strokeDasharray="14 12" opacity="0.95" />
-        <g clipPath="url(#rl-back)" mask="url(#rl-disc)">{words}</g>
-        <g clipPath="url(#rl-front)">{words}</g>
-      </svg>
+    <div ref={root} className="rl-orbit" aria-hidden="true" data-on={up || undefined} style={{ transform: `translate(${cx}px, ${cy}px) scale(${k}) translate(-196.5px, -386px)` }}>
+      <canvas className="rl-orbit__art" style={{ left: BOX.x, top: BOX.y, width: BOX.w, height: BOX.h }} />
       <div className="rl-hand-box" data-on={hand || undefined}>
         <div className="rl-hand">
           <svg width="40" height="40" viewBox="0 0 24 24">

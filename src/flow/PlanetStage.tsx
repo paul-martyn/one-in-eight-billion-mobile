@@ -2,7 +2,7 @@
 // вместе с «бумагой» под этими экранами. Экраны над ней прозрачные и пропускают
 // касания; при переходе между ними планета перелетает на новое место и
 // продолжает вращаться (Prototype холста, stage). После других экранов планета
-// просто появляется на своём месте вместе с новым экраном. На рулетке планета получает
+// вырастает на своём месте вместе с новым экраном. На рулетке планета получает
 // страну и место рождения, уже выбранные core («судьба»), и садится на них.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAdapter, useSnapshot } from '../adapters/useGame';
@@ -15,7 +15,7 @@ import { Planet } from '../ui/planet/Planet';
 import { planetBus } from '../ui/planet/bus';
 import type { FlowState, ScreenId, TransitionKind } from './flow';
 
-export const GLIDE_MS = 750;
+export const GLIDE_MS = 600;
 
 export function PlanetStage({ flow, kind }: { flow: FlowState; kind: TransitionKind }) {
   const frame = useFrame();

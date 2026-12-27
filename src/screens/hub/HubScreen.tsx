@@ -9,7 +9,7 @@
 // «Назад» к планете и «Be born here» — жизнь в этой стране за рекламу (пока рекламы нет — без
 // неё). Пока страна выбрана, «Be Born!» хаба делает то же и называет её. Хаб на это время уходит в стороны.
 // «Be Born!»: при сохранённой жизни — подтверждение, затем команда startLife,
-// затем уход интерфейса (hubLeave), затем рулетка.
+// затем рулетка: интерфейс уходит (hubLeave), пока планета летит.
 // После прожитой жизни — окно наград «A life lived» и Claim (./Rewards.tsx), бейдж
 // новых жизней на вкладке Lives (snapshot.meta.unseenLives; открытие вкладки — seeLives).
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
@@ -30,6 +30,7 @@ import type { Land } from '../roll/luck';
 import { Summary } from '../roll/Summary';
 import { CatchFlights } from './CatchFlights';
 import { useCountUpProgress } from '../../ui/meta/useMeta';
+import { usePeopleDrawn } from '../../ui/people/warm';
 import { useTapBounce } from '../../ui/tapBounce';
 import { useReducedMotion } from '../../ui/motionPrefs';
 import type { ScreenProps } from '../registry';
@@ -46,8 +47,10 @@ const A = spec.sequences.hubArrive;
 const L = spec.sequences.hubLeave;
 /** Макет прячет интерфейс на первые 50 мс, затем запускает появление (HubCute SHOW_MS). */
 const SHOW_MS = 50;
-/** Нырок к стране длится 680 мс (planetCore); дольше этого рождение его не ждёт. */
+/** Нырок к стране длится 700 мс (planetCore); дольше этого рождение его не ждёт. */
 const DIVE_WAIT_MS = 1500;
+/** Сколько рождение ждёт рисунков семьи. */
+const DRAWN_CAP_MS = 4000;
 const bezier = (k: keyof typeof spec.easing) => `cubic-bezier(${(spec.easing[k] as number[]).join(',')})`;
 const ROOT_VARS = {
   '--hub-arrive': bezier('arrive'),
@@ -85,7 +88,6 @@ export function HubScreen({ nav, active }: ScreenProps) {
   const [tab, setTab] = useState<HubTab>('world');
   const [shown, setShown] = useState(reduced);
   const [leaving, setLeaving] = useState(false);
-  const leaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const frame = useFrame();
   const livesRef = useRef<HTMLButtonElement | null>(null);
@@ -95,10 +97,10 @@ export function HubScreen({ nav, active }: ScreenProps) {
     // Страна выбрана на планете: планета уже у неё, рулетка не нужна — дальше сразу рождение.
     // Нажали на главной кнопке, а не на странице страны: планета сначала приближается к ней.
     if (iso) { setBornIn(iso); planetBus.emit('cmd', 'dive'); return; }
-    if (reduced) { nav.go({ id: 'roll' }); return; }
+    // Интерфейс расходится, а планета уже летит на рулетку: одно движение, без ожидания.
     setLeaving(true);
-    leaveTimer.current = setTimeout(() => nav.go({ id: 'roll' }), L.navigateAfterMs);
-  }, [reduced, nav]);
+    nav.go({ id: 'roll' });
+  }, [nav]);
   const born = useBeBorn(nav, active && !leaving, onStarted);
   const busy = born.busy;
   const onContinue = useContinueLife(nav);
@@ -117,21 +119,23 @@ export function HubScreen({ nav, active }: ScreenProps) {
     if (type === 'catch' && (payload === 'coin' || payload === 'gem')) setCaught(c => ({ ...c, [payload]: c[payload] + 1 }));
   }, active);
 
-  // Страница страны: планета сообщает страну, когда начинает приближаться, и «dive in / out» в конце.
-  const [country, setCountry] = useState<{ land: Land; shown: boolean } | null>(null);
+  // Страница страны: планета сообщает страну, когда начинает приближаться, «dive in» — когда приблизилась,
+  // «leave» — когда начала отдаляться (страница гаснет, меню возвращается вместе с планетой), «out» — в конце.
+  const [country, setCountry] = useState<{ land: Land; shown: boolean; leaving?: boolean } | null>(null);
   usePlanetEvents((type, payload) => {
     if (type === 'land') setCountry({ land: payload as Land, shown: false });
     else if (type === 'dive' && payload === 'in') setCountry(c => (c ? { ...c, shown: true } : c));
+    else if (type === 'dive' && payload === 'leave') setCountry(c => (c ? { ...c, shown: false, leaving: true } : c));
     else if (type === 'dive' && payload === 'out') setCountry(null);
   }, active);
-  const away = !!country;
+  const away = !!country && !country.leaving;
   // Страна, выбранная на планете (подсвечена): «Родиться!» относится к ней, пока выбор не снят.
   const [picked, setPicked] = useState<Land | null>(null);
   usePlanetEvents((type, payload) => { if (type === 'pick') setPicked((payload as Land | null) ?? null); }, active);
   const pickedName = picked ? capFirst(picked.short) : '';
   const byAd = !!picked || extras.byAd;
-  const toPlanet = () => { if (country && !bornIn) planetBus.emit('cmd', 'undive'); };
-  useBack(() => { if (!country) return false; toPlanet(); }, { layer: 'screen', enabled: active && !!country });
+  const toPlanet = () => { if (away && !bornIn) planetBus.emit('cmd', 'undive'); };
+  useBack(() => { if (!away) return false; toPlanet(); }, { layer: 'screen', enabled: active && away });
   // Свидетельство ждёт, пока планета долетит до страны (и не ждёт вечно, если она не полетела).
   const [waited, setWaited] = useState(false);
   useEffect(() => {
@@ -139,7 +143,9 @@ export function HubScreen({ nav, active }: ScreenProps) {
     const id = setTimeout(() => setWaited(true), DIVE_WAIT_MS);
     return () => clearTimeout(id);
   }, [bornIn]);
-  const near = !!country?.shown || waited;
+  // …и пока нарисована семья: её рисунки ждут конца полёта, а пустой экран рождения был бы рывком.
+  const drawn = usePeopleDrawn(DRAWN_CAP_MS);
+  const near = (!!country?.shown || waited) && drawn;
   // «Be born here»: жизнь уже начата в этой стране; когда досчитаны четыре жизни той же секунды — свидетельство.
   useEffect(() => {
     if (!bornIn || !near || !active || snap.lifePhase !== 'birth' || !snap.companionsReady) return;
@@ -155,7 +161,6 @@ export function HubScreen({ nav, active }: ScreenProps) {
     const id = setTimeout(() => setShown(true), SHOW_MS);
     return () => clearTimeout(id);
   }, [shown]);
-  useEffect(() => () => clearTimeout(leaveTimer.current), []);
 
   const onSettings = () => { if (active && !leaving && !busy) nav.go({ id: 'settings' }); };
   const pick = (k: HubTab) => {
@@ -243,7 +248,7 @@ export function HubScreen({ nav, active }: ScreenProps) {
             cost={<CtaCost n={born.cost ?? 1} ad />}
           />
           <p className="hub-country__wait" role="status" style={{ top: page.cta + 102 }}>
-            {bornIn ? t('roll.waitComps') : ''}
+            {bornIn && country?.shown ? t('roll.waitComps') : ''}
           </p>
         </div>
 
