@@ -99,7 +99,7 @@ function Stage({ pending, extra, look, initial, onAnswered }: {
   const person = <span className="dc-initial">{initial}</span>;
   const situation = <Situation q={q} titleId={titleId} onHint={setHint} />;
   return (
-    <div className={`dc-layer${isDuo ? ' is-duo' : ''}${present ? '' : ' is-leaving'}`} inert={present ? undefined : true}>
+    <div className={`dc-layer${present ? '' : isDuo ? ' is-melting' : ' is-leaving'}`} inert={present ? undefined : true}>
       <div
         ref={root} className={`dc${duo ? ' dc--duo' : ''}${entering ? ' is-entering' : ''}`}
         role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}

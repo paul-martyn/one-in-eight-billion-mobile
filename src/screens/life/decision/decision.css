@@ -5,8 +5,8 @@
   background: radial-gradient(90% 34% at 50% 84%, var(--color-sky-shine), transparent), linear-gradient(var(--color-sky-top), var(--color-sky-low));
 }
 /* Сначала гаснет содержимое, потом фон: текст решения и журнала не просвечивают друг через друга. */
-.dc-layer.is-leaving:not(.is-duo) { animation: dc-uncover var(--duration-state) var(--duration-fast) ease both; }
-.is-leaving:not(.is-duo) .dc { animation: dc-uncover var(--duration-fast) ease both; }
+.dc-layer.is-leaving { animation: dc-uncover var(--duration-state) var(--duration-fast) ease both; }
+.is-leaving .dc { animation: dc-uncover var(--duration-fast) ease both; }
 @keyframes dc-uncover { to { opacity: 0; } }
 .dc {
   position: absolute; inset: 0; overflow: hidden; color: var(--color-ink-dark); font-family: var(--font-display); font-size: var(--font-size-body); line-height: var(--line-height-snug);
@@ -193,9 +193,9 @@
 /* Ответ выбран: карточка улетает (SwipeCard, toss), цвет ответа заливает экран. Потом выбор применяется, подпись гаснет,
    и сквозь тающий цвет проступает «Жизнь». */
 .dc-duo[data-toss] .dc-why .is-release { opacity: 0; }
-.dc-layer.is-duo.is-leaving { background: none; }
-.is-duo.is-leaving .dc-low { opacity: 0; transition: opacity var(--duration-state); }
-.is-duo.is-leaving .dc-halves { opacity: 0; transition: opacity var(--duration-slow) var(--ease-sine-in-out); }
+.dc-layer.is-melting { background: none; }
+.is-melting .dc-low { opacity: 0; transition: opacity var(--duration-state); }
+.is-melting .dc-halves { opacity: 0; transition: opacity var(--duration-slow) var(--ease-sine-in-out); }
 
 /* ---- Появление: чистый фон, герой, вопрос, точки, ответы по одному ---- */
 .dc { --dc-in: var(--duration-state); }
