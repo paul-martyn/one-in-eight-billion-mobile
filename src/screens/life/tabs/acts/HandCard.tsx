@@ -54,6 +54,15 @@ function Chip({ card, small = false, room }: { card: Card; small?: boolean; room
     </span>
   );
 }
+/** Пауза в тратах на хобби: общая для всех хобби. */
+function PauseSwitch({ act, onToggle }: { act: ActVM; onToggle(): void }) {
+  const on = !!act.pause?.on;
+  return (
+    <button type="button" className={`ax-rep is-pause ${on ? 'is-on' : ''}`} role="switch" aria-checked={on} onClick={onToggle}>
+      <Pic src={iconUrl('hobpause')} /><span>{t('acts.pause')}</span><i className="ax-sw" />
+    </button>
+  );
+}
 export function RepeatSwitch({ act, label, onToggle }: { act: ActVM; label: string; onToggle(a: ActVM): void }) {
   const on = !!act.loop?.on;
   return (
@@ -80,9 +89,10 @@ export type HandCardProps = {
   onDo(c: Card): void;
   onToggle(c: Card): void;
   onRepeat(a: ActVM): void;
+  onPause(): void;
 };
 
-export function HandCard({ card: c, index, on, off, small, w, vis, over, shake, ready, style, fx, onDo, onToggle, onRepeat }: HandCardProps) {
+export function HandCard({ card: c, index, on, off, small, w, vis, over, shake, ready, style, fx, onDo, onToggle, onRepeat, onPause }: HandCardProps) {
   const title = on ? null : titleOf(c, vis, small, w - over * 2);
   const onKey = (e: KeyboardEvent) => {
     if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
@@ -107,6 +117,7 @@ export function HandCard({ card: c, index, on, off, small, w, vis, over, shake, 
               <p>{c.desc}</p>
               {c.act.loop ? <RepeatSwitch act={c.act} label={t(`acts.loop.${c.act.loop.every}`)} onToggle={onRepeat} /> : null}
               {c.act.loop?.on && !c.act.loop.free ? <small className="ax-rule">{t(`acts.rule.${c.act.loop.rule}`)}</small> : null}
+              {c.act.pause ? <PauseSwitch act={c.act} onToggle={onPause} /> : null}
               <button type="button" className={`ax-do st-${c.st} ${c.st === 'wait' || !c.chip ? 'is-plain' : ''}`} onClick={() => onDo(c)}>
                 <span>{c.go}</span>
                 {c.st === 'wait' ? null : <Chip card={c} room={112} />}

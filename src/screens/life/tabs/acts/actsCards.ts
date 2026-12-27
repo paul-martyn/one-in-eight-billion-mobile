@@ -7,7 +7,7 @@ import type { PersonLook } from '../../../../adapters/vm/appearance';
 export type SuitId = 'now' | ActSuit;
 export const SUITS: readonly SuitId[] = ['now', 'trip', 'work', 'study', 'hobby', 'health'];
 export const SUIT_ICON: Record<SuitId, string> = { now: 'now', trip: 'trip', work: 'work', study: 'learn', hobby: 'hobby', health: 'health' };
-const GROUPS: readonly [ActGroup, string][] = [['trip', 'trip'], ['abroad', 'abroad'], ['hometrip', 'hometrip'], ['visittrip', 'hometrip'], ['course', 'cert'], ['uni', 'night'], ['diet', 'good']];
+const GROUPS: readonly [ActGroup, string][] = [['trip', 'trip'], ['abroad', 'abroad'], ['hometrip', 'hometrip'], ['visittrip', 'hometrip'], ['course', 'cert'], ['uni', 'night'], ['move', 'near'], ['diet', 'good']];
 /** Раздел, у которого карты появляются с возрастом: до него вместо карт стоит подпись. */
 const OPENS: Partial<Record<SuitId, number>> = { trip: 16, work: 18, study: 18, health: 18 };
 
@@ -42,7 +42,7 @@ const sentences = (s: string) => s.replace(/\s·\s/g, '. ');
 
 export const iconOf = (a: ActVM, iso: string) => (a.hobby ? hobbyIcon(a.hobby, iso) : actionIcon(a.key));
 export const whoName = (a: ActVM) => tOr(`acts.n.${key(a.label)}`, a.name);
-const isTrip = (a: ActVM) => a.suit === 'trip';
+const isTrip = (a: ActVM) => a.suit === 'trip' && a.group !== 'move';
 
 function nameOf(a: ActVM, place: 'group' | 'alone' | 'now'): { name: string; short: string } {
   if (isTrip(a) && place === 'alone') return { name: t(`acts.n.${a.group}`), short: tOr(`acts.s.${a.group}`, t(`acts.n.${a.group}`)) };

@@ -224,6 +224,13 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
   };
   const repeat = (a: ActVM) => { if (canAct && a.loop) adapter.toggleHabit(gestureId(), a.loop.id); };
 
+  /** Пауза в тратах на хобби: движок считает её покупкой за ноль, карту при этом не закрываем. */
+  const pause = () => {
+    if (!canAct || !adapter.buy(gestureId(), 'hobpause')) return;
+    adapter.dismissLastSpend();
+    for (const n of adapter.getSnapshot().notices) if (n.kind === 'spend') adapter.dismissNotice(n.id);
+  };
+
   // ---- Фокус года ----
   const aim = (k?: string) => {
     if (s.foc !== 'in') return;
@@ -310,12 +317,15 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
         <Arc key={c.id} slot={p} bottom={bottom} z={on ? 40 : (c.box && s.outs.length ? 25 : 10) + i} come={deck.come?.(c, i, m) ?? null} leave={deck.leave?.(c, i, m) ?? null}>
           <HandCard card={c} index={live ? i : undefined} on={on} off={off} small={sl.sm} w={sl.w} vis={sl.w - (sl.sm ? Math.min(over * 2, 12) : 0)} over={over}
             shake={s.shake === c.id} ready={on && s.drag < SWIPE_UP} style={style} fx={fxOf(c)}
-            onDo={perform} onToggle={x => (x.box ? perform(x) : patch({ pick: on ? null : x.id, sure: null }))} onRepeat={repeat} />
+            onDo={perform} onToggle={x => (x.box ? perform(x) : patch({ pick: on ? null : x.id, sure: null }))} onRepeat={repeat} onPause={pause} />
         </Arc>
       );
     });
   };
 
+  // Разделов, в которых пока ничего нет (в детстве их четыре из пяти), внизу не видно. Один раздел выбирать не из чего.
+  const filled = SUITS.filter(k => (k === 'now' ? now.length : acts.some(a => a.suit === k)));
+  const suits = filled.length > 1 ? filled : [];
   const stats = round(life.stats), noteAct = s.note ? acts.find(a => a.key === s.note!.key) : undefined;
   const decks: Deck[] = [...s.outs, { n: s.n, cards, up: !!s.sub, come: s.come, leave: null }];
   const cls = ['ax', low && 'is-low', picked && 'is-opened', s.joy && 'is-joy'].filter(Boolean).join(' ');
@@ -368,7 +378,7 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
             })}
           </div>
           <div className="ax-suits" role="group" aria-label={t('acts.sections')} style={{ top: H - 118 - 57 }}>
-            {SUITS.filter(k => k !== 'now' || now.length).map(k => {
+            {suits.map(k => {
               const on = k === s.suit, name = t(`acts.suit.${k}`);
               return (
                 <button key={k} type="button" className={on ? 'is-on' : ''} aria-label={on && s.sub ? t('acts.backFrom', { name: groupName(s.sub) }) : name} aria-pressed={on} onClick={() => openSuit(k)}>

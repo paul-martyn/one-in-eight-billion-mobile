@@ -4,10 +4,10 @@
 import type { Top } from '../commands';
 import { plain } from '../text.ts';
 import { peopleAppearances, playerAppearance, strangerAppearance, type PersonLook } from './appearance.ts';
-import { spendTabOf } from './spend.ts';
+import { optionTab, spendTabOf } from './spend.ts';
 
 export type ActSuit = 'trip' | 'work' | 'study' | 'hobby' | 'health';
-export type ActGroup = 'trip' | 'abroad' | 'hometrip' | 'visittrip' | 'course' | 'uni' | 'diet';
+export type ActGroup = 'trip' | 'abroad' | 'hometrip' | 'visittrip' | 'course' | 'uni' | 'move' | 'diet';
 export type StatFx = Partial<Record<'hl' | 'h' | 'sm' | 'so', number>>;
 
 export type ActVM = {
@@ -47,6 +47,8 @@ export type ActVM = {
   on: boolean;
   /** Повтор: автопривычка движка, доступная этой карте. */
   loop: { id: string; on: boolean; every: 1 | 2; free: boolean; rule: 'triple' | 'year' } | null;
+  /** Хобби: можно остановить траты на него (пауза движка hobpause общая для всех хобби). */
+  pause: { on: boolean } | null;
   /** Аренда рядом с работой: насколько дороже в год. */
   rent: string;
 };
@@ -63,18 +65,19 @@ export type ActsVM = {
 };
 
 const SUIT: Record<string, ActSuit> = {
-  trip: 'trip', abroad: 'trip', hometrip: 'trip', visittrip: 'trip',
-  jobhunt: 'work', bizplan: 'work', runprep: 'work', dreamjob: 'work', workback: 'work', workagain: 'work', moveplan: 'work', broker: 'work',
+  trip: 'trip', abroad: 'trip', hometrip: 'trip', visittrip: 'trip', moveplan: 'trip',
+  jobhunt: 'work', bizplan: 'work', runprep: 'work', dreamjob: 'work', workback: 'work', workagain: 'work', broker: 'work',
   course: 'study', ged: 'study', nightgrad: 'study', openuni: 'study', nightuni: 'study',
-  gear: 'hobby', hobpause: 'hobby',
-  checkup: 'health', assess: 'health',
+  gear: 'hobby', hobpause: 'hobby', donate: 'hobby', hschend: 'hobby', hschagain: 'hobby', lottostop: 'hobby',
+  checkup: 'health', assess: 'health', quitsmoke: 'health', quitdrink: 'health',
 };
 const GROUP: Record<string, ActGroup> = {
-  trip: 'trip', abroad: 'abroad', hometrip: 'hometrip', visittrip: 'visittrip', course: 'course', nightuni: 'uni', openuni: 'uni', nightgrad: 'uni',
+  trip: 'trip', abroad: 'abroad', hometrip: 'hometrip', visittrip: 'visittrip', course: 'course', nightuni: 'uni', openuni: 'uni', nightgrad: 'uni', moveplan: 'move',
 };
 /** Автопривычка пункта: срок и правило денег. У повторов из autoItem после покупки должен остаться средний доход за год. */
 const LOOP: Record<string, { id: string; every: 1 | 2; rule: 'triple' | 'year' }> = {
   trip: { id: 'tripauto', every: 1, rule: 'year' }, abroad: { id: 'abroadauto', every: 2, rule: 'year' }, gear: { id: 'gearauto', every: 1, rule: 'year' },
+  donate: { id: 'donateauto', every: 1, rule: 'triple' },
   course: { id: 'courseauto', every: 2, rule: 'triple' }, checkup: { id: 'checkauto', every: 1, rule: 'triple' }, jobhunt: { id: 'huntauto', every: 2, rule: 'triple' },
 };
 const DIET = [['usual', 0], ['good', 0.015], ['out', 0.035]] as const;
@@ -136,9 +139,15 @@ export function actsView(T: Top): ActsVM | null {
   if (!out.open) return out;
   const looks = peopleAppearances(T);
   const habits = new Map((T.shopSets() as { id: string; on: boolean }[]).map(h => [h.id, h.on]));
-  const items = (T.shopItems() as Record<string, any>[]).filter(it => spendTabOf(it.id) === 'activities');
+  const items = (T.shopItems() as Record<string, any>[])
+    .filter(it => spendTabOf(it.id) === 'activities')
+    .map(it => (it.opts ? { ...it, opts: (it.opts as Record<string, any>[]).filter(o => optionTab(o.id) !== 'people') } : it))
+    .filter(it => !it.opts || it.opts.length > 0);
+  // Пауза в тратах стоит переключателем на картах хобби, своя карта нужна, только если таких карт нет.
+  const pausable = items.some(it => it.id === 'hobpause') && items.some(it => it.id === 'gear' && it.opts?.some((o: { id: string }) => o.id.startsWith('gear@lv')));
 
   for (const it of items) {
+    if (pausable && it.id === 'hobpause') continue;
     const shop = (T.SHOP as Record<string, any>[]).find(x => x.id === it.id);
     const last = shop ? T.shopLast(shop) : null;
     const left = shop && last != null ? shop.cd - (S.age - last) : 0;
@@ -147,18 +156,19 @@ export function actsView(T: Top): ActsVM | null {
     const loopTo = loopOption(T, it.id);
     const loop = LOOP[it.id];
     const card = (o: Record<string, any>, opt: string | null): ActVM => {
-      const trip = GROUP[it.id] && SUIT[it.id] === 'trip' && opt ? companion(T, looks, me, opt) : null;
+      const trip = SUIT[it.id] === 'trip' && GROUP[it.id] !== 'move' && opt ? companion(T, looks, me, opt) : null;
       const hob = it.id === 'gear' && opt && T.gearHob && opt.startsWith('lv') ? T.gearHob(opt) : null;
       const has = loop && habits.has(loop.id) && (loopTo == null || loopTo === opt);
       const why = o.avail || wait != null ? '' : plain(it.why || (o.price > 0 ? T.payWhy(o.price) : ''));
       return {
         key: o.id, id: it.id, suit: SUIT[it.id] ?? 'work', group: GROUP[it.id] ?? null,
         label: trip ? trip.label : hob ? 'gear' : it.id === 'runprep' && T.runShownLvl() === 'local' ? 'runlocal' : it.id === 'hobpause' && S.flags.hobPause != null ? 'hobback' : it.id === 'gear' && opt === 'pet' && S.pet ? 'pet2' : o.id,
-        name: plain(T.capS(hob ? T.hobbyName(hob.id) : o.n)), desc: plain(it.d), hobby: hob ? String(hob.id) : null, look: trip ? trip.look : null,
+        name: plain(T.capS(hob ? T.hobbyName(hob.id) : o.n)), desc: plain(it.d), hobby: hob ? String(hob.id) : null, look: trip && opt !== 'solo' ? trip.look : null,
         price: o.price > 0 ? money(o.price) : '', yearly: false, credit: !!o.credit, avail: !!o.avail, ask: !!T.SHOP_ASK.get(o.id),
         why, poor: !!why && !it.why, since: last ?? null,
         wait, done: wait != null && (opt == null || chosen === opt), on: false,
         loop: has ? { id: loop.id, on: !!habits.get(loop.id), every: loop.every, free: !(o.price > 0), rule: loop.rule } : null,
+        pause: hob && pausable ? { on: S.flags.hobPause != null } : null,
         rent: o.id === 'moveplan@near' && !(S.house > 0) ? money(T.med() * 0.04) : '',
       };
     };
@@ -171,7 +181,7 @@ export function actsView(T: Top): ActsVM | null {
     for (const [k, share] of DIET) {
       out.acts.push({
         key: `diet@${k}`, id: 'diet', suit: 'health', group: 'diet', label: `diet@${k}`, name: k, desc: '', hobby: null, look: null, price: share ? money(base * share) : '',
-        yearly: true, credit: false, avail: true, ask: false, why: '', poor: false, since: null, wait: null, done: false, on: cur === k, loop: null, rent: '',
+        yearly: true, credit: false, avail: true, ask: false, why: '', poor: false, since: null, wait: null, done: false, on: cur === k, loop: null, pause: null, rent: '',
       });
     }
   }
