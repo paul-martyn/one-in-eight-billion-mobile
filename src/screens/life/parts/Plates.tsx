@@ -3,14 +3,14 @@
 // (длинный — «…»); справа деньги (≈ 1/3): общий кошелёк (ui/Wallet, 26.12), долг — красный. Возраста здесь нет — он на полосе года. Плашки не нажимаются: без «губы», рамка как у журнала; значок 24 без
 // подложки. Значения — из снимка (life), формул здесь нет.
 import { t } from '../../../i18n';
-import { LifeIcon } from '../../../ui/lifeIcons';
+import { PaleIcon } from '../../../ui/lifeIcons';
 import { Wallet } from '../../../ui/Wallet';
 import type { LifeVM } from '../../../adapters/viewModels';
 
 const OCC = {
-  school: { icon: <LifeIcon name="school" size={24} />, label: 'life.plate.school' },
-  work: { icon: <LifeIcon name="work" size={24} />, label: 'life.plate.work' },
-  status: { icon: <LifeIcon name="home" size={24} />, label: 'life.plate.status' },
+  school: { icon: <PaleIcon name="school" size={24} />, label: 'life.plate.school' },
+  work: { icon: <PaleIcon name="work" size={24} />, label: 'life.plate.work' },
+  status: { icon: <PaleIcon name="home" size={24} />, label: 'life.plate.status' },
 } as const;
 
 export function Plates({ life }: { life: LifeVM }) {

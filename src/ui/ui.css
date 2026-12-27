@@ -75,15 +75,18 @@
 .sticker__fill, .sticker__color, .sticker__in { position: absolute; inset: 0; }
 .sticker__color { left: 50%; top: 50%; right: auto; bottom: auto; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; transform: scale(0); transition: transform var(--duration-state) ease-out; }
 .sticker__in { opacity: 0; transition: opacity var(--duration-state) ease-out; }
-.is-on .sticker__color { transform: scale(1); }
-.is-on .sticker__in { opacity: 1; }
-.sticker__ic { display: block; flex: none; transition: transform var(--duration-state) var(--ease-spring); }
-.is-on .sticker__ic { transform: scale(1.15); }
+/* Круг растекается не спеша, чтобы его было видно; белая подпись проступает, когда он до неё дошёл. */
+.is-on .sticker__color { transform: scale(1); transition: transform var(--duration-medium) ease-in-out; }
+.is-on .sticker__in { opacity: 1; transition: opacity var(--duration-fast) ease-out var(--duration-fast); }
+.sticker__ic { display: block; flex: none; transform-origin: 50% 85%; transition: transform var(--duration-state) var(--ease-spring); }
+.is-on .sticker__ic { transform: scale(1.3); }
 .sticker .life-icon { display: block; flex: none; }
+.tab-icon { position: relative; display: block; flex: none; }
+.tab-icon .life-icon { position: absolute; left: 0; top: 0; display: block; margin: 0; }
+.tab-icon__full { opacity: 0; transition: opacity var(--duration-state) ease; }
+.tab-icon.is-on .tab-icon__full { opacity: 1; }
 .sticker__label { font-size: var(--font-size-label); font-weight: 700; color: var(--color-muted); line-height: 1; white-space: nowrap; }
 .sticker__in .sticker__label { color: var(--color-white); }
-.sticker__burst { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
-.sticker__spark { position: absolute; left: -6px; top: -6px; }
 .sticker__badge {
   position: absolute; right: -10px; top: -10px; z-index: 4; min-width: 22px; height: 22px; padding: 0 5px; display: grid; place-items: center;
   border: 2px solid var(--color-line); border-radius: 11px; background: var(--color-badge-red); font-size: var(--font-size-label); font-weight: 700;

@@ -7,16 +7,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../../i18n';
 import { useSnapshot } from '../../adapters/useGame';
-import type { Snapshot } from '../../adapters/gameAdapter';
-import type { JournalEntryVM } from '../../adapters/viewModels';
+import type { JournalEntryVM, LifeVM } from '../../adapters/viewModels';
 import type { StatKey } from '../../ui/components';
 import { useReducedMotion } from '../../ui/motionPrefs';
 import type { TabProps } from './tabs/types';
-import { Scene, type StatFlash } from './parts/Scene';
+import { Scene } from './parts/Scene';
 import { Journal } from './parts/Journal';
 import { Plates } from './parts/Plates';
 import { YearBar } from './parts/YearBar';
-import { Flyer, useAward } from './parts/useAward';
+import { useStatFlights } from './parts/useStatFlights';
 import './lifeTab.css';
 
 /** Экран решения успевает раствориться, и только потом семья меняется. */
@@ -29,27 +28,44 @@ export function LifeTab({ active, onBusy, calling = false }: TabProps) {
     now: !!snap.lastChoice || snap.skipping || snap.lifePhase !== 'life', fast: !!snap.life?.fastForward,
   });
   const [familyBusy, setFamilyBusy] = useState(false);
-  const busy = waiting.length > 0 || familyBusy;
-  useEffect(() => { onBusy?.(busy); }, [onBusy, busy]);
   const track = useJournalTrack(journal, snap.lifeSeq);
-  const flash = useStatFlash(track, snap.lastChoice);
   const life = snap.life;
   const box = useRef<HTMLElement | null>(null);
-  const award = useAward(snap.lastChoice, box, track.freshFrom, life?.stats ?? null, reduced);
+  const target = useMemo(() => (life ? statsNow(life, waiting) : null), [life, waiting]);
+  const { shown, flying } = useStatFlights({
+    batch: track.batch, fresh: track.fresh, freshFrom: track.freshFrom, resets: track.resets, target,
+    lastChoice: snap.lastChoice, box, reduced, fast: !!life?.fastForward, instant: snap.skipping,
+  });
+  // Решение ждёт, пока журнал и показатели покажут уже случившееся.
+  const busy = waiting.length > 0 || familyBusy || flying;
+  useEffect(() => { onBusy?.(busy); }, [onBusy, busy]);
   // Жизнь закончилась: экран замирает (LiveCute frame «died»), окно смерти — в LifeScreen.
   const over = snap.lifePhase === 'dead';
-  if (!life) {
+  if (!life || !shown) {
     return <section className="lt lt--empty"><p className="lt__wait" role="status">{t('life.loadingLife')}</p></section>;
   }
   return (
     <section ref={box} className={`lt ${over ? 'is-over' : ''}`} aria-label={t('tab.life')}>
-      <Scene life={life} waiting={waiting} enabled={active} over={over} flash={flash} award={award.view} calling={calling} key={snap.lifeSeq} instant={snap.skipping} delay={snap.lastChoice ? AFTER_CHOICE_MS : 0} onBusy={setFamilyBusy} />
+      <Scene life={life} stats={shown} enabled={active} over={over} calling={calling} key={snap.lifeSeq} instant={snap.skipping} delay={snap.lastChoice ? AFTER_CHOICE_MS : 0} onBusy={setFamilyBusy} />
       <YearBar age={life.age} over={over} />
       <Plates life={life} />
       <Journal journal={journal} offset={track.offset} freshFrom={track.freshFrom} reduced={reduced} lifeSeq={snap.lifeSeq} over={over} life={life} enabled={active} award={!!snap.lastChoice} />
-      {award.flights.map(f => <Flyer key={f.id} f={f} />)}
     </section>
   );
+}
+
+/**
+ * Показатель меняется вместе со своей записью: изменения записей, которые ещё ждут очереди, пока не видны. У краёв шкалы
+ * ядро могло учесть меньше, чем в записи, — там значение сразу настоящее.
+ */
+function statsNow(life: LifeVM, waiting: JournalEntryVM[]): Record<StatKey, number> {
+  const out = { ...life.stats };
+  for (const k of Object.keys(out) as StatKey[]) {
+    if (out[k] <= 0 || out[k] >= 100) continue;
+    for (const e of waiting) for (const f of e.fx) if (f.k === k) out[k] -= f.d;
+    out[k] = Math.max(0, Math.min(100, out[k]));
+  }
+  return out;
 }
 
 // ---- Новые записи журнала ----
@@ -147,46 +163,4 @@ function useJournalQueue(all: JournalEntryVM[], seq: number, { now, fast }: { no
     return () => clearTimeout(id);
   }, [left, seen, step, gap]);
   return useMemo(() => (left ? { journal: all.slice(0, at), waiting: all.slice(at) } : { journal: all, waiting: NOBODY }), [all, at, left]);
-}
-
-// ---- Изменения показателей рядом с полосами ----
-// Сумма fx новых записей (изменения, которые посчитал core) на 1,6 с
-// (motion.json sequences.statDelta). Изменения от решения показывает useAward: они летят из журнала.
-
-function sumFx(entries: JournalEntryVM[]): Partial<Record<StatKey, number>> | null {
-  const d: Partial<Record<StatKey, number>> = {};
-  let any = false;
-  for (const e of entries) for (const f of e.fx) { d[f.k] = (d[f.k] ?? 0) + f.d; any = true; }
-  if (!any) return null;
-  for (const key of Object.keys(d) as StatKey[]) if (!d[key]) delete d[key];
-  return Object.keys(d).length ? d : null;
-}
-
-const FLASH_MS = 1000;
-
-function useStatFlash(track: JournalTrack, lastChoice: Snapshot['lastChoice']): StatFlash {
-  // У каждого показателя свой срок: записи идут одна за другой, и следующая не гасит изменения предыдущей.
-  const [flash, setFlash] = useState<StatFlash>({});
-  const seqRef = useRef(0);
-  const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
-  useEffect(() => {
-    if (!track.fresh.length || lastChoice) return;
-    const d = sumFx(track.fresh);
-    if (!d) return;
-    const id = ++seqRef.current;
-    const keys = Object.keys(d) as StatKey[];
-    setFlash(f => ({ ...f, ...Object.fromEntries(keys.map(k => [k, { id, d: d[k]! }])) }));
-    const timer = setTimeout(() => {
-      timers.current.delete(timer);
-      setFlash(f => Object.fromEntries(Object.entries(f).filter(([, v]) => v.id !== id)));
-    }, FLASH_MS);
-    timers.current.add(timer);
-    // Только при новой пачке записей.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [track.batch]);
-  useEffect(() => {
-    const all = timers.current;
-    return () => { all.forEach(clearTimeout); all.clear(); };
-  }, []);
-  return flash;
 }

@@ -4,10 +4,10 @@
 // пауза и «до следующего решения» (17.11: выбора скорости нет). Полосы жизни, плашки места и кнопки меню
 // в этом варианте нет; возраст виден в заголовках журнала. Пока детали персонажей
 // грузятся — инициал игрока в круге.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../../../i18n';
 import { gestureId, useAdapter } from '../../../adapters/useGame';
-import type { JournalEntryVM, LifeVM } from '../../../adapters/viewModels';
+import type { LifeVM } from '../../../adapters/viewModels';
 import { householdScene } from '../../../adapters/vm/appearance';
 import type { StatKey } from '../../../ui/components';
 import { useReducedMotion } from '../../../ui/motionPrefs';
@@ -15,9 +15,7 @@ import { useSharedCoreView } from '../../../ui/people/hooks';
 import { Household, type HouseholdMemberView } from '../../../ui/people/Household';
 import { IconGauge } from '../../../ui/IconGauge';
 import { STAT_GAUGE } from '../../../ui/lifeIcons';
-import { signed, StatGlyph } from './StatChips';
 import { FastGlyph, PauseGlyph, PlayGlyph } from './lifeIcons';
-import type { AwardView, Landed } from './useAward';
 
 /** Кристалл над игроком (холст v322): «это вы», без подписи. Перед решением на его месте всплывает мысль. */
 function Crystal({ calling }: { calling: boolean }) {
@@ -50,33 +48,25 @@ function useTapGuard(ms = 350) {
   };
 }
 
-/** Изменения под показателями: id — номер появления. */
-export type StatFlash = Partial<Record<StatKey, { id: number; d: number }>>;
 /** Порядок показателей. */
 const STATS: readonly StatKey[] = ['hl', 'h', 'sm', 'so'];
 const SIZE = 48;
 
-/** Показатель меняется плавно: число и заливка идут вместе. При входе на вкладку — сразу настоящее значение. */
-const CHANGE_MS = 450;
-/** Прибавка («+1» и мини-иконка) взлетает к цифре; число меняется, когда она долетела. */
-const HIT_MS = 520, CHIP_MS = 760;
-const chipAt = (y: number, size: number, opacity: number, offset?: number): Keyframe => ({ transform: `translate(-50%, ${y}px) scale(${size})`, opacity, ...(offset === undefined ? null : { offset }) });
-const RISE = [chipAt(10, 0.7, 0), chipAt(0, 1, 1, 0.24), chipAt(0, 1, 1, 0.4), chipAt(-18, 0.95, 1, 0.58), chipAt(-32, 0.5, 0, 0.72), chipAt(-32, 0.5, 0)];
-const FALL = [chipAt(-34, 0.6, 0), chipAt(-20, 1, 1, 0.25), chipAt(4, 1, 1, 0.7), chipAt(12, 0.9, 0)];
-function useSmooth(value: number, reduced: boolean, wait: number): number {
+/** Прибавка приходит по единице и видна сразу, потеря убывает не спеша: чем она больше, тем дольше. */
+const UP_MS = 160, DOWN_MS = 800, DOWN_STEP_MS = 100, DOWN_MAX_MS = 1500;
+/** Число и заливка идут вместе. При входе на вкладку — сразу настоящее значение. */
+function useSmooth(value: number, reduced: boolean): number {
   const [shown, setShown] = useState(value);
   const at = useRef(value);
-  // Подпись о перемене приходит следующим кадром после самого числа, поэтому ожидание читается на ходу.
-  const hold = useRef(wait);
-  hold.current = wait;
   useEffect(() => {
     const a = at.current;
     if (a === value) return;
+    const ms = value > a ? UP_MS : Math.min(DOWN_MAX_MS, DOWN_MS + (a - value) * DOWN_STEP_MS);
     let raf = 0;
     const t0 = performance.now();
     const tick = (now: number) => {
-      const p = reduced ? 1 : Math.min(1, Math.max(0, (now - t0 - hold.current) / CHANGE_MS));
-      at.current = p < 1 ? a + (value - a) * (1 - (1 - p) ** 3) : value;
+      const p = reduced ? 1 : Math.min(1, Math.max(0, (now - t0) / ms));
+      at.current = p < 1 ? a + (value - a) * p : value;
       setShown(at.current);
       if (p < 1) raf = requestAnimationFrame(tick);
     };
@@ -86,54 +76,14 @@ function useSmooth(value: number, reduced: boolean, wait: number): number {
   return shown;
 }
 
-/** Показатель: иконка заполняется по значению, число — внутри. value — без изменений, которые ещё летят. */
-function TopStat({ stat: key, value, delta, hot, land }: {
-  stat: StatKey; value: number; delta: { id: number | string; d: number } | null; hot: boolean; land: Landed | undefined;
-}) {
-  const reduced = useReducedMotion(), chip = useRef<HTMLSpanElement | null>(null), num = useRef<HTMLElement | null>(null);
-  // Прибавка взлетает из-под силуэта в цифру, потеря выпадает из цифры вниз; цифра подпрыгивает в миг перемены.
-  const id = delta?.id, up = !!delta && delta.d > 0, flown = !!land;
-  useLayoutEffect(() => {
-    if (id === undefined || reduced) return;
-    const runs = [
-      chip.current?.animate(up ? RISE : FALL, { duration: CHIP_MS, easing: up ? 'ease-in-out' : 'ease-in', fill: 'both' }),
-      num.current?.animate([{ transform: 'none' }, { transform: 'scale(1.45)', offset: 0.4 }, { transform: 'none' }], { duration: 320, delay: up && !flown ? HIT_MS : 0, easing: 'ease-out' }),
-    ];
-    return () => runs.forEach(r => r?.cancel());
-  }, [id, up, flown, reduced]);
-  const n = useSmooth(value, reduced, up && !flown && !reduced ? HIT_MS : 0);
+/** Показатель: иконка заполняется по значению, число — внутри. Подписи «+1» и «−4» рисует useStatFlights. */
+function TopStat({ stat: key, value }: { stat: StatKey; value: number }) {
+  const n = useSmooth(value, useReducedMotion());
   return (
-    <span className={`lt-stat${hot ? ' is-hot' : ''}`} data-stat={key} role="meter" aria-label={t(`stat.${key}`)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value)}>
-      <span key={land?.id ?? 0} className={`lt-stat__in${land ? (land.d > 0 ? ' is-gain' : ' is-loss') : ''}`}>
-        <span className="lt-stat__art" aria-hidden="true"><IconGauge art={STAT_GAUGE[key]} size={SIZE} share={n / 100} /></span>
-        <b ref={num} className="lt-stat__n" aria-hidden="true">{Math.round(n)}</b>
-        {land ? <span className="lt-stat__ring" aria-hidden="true" /> : null}
-      </span>
-      {delta && !land ? <span ref={chip} className="lt-stat__d" aria-hidden="true">{signed(delta.d)}<StatGlyph k={key} size={18} /></span> : null}
+    <span className="lt-stat" data-stat={key} role="meter" aria-label={t(`stat.${key}`)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value)}>
+      <span className="lt-stat__art" aria-hidden="true"><IconGauge art={STAT_GAUGE[key]} size={SIZE} share={n / 100} /></span>
+      <b className="lt-stat__n" aria-hidden="true">{Math.round(n)}</b>
     </span>
-  );
-}
-
-/** Четыре показателя наверху. */
-function TopStats({ life, waiting, flash, award }: { life: LifeVM; waiting: JournalEntryVM[]; flash: StatFlash; award: AwardView | null }) {
-  // Показатель меняется вместе со своей записью: изменения записей, которые ещё ждут очереди, пока не видны. У краёв
-  // шкалы ядро могло учесть меньше, чем в записи, — там значение сразу настоящее.
-  const early = (key: StatKey) => {
-    const v = life.stats[key];
-    return v <= 0 || v >= 100 ? 0 : waiting.reduce((n, e) => n + e.fx.reduce((m, f) => (f.k === key ? m + f.d : m), 0), 0);
-  };
-  return (
-    <div className={`lt-top${award?.flying ? ' is-gaining' : ''}`} role="group" aria-label={t('life.stats', { name: life.given })}>
-      {STATS.map(stat => {
-        const land = award?.landed[stat], d = flash[stat];
-        return (
-          <TopStat
-            key={stat} stat={stat} value={Math.max(0, Math.min(100, life.stats[stat] - (award?.held[stat] ?? 0) - early(stat)))}
-            delta={land ? { id: `a${land.id}`, d: land.d } : d ?? null} hot={!!award?.hot[stat]} land={land}
-          />
-        );
-      })}
-    </div>
   );
 }
 
@@ -141,8 +91,9 @@ function TopStats({ life, waiting, flash, award }: { life: LifeVM; waiting: Jour
  * over — жизнь закончилась (snapshot.lifePhase 'dead'): кнопки времени скрыты,
  * сцена приглушена, значок «You» гаснет.
  */
-export function Scene({ life, waiting, enabled, over, flash, award, calling, instant, delay, onBusy }: {
-  life: LifeVM; waiting: JournalEntryVM[]; enabled: boolean; over: boolean; flash: StatFlash; award: AwardView | null; calling: boolean;
+export function Scene({ life, stats, enabled, over, calling, instant, delay, onBusy }: {
+  /** Показатели, какими их видно сейчас (useStatFlights). */
+  life: LifeVM; stats: Record<StatKey, number>; enabled: boolean; over: boolean; calling: boolean;
   /** Перемены в семье: без движения, с паузой перед ним и сигнал, что показ идёт (Household). */
   instant: boolean; delay: number; onBusy: (busy: boolean) => void;
 }) {
@@ -188,7 +139,9 @@ export function Scene({ life, waiting, enabled, over, flash, award, calling, ins
   return (
     <header className={`lt-scene ${over ? 'is-over' : ''}`}>
       <div className="lt-art" aria-hidden="true"><span className="lt-art__light" /></div>
-      <TopStats life={life} waiting={waiting} flash={flash} award={award} />
+      <div className="lt-top" role="group" aria-label={t('life.stats', { name: life.given })}>
+        {STATS.map(k => <TopStat key={k} stat={k} value={stats[k]} />)}
+      </div>
       <Household members={members} lost={scene?.lost} badge={<Crystal calling={calling} />} label={homeLabel} fallback={hero} instant={instant || over} delay={delay} onBusy={onBusy} />
       {over ? null : (
         <>

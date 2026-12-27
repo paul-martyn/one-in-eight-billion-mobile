@@ -11,7 +11,7 @@ import { t } from '../../../i18n';
 import { gestureId, useAdapter } from '../../../adapters/useGame';
 import type { JournalEntryVM, LifeVM } from '../../../adapters/viewModels';
 import { MINI } from '../../../ui/miniIcons';
-import { LifeIcon } from '../../../ui/lifeIcons';
+import { TabIcon } from '../../../ui/lifeIcons';
 import { FxArrows, FxChips, MoneyChip } from './StatChips';
 
 const PAGE = 120;
@@ -38,12 +38,12 @@ export function Journal({ journal, offset, freshFrom, reduced, lifeSeq, over = f
       </div>
       <div className="lb__tabs" role="tablist" aria-label={t('life.tabs')}>
         <TabButton id={`${id}-j`} panel={`${id}-pj`} on={shown === 'journal'} onClick={() => setTab('journal')}>
-          <LifeIcon name="journal" size={20} />
+          <TabIcon name="journal" size={20} on={shown === 'journal'} />
           <span>{t('life.tab.journal')}</span>
         </TabButton>
         {!over && (
           <TabButton id={`${id}-f`} panel={`${id}-pf`} on={shown === 'focus'} onClick={() => setTab('focus')}>
-            <LifeIcon name="focus" size={20} />
+            <TabIcon name="focus" size={20} on={shown === 'focus'} />
             <span>{t('life.tab.focusNone')}</span>
           </TabButton>
         )}
