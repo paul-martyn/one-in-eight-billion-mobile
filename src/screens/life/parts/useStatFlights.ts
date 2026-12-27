@@ -20,7 +20,7 @@ type Batch = { id: number; jobs: Job[] };
 /** Запись встала на место (Journal.shiftIn); после решения — ещё и вернулся экран жизни, а запись раскрылась. */
 const ENTRY_MS = 380, CHOICE_MS = 1000;
 /** Полёт, промежуток между значками одного показателя и весь их вылет, сдвиг между показателями, пауза в конце. */
-const FLY_MS = 640, GAP_MS = 150, SPREAD_MS = 1200, NEXT_MS = 200, REST_MS = 450;
+const FLY_MS = 760, GAP_MS = 210, SPREAD_MS = 1500, NEXT_MS = 200, REST_MS = 450;
 /** На перемотке записи идут чаще: значков столько же, но вылетают они кучнее. */
 const FAST_SPREAD_MS = 260, FAST_FLY_MS = 480;
 /** Больше значков не различить: дальше один значок несёт несколько единиц. */
@@ -137,8 +137,8 @@ function draw(nodes: Set<HTMLElement>, parent: HTMLElement, className: string, k
 /** Панч: показатель рывком вырастает от попадания и успокаивается. Следующее попадание продолжает с текущего размера. */
 function punch(el: Element | null | undefined) {
   el?.animate([
-    { transform: getComputedStyle(el).transform }, { transform: 'scale(1.32)', offset: 0.22 }, { transform: 'scale(0.92)', offset: 0.55 },
-    { transform: 'scale(1.05)', offset: 0.78 }, { transform: 'none' },
+    { transform: getComputedStyle(el).transform }, { transform: 'scale(1.24)', offset: 0.22 }, { transform: 'scale(0.96)', offset: 0.55 },
+    { transform: 'none' },
   ], { duration: PUNCH_MS, easing: 'ease-out' });
 }
 const drop = (nodes: Set<HTMLElement>, el: HTMLElement) => { nodes.delete(el); el.remove(); };
@@ -184,42 +184,23 @@ function pathOf(box: HTMLElement, { abs, k }: Job): { from: Point; to: Point } |
   return { from: mid(from), to: mid(target.getBoundingClientRect()) };
 }
 
-/** Доли прыжка: присел, взлетел выше показателя, упал в него. */
-const CROUCH = 0.17, TOP = 0.76, OVER = 30;
-/** В какую сторону и насколько уходит каждый следующий значок: прыжки рядом, но не один в один. */
-const SIDE = [26, -34, 48, -14, 38, -50, 10];
+/** Доля пути до верхней точки и насколько она выше показателя. */
+const TOP = 0.8, OVER = 16;
+/** В какую сторону и насколько уходит каждый следующий значок: почти одна дорожка, чтобы на экране не рябило. */
+const SIDE = [12, -12, 18, -6, 6];
 
 /**
- * Прыжок в показатель. Скорость задают сами кадры: взлёт резкий и гаснет к верхней точке, падение разгоняется; на
- * старте значок сплющен, во взлёте вытянут.
+ * Прыжок в показатель: значок проступает на своём месте, мягко разгоняется, гаснет к верхней точке чуть выше показателя
+ * и опускается в него. Форма не меняется, только размер. Скорость задают сами кадры.
  */
 function jump(a: Point, b: Point, width: number, i: number): Keyframe[] {
   const top = b.y - OVER, side = SIDE[i % SIDE.length]!;
-  const at = (o: number): Keyframe => {
-    let x = a.x, y = a.y, sx = 1, sy = 1, size = 0.7, turn = 0;
-    if (o <= CROUCH) {
-      const u = Math.sin((o / CROUCH) * (Math.PI / 2));
-      y += 5 * u; sx += 0.3 * u; sy -= 0.32 * u;
-    } else {
-      const all = (o - CROUCH) / (1 - CROUCH);
-      x = Math.max(SIZE, Math.min(width - SIZE, a.x + (b.x - a.x) * all + Math.sin(Math.PI * all ** 0.6) * side));
-      if (o <= TOP) {
-        const u = (o - CROUCH) / (TOP - CROUCH), left = (1 - u) ** 2.6, start = Math.max(0, 1 - u * 8);
-        y = a.y + 5 * start + (top - a.y) * (1 - left);
-        sx = 1 - 0.2 * left + 0.5 * start; sy = 1 + 0.3 * left - 0.62 * start;
-        size = 0.7 + 0.65 * Math.min(1, u * 1.8);
-      } else {
-        const u = (o - TOP) / (1 - TOP);
-        y = top + OVER * u * u;
-        sx = 1 - 0.12 * u; sy = 1 + 0.16 * u;
-        size = 1.35 - 0.5 * u * u;
-      }
-      turn = Math.sin(Math.PI * all) * Math.sign(side) * 22;
-    }
-    return {
-      offset: o, opacity: Math.min(1, o * 14),
-      transform: `translate(${x - SIZE / 2}px, ${y - SIZE / 2}px) rotate(${turn}deg) scale(${size * sx}, ${size * sy})`,
-    };
-  };
-  return Array.from({ length: 41 }, (_, n) => at(n / 40));
+  return Array.from({ length: 41 }, (_, n) => {
+    const o = n / 40, rise = Math.min(1, o / TOP), fall = Math.max(0, (o - TOP) / (1 - TOP));
+    const up = 1 - (1 - rise ** 1.5) ** 2.2, along = o * o * (3 - 2 * o);
+    const x = Math.max(SIZE, Math.min(width - SIZE, a.x + (b.x - a.x) * along + Math.sin(Math.PI * along) * side));
+    const y = a.y + (top - a.y) * up + OVER * fall * fall;
+    const size = 0.7 + 0.4 * up - 0.3 * fall * fall;
+    return { offset: o, opacity: Math.min(1, o * 8), transform: `translate(${x - SIZE / 2}px, ${y - SIZE / 2}px) scale(${size})` };
+  });
 }
