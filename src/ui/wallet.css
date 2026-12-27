@@ -1,16 +1,18 @@
 /* Кошелёк: кожаный бумажник с застёжкой слева и строчкой по краю. */
 .wallet { position: relative; display: inline-block; color: var(--color-wallet-ink); font-family: var(--font-display); }
 .wallet__body {
-  position: relative; display: flex; align-items: center; justify-content: center; gap: 3px; height: 38px; padding: 0 10px 0 22px;
+  position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center; gap: 3px; height: 38px; padding: 0 10px 0 22px;
   border-radius: 9px 9px 13px 13px; background: linear-gradient(var(--color-wallet-top), var(--color-wallet-low)); box-shadow: var(--shadow-wallet);
   font-size: var(--font-size-body); font-weight: 700; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums;
 }
 .wallet__body.is-hit { animation: wallet-hit var(--duration-act-open) ease-out; }
 .wallet__body::before { content: ''; position: absolute; inset: 3px 3px 3px 4px; border: 1.5px dashed var(--color-wallet-stitch); border-radius: 6px 6px 10px 10px; pointer-events: none; }
 .wallet__cur { font-style: normal; font-weight: 600; color: var(--color-wallet-mark); }
-.wallet__sum { display: flex; align-items: center; gap: 3px; }
-.wallet__sum.is-front { gap: 1px; }
-.wallet__clasp { position: absolute; z-index: 1; left: -1px; width: 18px; height: 20px; border-radius: 0 10px 10px 0; background: radial-gradient(circle at 9px 50%, var(--color-cta) 0 3.5px, transparent 4px), var(--color-wallet-flap); }
+.wallet__sum .wallet__cur { margin-right: 1px; }
+.wallet__clasp { position: absolute; left: -1px; width: 18px; height: 20px; border-radius: 0 10px 10px 0; background: radial-gradient(circle at 9px 50%, var(--color-cta) 0 3.5px, transparent 4px), var(--color-wallet-flap); }
+/* Краснеет, когда денег не хватает (refuse.ts): краска лежит под строчкой, застёжкой и цифрами. */
+.wallet__blush { position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--color-wallet-blush); opacity: 0; }
+.wallet.is-debt .wallet__blush { background: var(--color-wallet-blush-debt); }
 .wallet.is-debt .wallet__body { background: linear-gradient(var(--color-wallet-debt-top), var(--color-wallet-debt-low)); }
 .wallet__spent {
   position: absolute; z-index: 2; right: 2px; top: 4px; font-size: var(--font-size-lead); font-style: normal; font-weight: 700; line-height: 1; white-space: nowrap;

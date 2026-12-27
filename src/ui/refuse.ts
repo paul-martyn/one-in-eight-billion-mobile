@@ -1,11 +1,11 @@
 // Отказ: мгновенный отклик на кнопку, которая сейчас ничего не сделает. Всё начинается вместе с нажатием: карта коротко
-// качает «нет-нет»; если не хватает денег, подпрыгивает вся кнопка с ценой, а цифры в кошельке краснеют и тоже подпрыгивают.
+// качает «нет-нет»; если не хватает денег, подпрыгивает вся кнопка с ценой, а кошелёк тоже подпрыгивает и слегка краснеет.
 // Общий для всех экранов, где за что-то платят.
 import { isReducedMotion } from './motionPrefs';
 
 const ID = 'refuse';
 const SOFT = 'cubic-bezier(.4, 0, .4, 1)';
-const SHAKE_MS = 400, BUTTON_MS = 380, CASH_MS = 460, RED_MS = 640;
+const SHAKE_MS = 400, BUTTON_MS = 380, WALLET_MS = 420, BLUSH_MS = 560;
 /** Повороты карты: доля от TURN и время. */
 const HEAD: readonly [number, number][] = [[0, 0], [1, 0.16], [-0.72, 0.4], [0.36, 0.64], [-0.12, 0.84], [0, 1]];
 const TURN = 12, SHIFT = 4;
@@ -16,18 +16,12 @@ const punch = (el: Element, k: number, duration: number) =>
 
 /** card — карта, button — кнопка с ценой, wallet — кошелёк: два последних только тогда, когда дело в деньгах. */
 export function refuse({ card, button, wallet }: { card?: Element | null; button?: Element | null; wallet?: Element | null }) {
-  const sum = wallet?.querySelector('.wallet__sum'), marks = sum ? [sum, ...sum.children] : [];
+  const purse = wallet?.querySelector('.wallet__body'), blush = wallet?.querySelector('.wallet__blush');
   // Нажали ещё раз — отклик начинается сначала.
-  for (const el of [card, button, ...marks]) el?.getAnimations().forEach(a => { if (a.id === ID) a.cancel(); });
-  if (!isReducedMotion()) {
-    card?.animate(HEAD.map(([v, offset]) => ({ transform: `translateX(${SHIFT * v}px) perspective(620px) rotateY(${-TURN * v}deg)`, offset, easing: SOFT })), { id: ID, duration: SHAKE_MS, composite: 'add' });
-    if (button) punch(button, 1.06, BUTTON_MS);
-    if (sum) punch(sum, 1.16, CASH_MS);
-  }
-  // В долгах кошелёк и так красный: красные цифры на нём пропали бы.
-  if (wallet?.querySelector('.is-debt')) return;
-  for (const el of marks) {
-    const own = getComputedStyle(el).color, red = 'var(--color-wallet-short)';
-    el.animate([{ color: own, easing: 'ease-out' }, { color: red, offset: 0.22 }, { color: red, offset: 0.5, easing: 'ease-in-out' }, { color: own }], { id: ID, duration: RED_MS });
-  }
+  for (const el of [card, button, purse, blush]) el?.getAnimations().forEach(a => { if (a.id === ID) a.cancel(); });
+  blush?.animate([{ opacity: 0, easing: 'ease-out' }, { opacity: 0.7, offset: 0.2 }, { opacity: 0.7, offset: 0.45, easing: 'ease-in-out' }, { opacity: 0 }], { id: ID, duration: BLUSH_MS });
+  if (isReducedMotion()) return;
+  card?.animate(HEAD.map(([v, offset]) => ({ transform: `translateX(${SHIFT * v}px) perspective(620px) rotateY(${-TURN * v}deg)`, offset, easing: SOFT })), { id: ID, duration: SHAKE_MS, composite: 'add' });
+  if (button) punch(button, 1.06, BUTTON_MS);
+  if (purse) punch(purse, 1.12, WALLET_MS);
 }
