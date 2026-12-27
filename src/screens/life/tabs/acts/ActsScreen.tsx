@@ -18,6 +18,7 @@ import { bakeBody } from '../../../../ui/peeps/bake';
 import { bodyOf } from '../../../../ui/peeps/peeps';
 import { bodyRes } from '../../../../ui/people/LivePerson';
 import { PersonFigure, usePeepsReady } from '../../../../ui/people/PersonArt';
+import { BangSticker } from '../../../../ui/BangSticker';
 import { MINI_STAT } from '../../../../ui/miniIcons';
 import { Wallet } from '../../../../ui/Wallet';
 import { STAT_LABEL } from '../../parts/lifeHooks';
@@ -323,9 +324,6 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
     });
   };
 
-  // Разделов, в которых пока ничего нет (в детстве их четыре из пяти), внизу не видно. Один раздел выбирать не из чего.
-  const filled = SUITS.filter(k => (k === 'now' ? now.length : acts.some(a => a.suit === k)));
-  const suits = filled.length > 1 ? filled : [];
   const stats = round(life.stats), noteAct = s.note ? acts.find(a => a.key === s.note!.key) : undefined;
   const decks: Deck[] = [...s.outs, { n: s.n, cards, up: !!s.sub, come: s.come, leave: null }];
   const cls = ['ax', low && 'is-low', picked && 'is-opened', s.joy && 'is-joy'].filter(Boolean).join(' ');
@@ -372,13 +370,13 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
               return (
                 <div key={d.n} className="ax-deck" aria-hidden={live ? undefined : true}>
                   {fan(d, live)}
-                  {live && !cards.length ? <p className="ax-none" style={{ top: H - 318 }}>{emptyText(s.suit, life.age)}</p> : null}
+                  {live && !cards.length ? <Later key={s.suit} top={H - 318} text={emptyText(s.suit, life.age)} /> : null}
                 </div>
               );
             })}
           </div>
           <div className="ax-suits" role="group" aria-label={t('acts.sections')} style={{ top: H - 118 - 57 }}>
-            {suits.map(k => {
+            {SUITS.filter(k => k !== 'now' || now.length).map(k => {
               const on = k === s.suit, name = t(`acts.suit.${k}`);
               return (
                 <button key={k} type="button" className={on ? 'is-on' : ''} aria-label={on && s.sub ? t('acts.backFrom', { name: groupName(s.sub) }) : name} aria-pressed={on} onClick={() => openSuit(k)}>
@@ -388,7 +386,7 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
             })}
           </div>
         </>
-      ) : <p className="ax-none is-young" style={{ top: H - 330 }}>{t('acts.young')}</p>}
+      ) : <Later top={H - 330} text={t('acts.young')} />}
 
       {s.fly.map(f => (
         <span key={f.id} className={`ax-fly ${f.fall ? 'is-fall' : ''}`} aria-hidden="true" style={{ left: f.x, top: f.y, '--ax-dx': `${f.dx}px`, '--ax-dy': `${f.dy}px`, animationDelay: `${f.delay}ms` } as CSSProperties}>
@@ -398,6 +396,11 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
     </div>
   );
 }
+
+/** Вместо карт: когда раздел откроется. Знак «!» тот же, что во всей игре. */
+const Later = ({ top, text }: { top: number; text: string }) => (
+  <div className="ax-none" style={{ top }}><div className="ax-none__in"><p>{text}</p><span className="ax-none__bang" aria-hidden="true"><BangSticker width={20} tone="yellow" /></span></div></div>
+);
 
 /** Запись о сделанном: держит текст, пока плавно исчезает. */
 function NoteCard({ note, act, onClose, onRepeat }: { note: Note | null; act: ActVM | undefined; onClose(): void; onRepeat(a: ActVM): void }) {
