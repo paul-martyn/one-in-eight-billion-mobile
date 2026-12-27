@@ -107,7 +107,7 @@ export function HandCard({ card: c, index, on, off, small, w, vis, over, shake, 
               <p>{c.desc}</p>
               {c.act.loop ? <RepeatSwitch act={c.act} label={t(`acts.loop.${c.act.loop.every}`)} onToggle={onRepeat} /> : null}
               {c.act.loop?.on && !c.act.loop.free ? <small className="ax-rule">{t(`acts.rule.${c.act.loop.rule}`)}</small> : null}
-              <button type="button" className={`ax-do st-${c.st}`} onClick={() => onDo(c)}>
+              <button type="button" className={`ax-do st-${c.st} ${c.st === 'wait' || !c.chip ? 'is-plain' : ''}`} onClick={() => onDo(c)}>
                 <span>{c.go}</span>
                 {c.st === 'wait' ? null : <Chip card={c} room={112} />}
               </button>
