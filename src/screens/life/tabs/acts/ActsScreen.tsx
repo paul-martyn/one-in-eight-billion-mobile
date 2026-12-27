@@ -160,7 +160,7 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
   const nope = (c: Card) => {
     patch({ drag: 0 });
     const el = root.current?.querySelector(`.ax-card[data-id="${CSS.escape(c.id)}"][data-i]`), poor = c.st === 'lock' && !!c.act?.poor;
-    refuse({ card: el?.querySelector('.ax-card__in'), price: poor ? el?.querySelector('.ax-chip') : null, wallet: poor ? root.current?.querySelector('.ax-wallet') : null });
+    refuse({ card: el?.querySelector('.ax-card__in'), button: poor ? el?.querySelector('.ax-do') : null, wallet: poor ? root.current?.querySelector('.ax-wallet') : null });
   };
   const sureTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showNote = (note: Note) => {
