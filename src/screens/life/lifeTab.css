@@ -30,41 +30,22 @@
   display: flex; justify-content: center; gap: 8px;
 }
 .lt-stat { position: relative; display: block; flex: none; width: 58px; height: 58px; }
-.lt-stat__sil { position: absolute; left: 0; top: 0; display: block; transform-origin: 0 0; }
-.lt-stat__sil svg { display: block; overflow: visible; }
-.lt-stat__fill { position: absolute; left: 0; right: 0; bottom: 0; overflow: hidden; }
-.lt-stat__fill > span { position: absolute; left: 0; bottom: 0; }
+/* Рисунок 48 в месте 58: столько же занимал прежний силуэт со своими полями. */
+.lt-stat__art { position: absolute; left: 5px; top: 5px; width: 48px; height: 48px; display: block; }
+.lt-stat__art img { display: block; }
 .lt-stat__n {
   position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center;
-  top: 3px; color: var(--color-white); font-size: var(--font-size-small); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
+  top: 1px; color: var(--color-white); font-size: var(--font-size-small); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
   text-shadow: var(--text-outline-o);
 }
-/* Изменение показателя: значок на 1,6 с под силуэтом */
+/* «+1» и «−4» поднимаются от числа, значки прибавок летят из журнала; движение — parts/useStatFlights.ts */
 .lt-stat__d {
-  position: absolute; left: 50%; top: 100%; transform: translateX(-50%); padding: 0 6px; height: 18px; display: flex; align-items: center;
-  border: 2px solid var(--color-line); border-radius: 9px; background: #ffd9d2; color: var(--color-money-down);
-  font-size: var(--font-size-label); font-weight: 700; white-space: nowrap; animation: lt-delta 1.6s ease both;
+  position: absolute; left: 50%; top: 50%; display: flex; align-items: center; gap: 2px; color: var(--color-white); pointer-events: none;
+  font-size: var(--font-size-body); font-weight: 700; line-height: 1; white-space: nowrap; text-shadow: var(--text-outline-o);
 }
-.lt-stat__d[data-up] { background: #dcf3cb; color: var(--color-money-up); }
-@keyframes lt-delta { 0% { opacity: 0; transform: translate(-50%, 6px); } 12%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -4px); } }
-
-/* Прилёт изменения после решения: кольцо, лёгкий рост или дрожь; остальные показатели на это время приглушены. */
-.lt-stat__in { position: absolute; inset: 0; display: block; }
-.lt-stat__in.is-gain { animation: lt-gain var(--duration-state) ease-out; }
-.lt-stat__in.is-loss { animation: lt-loss var(--duration-state) ease-out; }
-@keyframes lt-gain { 35% { transform: scale(1.1); } }
-@keyframes lt-loss { 33% { transform: translateX(-2px); } 66% { transform: translateX(1.5px); } }
-.lt-stat__ring { position: absolute; inset: -3px; border: 4px solid var(--color-year-fill); border-radius: 50%; animation: lt-ring var(--duration-slow) ease-out both; }
-.is-loss .lt-stat__ring { border-color: var(--color-chip-down-line); }
-@keyframes lt-ring { from { transform: scale(0.5); opacity: 0.95; } to { transform: scale(1.5); opacity: 0; } }
-.lt-stat { transition: opacity var(--duration-state); }
-.lt-top.is-gaining .lt-stat:not(.is-hot) { opacity: 0.5; }
-.lt-flyer { position: absolute; left: 0; top: 0; z-index: 12; width: 34px; height: 34px; pointer-events: none; will-change: transform; }
-.lt-flyer svg { display: block; }
-.lt-flyer i {
-  position: absolute; right: -5px; bottom: -3px; width: 17px; height: 17px; border: 2px solid var(--color-white); border-radius: 50%;
-  background: linear-gradient(var(--color-white), var(--color-white)) 50% / 8px 2.4px no-repeat var(--color-money-down);
-}
+.lt-stat__d img { display: block; }
+.lt-flyer { position: absolute; left: 0; top: 0; z-index: 12; width: 22px; height: 22px; pointer-events: none; will-change: transform; }
+.lt-flyer img { display: block; }
 
 /* Жизнь закончилась: сцена гаснет не рывком. */
 .lt-art, .lt-time, .lt-ffbadge, .lt-scene .pa-home, .lt-hero { transition: filter var(--over-fade) ease; }
@@ -156,9 +137,9 @@
   display: flex; align-items: center; gap: 6px; min-width: 0; height: 38px; padding: 0 8px 0 5px;
   border: 2px solid var(--color-ink); border-radius: 10px; background: var(--color-journal-card);
 }
-/* Место значка 28: в плашке равной ширины тексту нужно место — слово занятия до ~72 px. Значок 26 без цветной подложки (17.11). */
+/* Место значка 28: в плашке равной ширины тексту нужно место — слово занятия до ~72 px. Значок 24 без цветной подложки (17.11). */
 .lp__icon { flex: none; display: grid; place-items: center; width: 28px; height: 28px; }
-.lp__icon svg { display: block; width: 26px; height: 26px; }
+.lp__icon img { display: block; }
 .lp__text { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
 .lp__label { font-size: var(--font-size-label); font-weight: 700; line-height: 14px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Занятие (класс, должность, статус): обычный шрифт, приглушённый, одна строка, длинное — «…» (вариант Б, 17.11). */
@@ -184,7 +165,7 @@
   background: var(--color-tab-off); color: var(--color-tab-off-ink); font-size: var(--font-size-body); font-weight: 700; line-height: 1; white-space: nowrap;
 }
 .lb__tab > span { overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
-.lb__tab svg { flex: none; width: 20px; height: 20px; }
+.lb__tab img { flex: none; }
 .lb__tab.is-on { z-index: 3; height: 40px; background: var(--color-journal-paper); color: var(--color-journal-ink); }
 .lb__tab.is-on::after { content: ''; position: absolute; left: 0; right: 0; top: -4px; height: 6px; background: inherit; pointer-events: none; }
 .lb__box {
@@ -246,12 +227,15 @@
 .lc__a { margin-top: 3px; font-size: var(--font-size-row); font-weight: 700; line-height: 20px; color: var(--color-journal-ink); overflow-wrap: break-word; }
 .lc__a b { color: var(--color-muted); }
 .lc__res { display: flex; flex-direction: column; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--color-divider); }
-.lc__fx { margin-top: 7px; }
-.lc__src {
-  display: flex; gap: 6px; align-items: flex-start; margin-top: 9px; padding-top: 7px; border-top: 1px dashed var(--color-divider);
+/* Поле статов: сверху и снизу поровну на глаз; край значков — по штрихам букв, а не по краю строки. .sc-row ниже обнуляет отступы, поэтому селектор двойной. */
+.sc-row.lc__fx { margin: 7px 0 0 1px; }
+.lc__src { display: block; margin-top: 9px; padding-top: 7px; border-top: 1px dashed var(--color-divider); }
+/* Факт со статистикой: в записи журнала и в подсказке «Как в мире» на экране решения (parts/FactLine.tsx). */
+.sc-fact {
+  display: flex; gap: 6px; align-items: flex-start;
   font-size: var(--font-size-label); font-weight: 500; line-height: 16px; color: var(--color-muted); overflow-wrap: break-word; hyphens: auto;
 }
-.lc__src svg { flex: none; display: block; margin-top: 1px; color: var(--color-dot-outline); }
+.sc-fact img, .sc-fact svg { flex: none; display: block; }
 .lc__buy { display: flex; align-items: center; gap: 7px; margin-top: 8px; padding: 6px 6px 6px 8px; border: 1px solid var(--color-buy-line); border-radius: 9px; background: var(--color-buy-bg); }
 .lc__bag { flex: none; display: block; }
 .lc__buy-name { flex: 1 1 auto; min-width: 0; font-size: var(--font-size-caption); font-weight: 600; line-height: 16px; color: var(--color-ink); overflow-wrap: break-word; }
@@ -323,15 +307,15 @@
 .lfc__btn--on { padding: 0; border-color: var(--color-journal-outline); background: var(--color-pressed-bg); box-shadow: none; color: var(--color-tab-off-ink); font-size: var(--font-size-small); cursor: default; }
 
 /*
- * Строка статов фокуса (холст 17.11): «Счастье ↓ · Знания ↑↑» — слова нейтральным коричневым, стрелки-спрайты 9,5 × 10,5
+ * Строка статов фокуса (холст 17.11): «Счастье ↓ · Знания ↑↑» — слова нейтральным коричневым, стрелки-спрайты 10 × 12
  * вплотную; стрелки опущены на 1,5 к середине строчных букв. Точка между статами — отдельно, стат переносится целиком.
  */
 .sa-line { display: block; font-size: var(--font-size-caption); font-weight: 600; line-height: 18px; color: var(--color-focus-fx-ink); }
 .sa-item { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
 .sa-sep { margin: 0 5px; color: var(--color-focus-fx-sep); }
 .sa-arrows { position: relative; top: 1.5px; display: inline-flex; align-items: center; }
-.sa-arrow { display: block; flex: none; width: 9.5px; height: 10.5px; }
-.sa-arrow + .sa-arrow { margin-left: -1.5px; }
+.sa-arrow { display: block; flex: none; width: 10px; height: 12px; }
+.sa-arrow + .sa-arrow { margin-left: -1px; }
 
 /* Значки изменений по знаку (дизайн-код v350): число, потом значок стата. */
 .sc-row { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
@@ -359,7 +343,7 @@
   position: absolute; inset: 0; border-radius: 3px 0 0 3px; background: var(--color-cta); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45);
   transform-origin: 0 50%; transition: transform 0.5s var(--ease-glide);
 }
-.lt-bar__tick { position: absolute; top: -6px; bottom: -6px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--color-white); box-shadow: 0 0 0 1.5px var(--color-line); }
+.lt-bar__tick { position: absolute; top: -6px; bottom: -6px; width: 3px; margin-left: -1px; border-radius: 2px; background: var(--color-white); box-shadow: 0 0 0 1.5px var(--color-line); }
 .lt-bar__le { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; font-size: var(--font-size-label); font-weight: 700; line-height: 1; pointer-events: none; }
 .lt-bar__rail { position: absolute; inset: 0; pointer-events: none; transition: transform 0.5s var(--ease-glide); }
 .lt-bar__knob { position: absolute; left: 0; top: 50%; margin: -12px 0 0 -12px; overflow: visible; font-family: inherit; }

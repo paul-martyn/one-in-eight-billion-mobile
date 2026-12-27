@@ -18,6 +18,7 @@ import { bakeBody } from '../../../../ui/peeps/bake';
 import { bodyOf } from '../../../../ui/peeps/peeps';
 import { bodyRes } from '../../../../ui/people/LivePerson';
 import { PersonFigure, usePeepsReady } from '../../../../ui/people/PersonArt';
+import { MINI_STAT } from '../../../../ui/miniIcons';
 import { Wallet } from '../../../../ui/Wallet';
 import { STAT_LABEL } from '../../parts/lifeHooks';
 import { emptyText, groupName, handOf, iconsOf, SUIT_ICON, SUITS, type Card, type Place, type SuitId } from './actsCards';
@@ -25,14 +26,9 @@ import { handBottom, heroOf, LIFT, MID, OPEN_W, openPose, slotsOf, stageOf, stat
 import { Arc, type Move } from './Arc';
 import { FocusThought, FocusTiles, type FocusStep } from './FocusThought';
 import { Face, HandCard, Pic, RepeatSwitch } from './HandCard';
-import hlIcon from './img/stat-hl.webp';
-import hIcon from './img/stat-h.webp';
-import smIcon from './img/stat-sm.webp';
-import soIcon from './img/stat-so.webp';
 import './acts.css';
 
 const STATS: readonly StatKey[] = ['hl', 'h', 'sm', 'so'];
-const STAT_ICON: Record<StatKey, string> = { hl: hlIcon, h: hIcon, sm: smIcon, so: soIcon };
 /** Поворот на круге, на котором карты уже за краем экрана; сдвиг между картами при уходе и приходе, мс. */
 const AWAY = 36, OUT_STEP = 17, IN_STEP = 22;
 /** После «Сделать», мс: когда уходят деньги, когда летят показатели, когда появляется запись, если показатели те же. */
@@ -331,7 +327,7 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
           const v = stats[k] - (s.held.stats[k] ?? 0), b = s.bump[k] ?? 0;
           return (
             <span key={k} className={`ax-stat ${b > 0 ? `is-up is-beat${Math.abs(v) % 2}` : b < 0 ? 'is-down' : ''}`} role="img" aria-label={`${t(STAT_LABEL[k])} ${v}`}>
-              <Pic src={STAT_ICON[k]} /><b>{v}</b>{b ? <em>{b > 0 ? '+' : '−'}{Math.abs(b)}</em> : null}
+              <Pic src={MINI_STAT[k]} /><b>{v}</b>{b ? <em>{b > 0 ? '+' : '−'}{Math.abs(b)}</em> : null}
             </span>
           );
         })}
@@ -386,7 +382,7 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
 
       {s.fly.map(f => (
         <span key={f.id} className={`ax-fly ${f.fall ? 'is-fall' : ''}`} aria-hidden="true" style={{ left: f.x, top: f.y, '--ax-dx': `${f.dx}px`, '--ax-dy': `${f.dy}px`, animationDelay: `${f.delay}ms` } as CSSProperties}>
-          <img src={STAT_ICON[f.k]} alt="" style={{ animationDelay: `${f.delay}ms` }} />
+          <img src={MINI_STAT[f.k]} alt="" style={{ animationDelay: `${f.delay}ms` }} />
         </span>
       ))}
     </div>

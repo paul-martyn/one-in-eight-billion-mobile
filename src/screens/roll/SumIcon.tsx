@@ -15,42 +15,28 @@ import safety from '../../design/country/safety.webp';
 import safetyEmpty from '../../design/country/safety-empty.webp';
 import school from '../../design/country/school.webp';
 import schoolEmpty from '../../design/country/school-empty.webp';
+import { IconGauge, type GaugeArt } from '../../ui/IconGauge';
 import type { TierKey, TipKey } from './luck';
 
 const LUCK: Record<TierKey, string> = { great: luckGreat, good: luckGood, fair: luckFair, average: luckAverage, hard: luckHard, veryHard: luckVeryHard };
 
-/** bottom и height — где на картинке рисунок внутри контура (доли стороны): от нуля до полной шкалы. */
-const ART: Record<TipKey, { full: string; empty: string; bottom: number; height: number }> = {
+const ART: Record<TipKey, GaugeArt> = {
   life: { full: life, empty: lifeEmpty, bottom: 0.08, height: 0.835 },
   money: { full: money, empty: moneyEmpty, bottom: 0.03, height: 0.94 },
   school: { full: school, empty: schoolEmpty, bottom: 0.12, height: 0.76 },
   safety: { full: safety, empty: safetyEmpty, bottom: 0.03, height: 0.94 },
   luck: { full: luckGreat, empty: luckEmpty, bottom: 0.03, height: 0.94 },
 };
-/** Даже самая низкая шкала видна полоской на дне. */
-const MIN_SHARE = 0.06;
 
 const fullOf = (k: TipKey, tier: TierKey) => (k === 'luck' ? LUCK[tier] : ART[k].full);
-const Img = ({ src, size }: { src: string; size: number }) => <img src={src} width={size} height={size} alt="" draggable={false} />;
 
 /** Полная иконка без шкалы: заголовок пояснения. */
-export const SumIcon = ({ k, tier, size }: { k: TipKey; tier: TierKey; size: number }) => <Img src={fullOf(k, tier)} size={size} />;
+export const SumIcon = ({ k, tier, size }: { k: TipKey; tier: TierKey; size: number }) => <img src={fullOf(k, tier)} width={size} height={size} alt="" draggable={false} />;
 
 /** Иконка-шкала: share от 0 до 1, null — ещё не заполняется; transition — как растёт заливка. */
-export function SumGauge({ k, tier, size, share, transition }: { k: TipKey; tier: TierKey; size: number; share: number | null; transition: string }) {
-  const { empty, bottom, height } = ART[k];
-  const level = share == null ? 0 : bottom + Math.max(MIN_SHARE, Math.min(1, share)) * height;
-  // Полная шкала показывает картинку целиком, вместе с верхним контуром.
-  const shown = share != null && share >= 1 ? 1 : level;
-  return (
-    <>
-      <Img src={empty} size={size} />
-      <span className="sum-fill" style={{ height: `${(shown * size).toFixed(2)}px`, transition: `height ${transition}` }}>
-        <Img src={fullOf(k, tier)} size={size} />
-      </span>
-    </>
-  );
-}
+export const SumGauge = ({ k, tier, size, share, transition }: { k: TipKey; tier: TierKey; size: number; share: number | null; transition: string }) => (
+  <IconGauge art={{ ...ART[k], full: fullOf(k, tier) }} size={size} share={share} transition={transition} />
+);
 
 /** Загрузить все картинки заранее, чтобы у новой страны они не появлялись с задержкой. */
 export function warmSumIcons(): void {

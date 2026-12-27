@@ -14,9 +14,19 @@ import hiv from '../design/mini/hiv.webp';
 import malaria from '../design/mini/malaria.webp';
 import skull from '../design/mini/skull.webp';
 import war from '../design/mini/war.webp';
+import bag from '../design/mini/bag.webp';
+import down from '../design/mini/down.webp';
+import happiness from '../design/mini/happiness.webp';
+import health from '../design/mini/health.webp';
+import smarts from '../design/mini/smarts.webp';
+import stats from '../design/mini/stats.webp';
+import ties from '../design/mini/ties.webp';
+import up from '../design/mini/up.webp';
 
 /** До этого размера (в единицах кадра) показывается мини-версия. */
 export const MINI_MAX = 26;
 /** Пять оттенков кожи, от светлого к тёмному. */
 export const MINI_BABIES = [baby1, baby2, baby3, baby4, baby5];
-export const MINI = { dollars, energy, gems, skull, ad, war, hiv, malaria, crime };
+export const MINI = { dollars, energy, gems, skull, ad, war, hiv, malaria, crime, up, down, stats, bag };
+/** Показатели героя: здоровье, счастье, знания, отношения. */
+export const MINI_STAT = { hl: health, h: happiness, sm: smarts, so: ties };
