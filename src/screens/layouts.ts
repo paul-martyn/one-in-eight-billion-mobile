@@ -172,8 +172,8 @@ export function layRoll(f: FrameBox) {
     { size: 60, min: 14, max: 80, tier: 0 },
     { size: 368, min: 280, tier: 2 },
     { size: 128, min: 96, max: 150, tier: 1 },
-    { size: 70 },
-    { size: 84, min: 18 + f.bottom, max: Infinity, tier: 0 },
+    { size: 96 }, // кнопка 70 и язычок 26
+    { size: 58, min: 18 + f.bottom, max: Infinity, tier: 0 },
   ]);
   const size = round(p.size[5]!), k = size / 368, cta = round(p.at[7]!), cy = round(p.at[5]! + p.size[5]! / 2);
   // После остановки страна стоит между названием и сводкой (в макете — от 142 до 550, середина на 290).
@@ -215,7 +215,7 @@ export function layHubCountry(f: FrameBox, extras: Extras = {}) {
  */
 export function layCert(f: FrameBox) {
   const H = f.H, tall = Math.max(0, Math.min(1, (H - 699) / (852 - 699)));
-  const cta = round(H - f.bottom - Math.round(20 + 64 * tall) - 70);
+  const cta = round(H - f.bottom - Math.round(34 + 50 * tall) - 70);
   const certTop = Math.round(28 + 32 * tall) + f.top;
   const compact = H < 760, photoS = compact ? 0.8 : 1, fam = compact ? 50 : 60;
   const roll = layRoll(f);

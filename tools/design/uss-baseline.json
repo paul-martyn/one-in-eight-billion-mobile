@@ -224,7 +224,7 @@
   },
   "src/ui/frame/frame.css": {
     "keyframes": 8,
-    "box-shadow": 5,
+    "box-shadow": 3,
     "attribute selector": 4,
     "structural pseudo-class": 2,
     "filter / backdrop-filter": 3

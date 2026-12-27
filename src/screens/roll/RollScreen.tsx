@@ -104,7 +104,7 @@ export function RollScreen({ nav, active }: ScreenProps) {
         <CtaButton className="rl-cta rl-spin" style={{ top: L.cta }} label={t('roll.spin')} aria-label={t('roll.spinLabel')} onClick={spin} disabled={!ready} tabIndex={idle ? 0 : -1} />
         <CtaButton className="rl-cta rl-meet" style={{ top: L.cta }} label={t('roll.meet')} onClick={onMeet} disabled={!snap.companionsReady || busy} aria-busy={!snap.companionsReady || undefined} tabIndex={revealed ? 0 : -1} />
         <RerollButton className="rl-again" style={{ top: L.cta + 3 }} onClick={reroll} disabled={busy} tabIndex={revealed ? 0 : -1} />
-        <p className="rl-wait" role="status" style={{ top: L.cta + 76 }}>{revealed && !snap.companionsReady ? t('roll.waitComps') : ''}</p>
+        <p className="rl-wait" role="status" style={{ top: L.cta + 102 }}>{revealed && !snap.companionsReady ? t('roll.waitComps') : ''}</p>
       </Frame>
     </main>
   );

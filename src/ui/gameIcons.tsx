@@ -10,7 +10,8 @@ import world from '../design/game-icons/world.webp';
 
 import { MINI, MINI_BABIES, MINI_MAX } from './miniIcons';
 
-const FILES = { dollars, energy, gems, lives, settings, shop, world };
+// back и restart пока есть только в простом рисунке; объёмные заменят их здесь.
+const FILES = { dollars, energy, gems, lives, settings, shop, world, back: MINI.back, restart: MINI.restart };
 export type GameIconName = keyof typeof FILES;
 
 const mini: Partial<Record<GameIconName, string>> = { dollars: MINI.dollars, energy: MINI.energy, gems: MINI.gems };

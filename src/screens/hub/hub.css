@@ -125,5 +125,4 @@
 .hub[data-country='shown'] .hub-country__born { opacity: 1; visibility: visible; transform: none; transition-delay: 0.05s, 0.05s, 0s; }
 .hub[data-country='shown'] .hub-country__back { opacity: 1; visibility: visible; transform: none; transition-delay: 0.1s, 0.1s, 0s; }
 .hub[data-country='shown'] .hub-country__born:active:not(:disabled), .hub[data-country='shown'] .hub-country__back:active:not(:disabled) { transform: translateY(2px) scale(0.97); transition: transform 140ms var(--ease-screen); }
-.hub-country__ad { right: -11px; top: -11px; }
 .hub-country__wait { position: absolute; left: 24px; right: 24px; margin: 0; font-size: 12px; font-weight: 600; line-height: 15px; color: var(--color-muted); }

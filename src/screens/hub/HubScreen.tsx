@@ -229,10 +229,7 @@ export function HubScreen({ nav, active }: ScreenProps) {
           <p className="sr-only" role="status">{country?.shown ? t('hub.country.status', { country: country.land.name }) : ''}</p>
           <Summary land={country?.land ?? null} shown={!!country?.shown} fast style={{ bottom: page.summaryBottom }} />
           <button type="button" className="side-btn hub-country__back" style={{ top: page.cta + 3 }} onClick={toPlanet} disabled={!!bornIn || busy} aria-label={t('hub.country.back')}>
-            <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M14.5 5.5L8 12l6.5 6.5" fill="none" stroke="#5a3418" strokeWidth="5.2" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M14.5 5.5L8 12l6.5 6.5" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <GameIcon name="back" size={32} />
           </button>
           <CtaButton
             className="hub-country__born"
@@ -242,9 +239,9 @@ export function HubScreen({ nav, active }: ScreenProps) {
             onClick={() => { if (country) born.request(country.land.iso); }}
             disabled={!ready || busy || !!bornIn || !born.canStart || !country?.land.iso}
             aria-busy={busy || !!bornIn || undefined}
-            cost={<span className="side-btn__ad hub-country__ad" aria-hidden="true"><svg width="9" height="9" viewBox="0 0 10 10"><path d="M2 1l7 4-7 4Z" fill="#2f5a17" /></svg>{t('roll.ad')}</span>}
+            cost={<CtaCost n={born.cost ?? 1} ad />}
           />
-          <p className="hub-country__wait" role="status" style={{ top: page.cta + 76 }}>
+          <p className="hub-country__wait" role="status" style={{ top: page.cta + 102 }}>
             {bornIn ? t('roll.waitComps') : ''}
           </p>
         </div>
