@@ -46,6 +46,12 @@ export function slotsOf(s: Stage, m: number): Slots {
     },
   };
 }
+/**
+ * Слой карты: каждая следующая лежит поверх предыдущей, раскрытая — поверх всех. Зависит только от места в ряду:
+ * раздача, стопка и другие временные состояния сюда не входят, иначе после анимации карта перепрыгивает через соседнюю.
+ * Экраны слой не задают: Arc считает его сам.
+ */
+export const layerOf = (i: number, on: boolean) => (on ? 40 : 10) + i;
 /** Раскрытая карта держит свой наклон, но слабее, и не выходит углами за экран. */
 export function openPose(p: Slot, height: number): { left: number; turn: number } {
   const turn = p.r / (1 + Math.abs(p.r) * 0.22), rad = (turn * Math.PI) / 180;

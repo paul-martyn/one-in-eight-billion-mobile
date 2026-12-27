@@ -39,7 +39,8 @@ const FLY_MS = 950, FLY_STEP = 60, FLY_MAX = 8;
 const NOTE_MS = 5200, NOTE_BYE_MS = 380, SURE_MS = 3000;
 const SWIPE_UP = -70;
 
-type Deck = { n: number; cards: Card[]; up: boolean; come: ((c: Card, i: number, m: number) => Move) | null; leave: ((c: Card, i: number, m: number) => Move) | null };
+/** top — карта, раскрытая в момент ухода: она уходит поверх своих соседей. */
+type Deck = { n: number; cards: Card[]; up: boolean; top: string | null; come: ((c: Card, i: number, m: number) => Move) | null; leave: ((c: Card, i: number, m: number) => Move) | null };
 type Fly = { id: string; k: StatKey; x: number; y: number; dx: number; dy: number; delay: number; fall: boolean };
 type Note = { n: number; text: string; key: string; card: Pick<Card, 'icon' | 'look'> };
 type State = Place & {
@@ -126,7 +127,7 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
   // ---- Смена карт ----
   const close: Partial<State> = { pick: null, sure: null, drag: 0 };
   const swap = (at: Place, leave: Deck['leave'], come: Deck['come'], ms: number) => {
-    const out: Deck = { n: s.n, cards, up: !!s.sub, come: null, leave };
+    const out: Deck = { n: s.n, cards, up: !!s.sub, top: s.pick, come: null, leave };
     patch(q => ({ ...close, ...at, n: q.n + 1, come, outs: [...q.outs, out].slice(-3) }));
     later(ms, () => patch(q => ({ outs: q.outs.filter(o => o !== out) })));
   };
@@ -319,7 +320,7 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
         ? { left: pose.left, top: bottom - openH + 4, width: OPEN_W, height: openH, transform: `translateY(${s.drag}px) rotate(${pose.turn + s.drag / 30}deg)` }
         : { left: p.x, top: bottom - p.h, width: p.w, height: p.h, transform: `translate(${off ? Math.sign(i - open) * 6 : 0}px, ${p.y + (off ? 12 : 0)}px) rotate(${p.r}deg)` };
       return (
-        <Arc key={c.id} slot={p} bottom={bottom} z={on ? 40 : (c.box && s.outs.length ? 25 : 10) + i} come={deck.come?.(c, i, m) ?? null} leave={deck.leave?.(c, i, m) ?? null}>
+        <Arc key={c.id} slot={p} bottom={bottom} i={i} on={on || c.id === deck.top} come={deck.come?.(c, i, m) ?? null} leave={deck.leave?.(c, i, m) ?? null}>
           <HandCard card={c} index={live ? i : undefined} on={on} off={off} small={sl.sm} w={sl.w} vis={sl.w - (sl.sm ? Math.min(over * 2, 12) : 0)} over={over}
             ready={on && s.drag < SWIPE_UP} style={style} fx={fxOf(c)}
             onDo={perform} onToggle={x => (x.box ? perform(x) : patch({ pick: on ? null : x.id, sure: null }))} onRepeat={repeat} onPause={pause} />
@@ -329,7 +330,7 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
   };
 
   const stats = round(life.stats), noteAct = s.note ? acts.find(a => a.key === s.note!.key) : undefined;
-  const decks: Deck[] = [...s.outs, { n: s.n, cards, up: !!s.sub, come: s.come, leave: null }];
+  const decks: Deck[] = [...s.outs, { n: s.n, cards, up: !!s.sub, top: null, come: s.come, leave: null }];
   const cls = ['ax', low && 'is-low', picked && 'is-opened', s.joy && 'is-joy'].filter(Boolean).join(' ');
 
   return (
