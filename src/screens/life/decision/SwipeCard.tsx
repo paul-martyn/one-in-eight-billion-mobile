@@ -14,14 +14,14 @@ import { capital, Effects, hasMore, Row } from './parts';
 
 type Side = -1 | 1;
 /** Карточку увели на столько — ответ раскрыт целиком; чуть раньше отпускание уже решает. */
-const FAR = 104, ARMED = 0.92;
-/** Быстрый взмах: путь (единицы кадра) и скорость (единиц в мс). */
-const FLICK_WAY = 36, FLICK_SPEED = 0.4;
+const FAR = 136, ARMED = 0.92;
+/** Быстрый взмах: путь (единицы кадра) и скорость (единиц в мс). Короткий рывок пальца — ещё не решение. */
+const FLICK_WAY = 88, FLICK_SPEED = 0.45;
 /** Качание-подсказка: карточка и ответы встали на места (около 1 с), ситуацию успели начать читать — и только потом. */
-const NUDGE_AFTER = 3000, NUDGE_RETRY = 1000, NUDGE_MS = 1900, NUDGE_WAY = 40;
+const NUDGE_AFTER = 3000, NUDGE_RETRY = 1000, NUDGE_MS = 1900, NUDGE_WAY = 48;
 /** Полёт карточки: после пальца — с ходу, после нажатия — с мягким разгоном, чтобы было видно, какой ответ выбран. */
 const FLIGHT = { drag: { ms: 220, easing: 'cubic-bezier(0.4, 0, 0.8, 0.7)' }, tap: { ms: 320, easing: 'cubic-bezier(0.6, 0, 0.8, 0.6)' } };
-/** Доля полёта, после которой выбор применяется и фон начинает расходиться: движения идут внахлёст, без остановки. */
+/** Доля полёта, после которой выбор применяется и фон начинает таять: движения идут внахлёст, без остановки. */
 const PART_AT = 0.75;
 /** Наибольший видимый рост героя и воздух над головой. */
 const HERO_MAX = 205, HERO_AIR = 44;
@@ -127,7 +127,7 @@ export function SwipeCard({ root, answers, look, reduced, ready, busy, onChoose,
     return () => { clearTimeout(id); sway.current.forEach(a => a.cancel()); };
   }, [reduced, slide, busy, root]);
 
-  /** Решено: карточка улетает к ответу, и в конце её полёта выбор применяется, а фон расходится (decision.css, is-tossed). */
+  /** Решено: карточка улетает к ответу, и в конце её полёта выбор применяется, а фон растворяется (decision.css, is-tossed). */
   const toss = (n: Side, way: 'drag' | 'tap') => {
     const s = area.current, c = card.current;
     if (!s || !c || gone.current || !ready()) return slide(0);

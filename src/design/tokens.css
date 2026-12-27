@@ -275,7 +275,6 @@
   --ease-choice-launch: cubic-bezier(0.25, 0.7, 0.4, 1);
   --ease-sine-in-out: cubic-bezier(0.37, 0, 0.63, 1);
   --ease-settle-in: cubic-bezier(0.4, 0, 0.6, 1);
-  --ease-curtain: cubic-bezier(0.7, 0, 0.15, 1);
   --ease-fan: cubic-bezier(0.32, 0.1, 0.15, 1);
   --ease-grow: cubic-bezier(0.25, 0.8, 0.3, 1);
   --ease-slam: cubic-bezier(0.3, 1.5, 0.5, 1);
