@@ -45,7 +45,8 @@
   border: 2px solid var(--color-act-line); border-top: none; border-radius: 0 0 14px 14px; background: var(--color-card);
   font-size: 18px; font-weight: 700; line-height: 1; color: var(--color-ink);
 }
-.tongue--side { width: 48px; margin-left: -24px; border-radius: 0 0 12px 12px; }
+.tongue--side { width: 60px; margin-left: -30px; gap: 4px; border-radius: 0 0 12px 12px; }
+.tongue small { font-size: var(--font-size-small); }
 
 /* Облачко под планетой (хвост вверх) и счётчики «с открытия игры» — общие для старта и хаба. */
 /* Облачко StartCute (15.11): уже — 270 × 89, хвост на планете, строки разнесены (22 px + 6 между). */

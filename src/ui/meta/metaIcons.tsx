@@ -15,8 +15,8 @@ export const BanknotesBig = ({ size = 32, className = 'meta-pill__icon' }: { siz
 export const GemBig = ({ size = 32, className = 'meta-pill__icon' }: { size?: number; className?: string }) => <GameIcon name="gems" size={size} className={className} />;
 
 /** Реклама: экранчик со знаком «play». */
-export const AdGlyph = () => (
-  <svg width="21" height="17" viewBox="0 0 21 17" aria-hidden="true"><rect x="1" y="1" width="19" height="15" rx="4" fill="#ff6b5e" stroke="#2b1f1a" strokeWidth="1.8" /><path d="M8.4 5.2v6.6l5.4-3.3Z" fill="#ffffff" stroke="#ffffff" strokeWidth="1.4" strokeLinejoin="round" /></svg>
+export const AdGlyph = ({ width = 21 }: { width?: number }) => (
+  <svg width={width} height={(width * 17) / 21} viewBox="0 0 21 17" aria-hidden="true"><rect x="1" y="1" width="19" height="15" rx="4" fill="#ff6b5e" stroke="#2b1f1a" strokeWidth="1.8" /><path d="M8.4 5.2v6.6l5.4-3.3Z" fill="#ffffff" stroke="#ffffff" strokeWidth="1.4" strokeLinejoin="round" /></svg>
 );
 
 const PLUS = 'M20 10v20M10 20h20';
