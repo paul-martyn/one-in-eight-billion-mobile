@@ -18,7 +18,9 @@ import { bakeBody } from '../../../../ui/peeps/bake';
 import { bodyOf } from '../../../../ui/peeps/peeps';
 import { bodyRes } from '../../../../ui/people/LivePerson';
 import { PersonFigure, usePeepsReady } from '../../../../ui/people/PersonArt';
+import { BangSticker } from '../../../../ui/BangSticker';
 import { MINI_STAT } from '../../../../ui/miniIcons';
+import { refuse } from '../../../../ui/refuse';
 import { Wallet } from '../../../../ui/Wallet';
 import { STAT_LABEL } from '../../parts/lifeHooks';
 import { emptyText, groupName, handOf, iconsOf, SUIT_ICON, SUITS, type Card, type Place, type SuitId } from './actsCards';
@@ -45,7 +47,6 @@ type State = Place & {
   pick: string | null;
   sure: string | null;
   drag: number;
-  shake: string | null;
   foc: FocusStep;
   /** Мысль спрятана сразу после дела: до записи. */
   hush: boolean;
@@ -84,7 +85,7 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
   const [now] = useState(() => (view.now.length > 1 ? view.now : []));
   const [s, setS] = useState<State>(() => ({
     suit: now.length ? 'now' : view.acts.some(a => a.suit === 'hobby') ? 'hobby' : view.acts[0]?.suit ?? 'hobby',
-    sub: null, pick: null, sure: null, drag: 0, shake: null, foc: false, hush: false, joy: false, n: 0, come: null, outs: [], note: null,
+    sub: null, pick: null, sure: null, drag: 0, foc: false, hush: false, joy: false, n: 0, come: null, outs: [], note: null,
     held: { money: null, stats: {} }, spent: { text: null, n: 0 }, fly: [], bump: {}, gone: [],
   }));
   const patch = (o: Partial<State> | ((q: State) => Partial<State> | null)) => setS(q => { const x = typeof o === 'function' ? o(q) : o; return x ? { ...q, ...x } : q; });
@@ -157,7 +158,11 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
   };
 
   // ---- Дело ----
-  const nope = (id: string) => { patch({ shake: id, drag: 0 }); later(450, () => patch({ shake: null })); };
+  const nope = (c: Card) => {
+    patch({ drag: 0 });
+    const el = root.current?.querySelector(`.ax-card[data-id="${CSS.escape(c.id)}"][data-i]`), poor = c.st === 'lock' && !!c.act?.poor;
+    refuse({ card: el?.querySelector('.ax-card__in'), button: poor ? el?.querySelector('.ax-do') : null, wallet: poor ? root.current?.querySelector('.ax-wallet') : null });
+  };
   const sureTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showNote = (note: Note) => {
     patch(q => ({ hush: false, note: q.foc ? null : note }));
@@ -167,7 +172,7 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
     if (c.box) { fold(c.box, true); return; }
     const a = c.act!;
     if (!canAct) return;
-    if (c.st === 'done' || c.st === 'wait' || c.st === 'lock') { nope(c.id); return; }
+    if (c.st === 'done' || c.st === 'wait' || c.st === 'lock') { nope(c); return; }
     if ((a.credit || a.ask) && s.sure !== c.id) {
       if (sureTimer.current) clearTimeout(sureTimer.current);
       patch({ pick: c.id, sure: c.id, drag: 0 });
@@ -180,7 +185,7 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
       adapter.setDiet(gestureId(), a.key.split('@')[1] as 'usual' | 'good' | 'out');
       text = adapter.getSnapshot().journal.filter(e => e.i > lastLog).map(e => e.text).join(' ');
     } else {
-      if (!adapter.buy(gestureId(), a.key)) { nope(c.id); return; }
+      if (!adapter.buy(gestureId(), a.key)) { nope(c); return; }
       const bought = adapter.getSnapshot();
       text = (bought.lastSpend?.entries ?? []).map(e => e.text).join(' ');
       adapter.dismissLastSpend();
@@ -224,6 +229,13 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
     later(a.id === 'diet' ? 300 : fly.length ? end - 50 : NOTE_AT, () => (text ? showNote({ n, text, key: a.key, card: c }) : patch({ hush: false })));
   };
   const repeat = (a: ActVM) => { if (canAct && a.loop) adapter.toggleHabit(gestureId(), a.loop.id); };
+
+  /** Пауза в тратах на хобби: движок считает её покупкой за ноль, карту при этом не закрываем. */
+  const pause = () => {
+    if (!canAct || !adapter.buy(gestureId(), 'hobpause')) return;
+    adapter.dismissLastSpend();
+    for (const n of adapter.getSnapshot().notices) if (n.kind === 'spend') adapter.dismissNotice(n.id);
+  };
 
   // ---- Фокус года ----
   const aim = (k?: string) => {
@@ -310,8 +322,8 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
       return (
         <Arc key={c.id} slot={p} bottom={bottom} i={i} on={on || c.id === deck.top} come={deck.come?.(c, i, m) ?? null} leave={deck.leave?.(c, i, m) ?? null}>
           <HandCard card={c} index={live ? i : undefined} on={on} off={off} small={sl.sm} w={sl.w} vis={sl.w - (sl.sm ? Math.min(over * 2, 12) : 0)} over={over}
-            shake={s.shake === c.id} ready={on && s.drag < SWIPE_UP} style={style} fx={fxOf(c)}
-            onDo={perform} onToggle={x => (x.box ? perform(x) : patch({ pick: on ? null : x.id, sure: null }))} onRepeat={repeat} />
+            ready={on && s.drag < SWIPE_UP} style={style} fx={fxOf(c)}
+            onDo={perform} onToggle={x => (x.box ? perform(x) : patch({ pick: on ? null : x.id, sure: null }))} onRepeat={repeat} onPause={pause} />
         </Arc>
       );
     });
@@ -363,7 +375,7 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
               return (
                 <div key={d.n} className="ax-deck" aria-hidden={live ? undefined : true}>
                   {fan(d, live)}
-                  {live && !cards.length ? <p className="ax-none" style={{ top: H - 318 }}>{emptyText(s.suit, life.age)}</p> : null}
+                  {live && !cards.length ? <Later key={s.suit} top={H - 318} text={emptyText(s.suit, life.age)} /> : null}
                 </div>
               );
             })}
@@ -379,7 +391,7 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
             })}
           </div>
         </>
-      ) : <p className="ax-none is-young" style={{ top: H - 330 }}>{t('acts.young')}</p>}
+      ) : <Later top={H - 330} text={t('acts.young')} />}
 
       {s.fly.map(f => (
         <span key={f.id} className={`ax-fly ${f.fall ? 'is-fall' : ''}`} aria-hidden="true" style={{ left: f.x, top: f.y, '--ax-dx': `${f.dx}px`, '--ax-dy': `${f.dy}px`, animationDelay: `${f.delay}ms` } as CSSProperties}>
@@ -389,6 +401,11 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
     </div>
   );
 }
+
+/** Вместо карт: когда раздел откроется. Знак «!» тот же, что во всей игре. */
+const Later = ({ top, text }: { top: number; text: string }) => (
+  <div className="ax-none" style={{ top }}><div className="ax-none__in"><p>{text}</p><span className="ax-none__bang" aria-hidden="true"><BangSticker width={20} tone="yellow" /></span></div></div>
+);
 
 /** Запись о сделанном: держит текст, пока плавно исчезает. */
 function NoteCard({ note, act, onClose, onRepeat }: { note: Note | null; act: ActVM | undefined; onClose(): void; onRepeat(a: ActVM): void }) {
