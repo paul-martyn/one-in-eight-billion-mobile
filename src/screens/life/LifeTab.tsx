@@ -162,7 +162,7 @@ function sumFx(entries: JournalEntryVM[]): Partial<Record<StatKey, number>> | nu
   return Object.keys(d).length ? d : null;
 }
 
-const FLASH_MS = 1600;
+const FLASH_MS = 1000;
 
 function useStatFlash(track: JournalTrack, lastChoice: Snapshot['lastChoice']): StatFlash {
   // У каждого показателя свой срок: записи идут одна за другой, и следующая не гасит изменения предыдущей.

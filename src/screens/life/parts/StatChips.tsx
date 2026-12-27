@@ -8,6 +8,8 @@ import type { StatKey } from '../../../ui/components';
 import { MINI, MINI_STAT } from '../../../ui/miniIcons';
 import { fxText, STAT_LABEL } from './lifeHooks';
 
+/** «+3» / «−4» (минус U+2212). */
+export const signed = (d: number) => (d > 0 ? `+${d}` : `−${Math.abs(d)}`);
 const ORDER: StatKey[] = ['hl', 'h', 'sm', 'so'];
 
 /** Значок стата: мини-версия той же иконки, что стоит шкалой наверху. */
@@ -74,7 +76,7 @@ export function FxChips({ fx, money = null, className = '' }: { fx: Fx; money?: 
     <ul className={`sc-row ${className}`}>
       {list.map(f => (
         <li key={f.k} data-fx={f.k} className={`sc-chip ${f.d > 0 ? 'is-up' : 'is-down'}`} aria-label={fxText(f.k, f.d)}>
-          <span aria-hidden="true">{f.d > 0 ? `+${f.d}` : `−${Math.abs(f.d)}`}</span>
+          <span aria-hidden="true">{signed(f.d)}</span>
           <StatGlyph k={f.k} />
         </li>
       ))}

@@ -35,17 +35,14 @@
 .lt-stat__art img { display: block; }
 .lt-stat__n {
   position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center;
-  top: 3px; color: var(--color-white); font-size: var(--font-size-small); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
+  top: 1px; color: var(--color-white); font-size: var(--font-size-small); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
   text-shadow: var(--text-outline-o);
 }
-/* Изменение показателя: значок на 1,6 с под силуэтом */
+/* Изменение показателя: «+1» с мини-иконкой под силуэтом; движение — Scene.TopStat */
 .lt-stat__d {
-  position: absolute; left: 50%; top: 100%; transform: translateX(-50%); padding: 0 6px; height: 18px; display: flex; align-items: center;
-  border: 2px solid var(--color-line); border-radius: 9px; background: #ffd9d2; color: var(--color-money-down);
-  font-size: var(--font-size-label); font-weight: 700; white-space: nowrap; animation: lt-delta 1.6s ease both;
+  position: absolute; left: 50%; top: 100%; transform: translateX(-50%); display: flex; align-items: center; gap: 2px; color: var(--color-white);
+  font-size: var(--font-size-body); font-weight: 700; line-height: 1; white-space: nowrap; text-shadow: var(--text-outline-o);
 }
-.lt-stat__d[data-up] { background: #dcf3cb; color: var(--color-money-up); }
-@keyframes lt-delta { 0% { opacity: 0; transform: translate(-50%, 6px); } 12%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -4px); } }
 
 /* Прилёт изменения после решения: кольцо, лёгкий рост или дрожь; остальные показатели на это время приглушены. */
 .lt-stat__in { position: absolute; inset: 0; display: block; }
@@ -60,9 +57,8 @@
 .lt-top.is-gaining .lt-stat:not(.is-hot) { opacity: 0.5; }
 .lt-flyer { position: absolute; left: 0; top: 0; z-index: 12; width: 28px; height: 28px; pointer-events: none; will-change: transform; }
 .lt-flyer img { display: block; }
-.lt-flyer i {
-  position: absolute; right: -5px; bottom: -3px; width: 17px; height: 17px; border: 2px solid var(--color-white); border-radius: 50%;
-  background: linear-gradient(var(--color-white), var(--color-white)) 50% / 8px 2.4px no-repeat var(--color-money-down);
+.lt-flyer b {
+  position: absolute; right: 100%; top: 0; margin-right: 2px; color: var(--color-white); font-size: var(--font-size-body); font-weight: 700; line-height: 28px; text-shadow: var(--text-outline-o);
 }
 
 /* Жизнь закончилась: сцена гаснет не рывком. */
@@ -245,7 +241,8 @@
 .lc__a { margin-top: 3px; font-size: var(--font-size-row); font-weight: 700; line-height: 20px; color: var(--color-journal-ink); overflow-wrap: break-word; }
 .lc__a b { color: var(--color-muted); }
 .lc__res { display: flex; flex-direction: column; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--color-divider); }
-.lc__fx { margin-top: 7px; }
+/* Поле статов: сверху и снизу поровну на глаз; край значков — по штрихам букв, а не по краю строки. .sc-row ниже обнуляет отступы, поэтому селектор двойной. */
+.sc-row.lc__fx { margin: 7px 0 0 1px; }
 .lc__src {
   display: flex; gap: 6px; align-items: flex-start; margin-top: 9px; padding-top: 7px; border-top: 1px dashed var(--color-divider);
   font-size: var(--font-size-label); font-weight: 500; line-height: 16px; color: var(--color-muted); overflow-wrap: break-word; hyphens: auto;

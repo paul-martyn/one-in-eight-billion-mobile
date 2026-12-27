@@ -4,7 +4,7 @@
 // пауза и «до следующего решения» (17.11: выбора скорости нет). Полосы жизни, плашки места и кнопки меню
 // в этом варианте нет; возраст виден в заголовках журнала. Пока детали персонажей
 // грузятся — инициал игрока в круге.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../../../i18n';
 import { gestureId, useAdapter } from '../../../adapters/useGame';
 import type { JournalEntryVM, LifeVM } from '../../../adapters/viewModels';
@@ -15,6 +15,7 @@ import { useSharedCoreView } from '../../../ui/people/hooks';
 import { Household, type HouseholdMemberView } from '../../../ui/people/Household';
 import { IconGauge } from '../../../ui/IconGauge';
 import { STAT_GAUGE } from '../../../ui/lifeIcons';
+import { signed, StatGlyph } from './StatChips';
 import { FastGlyph, PauseGlyph, PlayGlyph } from './lifeIcons';
 import type { AwardView, Landed } from './useAward';
 
@@ -51,24 +52,30 @@ function useTapGuard(ms = 350) {
 
 /** Изменения под показателями: id — номер появления. */
 export type StatFlash = Partial<Record<StatKey, { id: number; d: number }>>;
-/** Порядок показателей и сдвиг числа к середине силуэта. */
-const STATS: { key: StatKey; dy: number }[] = [
-  { key: 'hl', dy: -3 }, { key: 'h', dy: 4 }, { key: 'sm', dy: 0 }, { key: 'so', dy: 18 },
-];
+/** Порядок показателей. */
+const STATS: readonly StatKey[] = ['hl', 'h', 'sm', 'so'];
 const SIZE = 48;
 
 /** Показатель меняется плавно: число и заливка идут вместе. При входе на вкладку — сразу настоящее значение. */
 const CHANGE_MS = 450;
-function useSmooth(value: number, reduced: boolean): number {
+/** Прибавка («+1» и мини-иконка) взлетает к цифре; число меняется, когда она долетела. */
+const HIT_MS = 520, CHIP_MS = 760;
+const chipAt = (y: number, size: number, opacity: number, offset?: number): Keyframe => ({ transform: `translate(-50%, ${y}px) scale(${size})`, opacity, ...(offset === undefined ? null : { offset }) });
+const RISE = [chipAt(10, 0.7, 0), chipAt(0, 1, 1, 0.24), chipAt(0, 1, 1, 0.4), chipAt(-18, 0.95, 1, 0.58), chipAt(-32, 0.5, 0, 0.72), chipAt(-32, 0.5, 0)];
+const FALL = [chipAt(-34, 0.6, 0), chipAt(-20, 1, 1, 0.25), chipAt(4, 1, 1, 0.7), chipAt(12, 0.9, 0)];
+function useSmooth(value: number, reduced: boolean, wait: number): number {
   const [shown, setShown] = useState(value);
   const at = useRef(value);
+  // Подпись о перемене приходит следующим кадром после самого числа, поэтому ожидание читается на ходу.
+  const hold = useRef(wait);
+  hold.current = wait;
   useEffect(() => {
     const a = at.current;
     if (a === value) return;
     let raf = 0;
     const t0 = performance.now();
     const tick = (now: number) => {
-      const p = reduced ? 1 : Math.min(1, Math.max(0, (now - t0) / CHANGE_MS));
+      const p = reduced ? 1 : Math.min(1, Math.max(0, (now - t0 - hold.current) / CHANGE_MS));
       at.current = p < 1 ? a + (value - a) * (1 - (1 - p) ** 3) : value;
       setShown(at.current);
       if (p < 1) raf = requestAnimationFrame(tick);
@@ -80,18 +87,29 @@ function useSmooth(value: number, reduced: boolean): number {
 }
 
 /** Показатель: иконка заполняется по значению, число — внутри. value — без изменений, которые ещё летят. */
-function TopStat({ stat: { key, dy }, value, delta, hot, land }: {
-  stat: (typeof STATS)[number]; value: number; delta: { id: number | string; d: number } | null; hot: boolean; land: Landed | undefined;
+function TopStat({ stat: key, value, delta, hot, land }: {
+  stat: StatKey; value: number; delta: { id: number | string; d: number } | null; hot: boolean; land: Landed | undefined;
 }) {
-  const n = useSmooth(value, useReducedMotion());
+  const reduced = useReducedMotion(), chip = useRef<HTMLSpanElement | null>(null), num = useRef<HTMLElement | null>(null);
+  // Прибавка взлетает из-под силуэта в цифру, потеря выпадает из цифры вниз; цифра подпрыгивает в миг перемены.
+  const id = delta?.id, up = !!delta && delta.d > 0, flown = !!land;
+  useLayoutEffect(() => {
+    if (id === undefined || reduced) return;
+    const runs = [
+      chip.current?.animate(up ? RISE : FALL, { duration: CHIP_MS, easing: up ? 'ease-in-out' : 'ease-in', fill: 'both' }),
+      num.current?.animate([{ transform: 'none' }, { transform: 'scale(1.45)', offset: 0.4 }, { transform: 'none' }], { duration: 320, delay: up && !flown ? HIT_MS : 0, easing: 'ease-out' }),
+    ];
+    return () => runs.forEach(r => r?.cancel());
+  }, [id, up, flown, reduced]);
+  const n = useSmooth(value, reduced, up && !flown && !reduced ? HIT_MS : 0);
   return (
     <span className={`lt-stat${hot ? ' is-hot' : ''}`} data-stat={key} role="meter" aria-label={t(`stat.${key}`)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value)}>
       <span key={land?.id ?? 0} className={`lt-stat__in${land ? (land.d > 0 ? ' is-gain' : ' is-loss') : ''}`}>
         <span className="lt-stat__art" aria-hidden="true"><IconGauge art={STAT_GAUGE[key]} size={SIZE} share={n / 100} /></span>
-        <b className="lt-stat__n" aria-hidden="true" style={{ top: dy }}>{Math.round(n)}</b>
+        <b ref={num} className="lt-stat__n" aria-hidden="true">{Math.round(n)}</b>
         {land ? <span className="lt-stat__ring" aria-hidden="true" /> : null}
       </span>
-      {delta ? <span key={delta.id} className="lt-stat__d" data-up={delta.d > 0 || undefined} aria-hidden="true">{delta.d > 0 ? `+${delta.d}` : `−${Math.abs(delta.d)}`}</span> : null}
+      {delta && !land ? <span ref={chip} className="lt-stat__d" aria-hidden="true">{signed(delta.d)}<StatGlyph k={key} size={18} /></span> : null}
     </span>
   );
 }
@@ -107,11 +125,11 @@ function TopStats({ life, waiting, flash, award }: { life: LifeVM; waiting: Jour
   return (
     <div className={`lt-top${award?.flying ? ' is-gaining' : ''}`} role="group" aria-label={t('life.stats', { name: life.given })}>
       {STATS.map(stat => {
-        const land = award?.landed[stat.key], d = flash[stat.key];
+        const land = award?.landed[stat], d = flash[stat];
         return (
           <TopStat
-            key={stat.key} stat={stat} value={Math.max(0, Math.min(100, life.stats[stat.key] - (award?.held[stat.key] ?? 0) - early(stat.key)))}
-            delta={land ? { id: `a${land.id}`, d: land.d } : d ?? null} hot={!!award?.hot[stat.key]} land={land}
+            key={stat} stat={stat} value={Math.max(0, Math.min(100, life.stats[stat] - (award?.held[stat] ?? 0) - early(stat)))}
+            delta={land ? { id: `a${land.id}`, d: land.d } : d ?? null} hot={!!award?.hot[stat]} land={land}
           />
         );
       })}

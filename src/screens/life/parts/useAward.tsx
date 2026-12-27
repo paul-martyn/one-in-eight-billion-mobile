@@ -7,6 +7,7 @@ import { useAdapter } from '../../../adapters/useGame';
 import type { Snapshot } from '../../../adapters/gameAdapter';
 import type { StatKey } from '../../../ui/components';
 import { LifeIcon, STAT_ICON_NAME } from '../../../ui/lifeIcons';
+import { signed } from './StatChips';
 
 type PerStat<T> = Partial<Record<StatKey, T>>;
 /** Долетевшее изменение: id — номер прилёта. */
@@ -138,7 +139,7 @@ function arc(a: Point, b: Point, width: number): Keyframe[] {
   });
 }
 
-/** Значок в полёте: разгоняется и тормозит; у потери — минус в углу. */
+/** Значок в полёте: разгоняется и тормозит; рядом число изменения. */
 export function Flyer({ f }: { f: Flight }) {
   const ref = useRef<HTMLSpanElement | null>(null);
   useLayoutEffect(() => {
@@ -151,5 +152,5 @@ export function Flyer({ f }: { f: Flight }) {
     ];
     return () => runs.forEach(r => r.cancel());
   }, [f]);
-  return <span ref={ref} className="lt-flyer" aria-hidden="true"><LifeIcon name={STAT_ICON_NAME[f.k]} size={SIZE} />{f.d < 0 ? <i /> : null}</span>;
+  return <span ref={ref} className="lt-flyer" aria-hidden="true"><b>{signed(f.d)}</b><LifeIcon name={STAT_ICON_NAME[f.k]} size={SIZE} /></span>;
 }

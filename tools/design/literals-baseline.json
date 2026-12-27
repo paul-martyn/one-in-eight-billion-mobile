@@ -56,9 +56,9 @@
     "fontSize": 2
   },
   "src/screens/life/lifeTab.css": {
-    "hex": 5,
+    "hex": 3,
     "rgb": 6,
-    "duration": 8,
+    "duration": 7,
     "easing": 0,
     "fontSize": 0
   },
@@ -155,8 +155,8 @@
   },
   "src/ui/ui.css": {
     "hex": 1,
-    "rgb": 8,
-    "duration": 7,
+    "rgb": 5,
+    "duration": 3,
     "easing": 0,
     "fontSize": 1
   }
