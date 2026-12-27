@@ -187,7 +187,7 @@
 .dc-side .dc-label[data-size='min'] { font-size: var(--font-size-caption); }
 .dc-why { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; font-size: var(--font-size-small); line-height: 1.25; text-align: center; transition: opacity var(--duration-fast); }
 .dc-why p { position: absolute; inset: 0; display: grid; place-items: center; text-wrap: balance; transition: opacity var(--duration-fast); }
-.dc-why .is-tip { opacity: calc(1 - (var(--l) + var(--r)) * 2.5); }
+.dc-why .is-tip { color: var(--color-muted); font-weight: 500; opacity: calc(1 - (var(--l) + var(--r)) * 2.5); }
 .dc-why .is-l { opacity: calc(var(--l) * 2 - 0.6); }
 .dc-why .is-r { opacity: calc(var(--r) * 2 - 0.6); }
 .dc-duo[data-arm=''] .dc-why .is-release { opacity: 0; }

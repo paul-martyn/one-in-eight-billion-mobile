@@ -18,12 +18,13 @@ type Side = -1 | 1;
 const FAR = 104, ARMED = 0.92;
 /** Быстрый взмах: путь (единицы кадра) и скорость (единиц в мс). */
 const FLICK_WAY = 36, FLICK_SPEED = 0.4;
-const NUDGE_AFTER = 1700, NUDGE_MS = 1300, NUDGE_WAY = 46;
+/** Качание-подсказка: карточка и ответы встали на места (около 1 с), ситуацию успели начать читать — и только потом. */
+const NUDGE_AFTER = 3000, NUDGE_RETRY = 1000, NUDGE_MS = 1300, NUDGE_WAY = 46;
 /** Наибольший видимый рост героя и воздух над головой. */
 const HERO_MAX = 205, HERO_AIR = 44;
 /** Ниже этого картинке тесно: шрифт ситуации уменьшается. */
 const PIC_MIN = 130;
-/** Подсказка качанием — один раз за запуск игры. */
+/** Подсказка качанием — один раз за запуск игры; кто уже повёл карточку сам, тому она не нужна. */
 let nudged = false;
 
 export function SwipeCard({ root, answers, look, reduced, ready, busy, onChoose, fallback, children }: {
@@ -80,10 +81,12 @@ export function SwipeCard({ root, answers, look, reduced, ready, busy, onChoose,
   leaning.current = lean !== null;
   useEffect(() => {
     if (nudged || reduced) return;
-    let raf = 0;
-    const id = setTimeout(() => {
+    let raf = 0, id = 0;
+    const nudge = () => {
       const s = area.current;
-      if (!s || drag.current || leaning.current || busy()) return;
+      if (!s || nudged || drag.current || leaning.current || busy()) return;
+      // Открыта справка «Как в мире»: карточка под тенью, качание пропало бы зря.
+      if (root.current?.querySelector('.dc-veil')) { id = window.setTimeout(nudge, NUDGE_RETRY); return; }
       nudged = true;
       const t0 = performance.now();
       s.dataset.drag = '';
@@ -95,9 +98,10 @@ export function SwipeCard({ root, answers, look, reduced, ready, busy, onChoose,
         raf = requestAnimationFrame(step);
       };
       step();
-    }, NUDGE_AFTER);
+    };
+    id = window.setTimeout(nudge, NUDGE_AFTER);
     return () => { clearTimeout(id); cancelAnimationFrame(raf); };
-  }, [reduced, slide, busy]);
+  }, [reduced, slide, busy, root]);
 
   const leanTo = (n: Side) => {
     const s = area.current;
@@ -137,7 +141,7 @@ export function SwipeCard({ root, answers, look, reduced, ready, busy, onChoose,
     const d = (e.clientX - g.x) / k;
     if (!g.on) {
       if (Math.abs(d) < 8) return;
-      g.on = moved.current = true;
+      g.on = moved.current = nudged = true;
       try { area.current?.setPointerCapture(g.id); } catch { /* указатель уже отпущен */ }
       if (lean !== null) setLean(null);
       root.current?.classList.remove('is-entering');
