@@ -20,6 +20,8 @@ class DCLogic {
   forceUpdate() { if (this.onChange) this.onChange(); }
 }
 
+// A caught face's reward flies this long (ms), from the tap to the counter.
+var FLY_MS = 460;
 var D2R = Math.PI / 180, TAU = Math.PI * 2;
 // Births and deaths a second worldwide; the start screen's counters run at the same pace.
 var WORLD = { born: 4.2, died: 2 };
@@ -464,7 +466,7 @@ class Component extends DCLogic {
     this.nextD = 0.6;
     this.lastBubble = 0;
     this.bornPending = this.mode() === 'roll' && (this.props.born === true || this.props.born === 'true');
-    this.icons = { born: MINI_BABIES.map(urlImage), died: [urlImage(MINI.skull)], coin: urlImage(MINI.dollars), gem: urlImage(MINI.gems) };
+    this.icons = { born: MINI_BABIES.map(urlImage), died: [urlImage(MINI.skull)] };
     var self = this, bus = this.props.bus;
     if (bus && typeof bus.on === 'function') this.unsub = bus.on(function (type, p) { if (type === 'cmd') self.command(p); });
     this.clock = this.last = performance.now();
@@ -1042,6 +1044,7 @@ class Component extends DCLogic {
   }
 
   // ---- catching a face or a name: a dollar flies to the wallet ----
+  // The flight itself is drawn by the screen, above its counters (CatchFlights): here only its start and its end.
   // The face or the bubble itself is the target (the dot under it is not), with room to spare, so a
   // finger after a face never lands on the country by mistake.
   tryCatch(pt, now) {
@@ -1059,8 +1062,8 @@ class Component extends DCLogic {
     e.caught = now;
     this.bubbles.splice(this.bubbles.indexOf(best), 1);
     this.fx.push({ x: x, y: y, t0: now, lucky: e.lucky, kind: e.kind, text: best.icons ? '+1 ' + (e.kind === 'born' ? e.name : e.name + ', ' + e.age) : '+1' });
-    var to = this.point(reward === 'gem' ? 'gemAt' : 'coinAt', { x: G.w - 40, y: 40 });
-    this.flyers.push({ x: x, y: y - 6, to: to, t0: now + 160, reward: reward });
+    this.flyers.push({ end: now + FLY_MS, reward: reward });
+    this.tell('fly', { reward: reward, x: x / G.w, y: (y - 6) / G.h, ms: FLY_MS });
     return true;
   }
 
@@ -1497,21 +1500,12 @@ class Component extends DCLogic {
       g.textAlign = 'start';
     }
     for (var j = this.flyers.length - 1; j >= 0; j--) {
-      var fl = this.flyers[j], u = (now - fl.t0) / 620;
-      if (u < 0) continue;
-      if (u >= 1) {
-        this.flyers.splice(j, 1);
-        var bus = this.props.bus;
-        if (bus) bus[fl.reward + 's'] = (bus[fl.reward + 's'] || 0) + 1;
-        this.tell('catch', fl.reward);
-        continue;
-      }
-      var e = u * u, mx = (fl.x + fl.to.x) / 2 - 30, my = Math.min(fl.y, fl.to.y) - 50;
-      var px = (1 - e) * (1 - e) * fl.x + 2 * (1 - e) * e * mx + e * e * fl.to.x;
-      var py = (1 - e) * (1 - e) * fl.y + 2 * (1 - e) * e * my + e * e * fl.to.y;
-      var img = this.icons[fl.reward], sz = 26 - 8 * e;
-      g.globalAlpha = 1;
-      if (img.complete) g.drawImage(img, px - sz / 2, py - sz / 2, sz, sz);
+      var fl = this.flyers[j];
+      if (now < fl.end) continue;
+      this.flyers.splice(j, 1);
+      var bus = this.props.bus;
+      if (bus) bus[fl.reward + 's'] = (bus[fl.reward + 's'] || 0) + 1;
+      this.tell('catch', fl.reward);
     }
     g.globalAlpha = 1;
   }

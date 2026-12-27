@@ -5,7 +5,6 @@ import { t } from '../../i18n';
 import { useBack } from '../../flow/useBack';
 import { planetBus, usePlanetEvents } from '../../ui/planet/bus';
 import { fitAll, useFontsReady, type Field } from '../../ui/frame/fit';
-import { GameIcon } from '../../ui/gameIcons';
 import { useTapBounce } from '../../ui/tapBounce';
 import type { Place } from '../layouts';
 import './hint.css';
@@ -49,7 +48,7 @@ export function PlanetHint({ planet, frameH, active }: { planet: Place; frameH: 
   return (
     <>
       <button type="button" className="hub-ask hub__mid" style={{ left: cx + r - 14, top: cy + r - 26 }} aria-label={t('hub.hint.open')} aria-expanded={open} onPointerDown={tap.onPointerDown} onClick={() => setOpen(o => !o)}>
-        <span className={`hub-ask__face ${tap.className}`} aria-hidden="true"><GameIcon name="hint" size={25} /></span>
+        <span className={`hub-ask__face ${tap.className}`} aria-hidden="true">?</span>
       </button>
       {open && (
         <div className="hub-hint" data-hit="" role="dialog" aria-label={t('hub.hint.open')} onClick={hide} style={{ right: 393 - askX - RIGHT_OF_ASK, bottom: frameH - (cy + r - 34), fontSize: size }}>

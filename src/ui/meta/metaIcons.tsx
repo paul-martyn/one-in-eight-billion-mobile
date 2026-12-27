@@ -1,6 +1,7 @@
 // Иконки мета-слоя: энергия, пачка купюр, кристалл — картинки из ../gameIcons, плюс — рисунок.
 // Все декоративные (aria-hidden), подписи даёт разметка.
 import { GameIcon } from '../gameIcons';
+import { MINI } from '../miniIcons';
 
 /** Большая молния у плашки энергии. */
 export const BoltBig = ({ size = 29 }: { size?: number }) => <GameIcon name="energy" size={size} className="meta-pill__icon meta-pill__icon--bolt" />;
@@ -16,7 +17,7 @@ export const GemBig = ({ size = 32, className = 'meta-pill__icon' }: { size?: nu
 
 /** Реклама: экранчик со знаком «play». */
 export const AdGlyph = ({ width = 21 }: { width?: number }) => (
-  <svg width={width} height={(width * 17) / 21} viewBox="0 0 21 17" aria-hidden="true"><rect x="1" y="1" width="19" height="15" rx="4" fill="#ff6b5e" stroke="#2b1f1a" strokeWidth="1.8" /><path d="M8.4 5.2v6.6l5.4-3.3Z" fill="#ffffff" stroke="#ffffff" strokeWidth="1.4" strokeLinejoin="round" /></svg>
+  <img src={MINI.ad} width={width} height={(width * 77) / 95} alt="" aria-hidden="true" draggable={false} />
 );
 
 const PLUS = 'M20 10v20M10 20h20';

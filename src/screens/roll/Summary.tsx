@@ -2,22 +2,16 @@
 // школа, безопасность — заполняются снизу вверх, справа клевер «удача рождения» (их
 // среднее). Тап по силуэту увеличивает его, подсвечивает и открывает пояснение над
 // панелью; ещё один тап или тап мимо — закрывает. Та же сводка — на странице страны в хабе.
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { t } from '../../i18n';
 import { fitSize, useFontsReady, type Field } from '../../ui/frame/fit';
 import { SCALE_KEYS, summarize, type Land, type ThreatKind, type TipKey } from './luck';
+import { MINI } from '../../ui/miniIcons';
 import { SumGauge, SumIcon, warmSumIcons } from './SumIcon';
 import './summary.css';
 
-const INK = '#5a3418';
-
 /** Значки угроз у шкалы безопасности: война, ВИЧ, малярия, опасные улицы. */
-const THREAT: Record<ThreatKind, ReactNode> = {
-  war: (<><path d="M12.0 2.2L14.0 7.6L19.2 5.2L16.8 10.4L22.2 12.4L16.8 14.4L19.2 19.6L14.0 17.2L12.0 22.6L10.0 17.2L4.8 19.6L7.2 14.4L1.8 12.4L7.2 10.4L4.8 5.2L10.0 7.6Z" fill="#ff8a5b" stroke={INK} strokeWidth="1.6" strokeLinejoin="round" /><path d="M13.4 7.2L13.8 10.6L17.2 11.0L14.5 13.1L15.8 16.2L12.7 14.9L10.6 17.6L10.2 14.2L6.8 13.8L9.5 11.7L8.2 8.6L11.3 9.9Z" fill="#ffd75a" /></>),
-  hiv: <path d="M12 13.6c-1.9-2-3.5-4.1-3.5-6.4C8.5 5 10 3.5 12 3.5s3.5 1.5 3.5 3.7c0 2.3-1.6 4.4-3.5 6.4L6.4 20.5M12 13.6l5.6 6.9" fill="none" stroke="#e0475e" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />,
-  mal: (<><ellipse cx="8" cy="8.5" rx="4.2" ry="2.2" transform="rotate(-35 8 8.5)" fill="#ffffff" stroke="#7b4b2a" strokeWidth="1.4" /><ellipse cx="16" cy="8.5" rx="4.2" ry="2.2" transform="rotate(35 16 8.5)" fill="#ffffff" stroke="#7b4b2a" strokeWidth="1.4" /><path d="M12 4.5V2.5M10.4 13l-4 3.5-1 3M13.6 13l4 3.5 1 3M10.6 15.5l-2.6 4.5M13.4 15.5l2.6 4.5" fill="none" stroke={INK} strokeWidth="1.4" strokeLinecap="round" /><ellipse cx="12" cy="12.5" rx="1.9" ry="5.2" fill="#a8321e" stroke={INK} strokeWidth="1.3" /></>),
-  crime: (<><path d="M12 3.2L21.6 20H2.4Z" fill="#ffd75a" stroke={INK} strokeWidth="1.9" strokeLinejoin="round" /><path d="M12 9.2v5.3" stroke={INK} strokeWidth="2.4" strokeLinecap="round" /><circle cx="12" cy="17.3" r="1.4" fill={INK} /></>),
-};
+const THREAT: Record<ThreatKind, string> = { war: MINI.war, hiv: MINI.hiv, mal: MINI.malaria, crime: MINI.crime };
 
 const VALUE_FIT: Field = [52, 13.5, 9.5];
 const NAME_FIT: Field = [64, 10.5, 9];
@@ -78,7 +72,7 @@ export function Summary({ land, shown, fast = false, style, className = '', fall
                       <span className="sum-value">
                         {sc.value && <b style={{ fontSize: fitSize(sc.value, VALUE_FIT) }}>{sc.value}</b>}
                         {sc.threats.map(w => (
-                          <svg key={w.kind} width="14" height="14" viewBox="0 0 24 24" role="img" aria-label={w.label}><title>{w.label}</title>{THREAT[w.kind]}</svg>
+                          <img key={w.kind} src={THREAT[w.kind]} width={16} height={16} alt={w.label} title={w.label} draggable={false} />
                         ))}
                       </span>
                       <span className="sum-name" style={{ fontSize: fitSize(t(`sum.${k}`), NAME_FIT, 600) }}>{t(`sum.${k}`)}</span>

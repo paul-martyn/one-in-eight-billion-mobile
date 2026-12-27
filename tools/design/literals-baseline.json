@@ -133,18 +133,11 @@
     "fontSize": 0
   },
   "src/ui/frame/frame.css": {
-    "hex": 3,
-    "rgb": 7,
+    "hex": 5,
+    "rgb": 8,
     "duration": 5,
     "easing": 0,
     "fontSize": 5
-  },
-  "src/ui/meta/meta.css": {
-    "hex": 0,
-    "rgb": 0,
-    "duration": 2,
-    "easing": 0,
-    "fontSize": 0
   },
   "src/ui/people/people.css": {
     "hex": 0,

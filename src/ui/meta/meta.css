@@ -15,14 +15,6 @@
 .meta-icon { position: absolute; left: 0; top: 0; width: 20px; height: 26px; transform-origin: 3px 13px; pointer-events: none; }
 .meta-plus { position: absolute; left: 3px; top: 13px; overflow: visible; pointer-events: none; }
 .meta-more { position: absolute; left: -13px; right: 0; top: -9px; height: 44px; padding: 0; border: none; border-radius: 9px; background: none; }
-/* Зачисление награды: плашка подпрыгивает (HubCute kh-pop 0.4 s). */
-.meta-slot--pop { animation: meta-pop var(--duration-medium) ease-out; }
-/* Пойманное на планете лицо: плашка вздрагивает (HubCute kh-bump 0,32 с); два имени — чтобы анимация играла заново. */
-.meta-slot--bump-a { animation: meta-bump-a 0.32s ease-out; }
-.meta-slot--bump-b { animation: meta-bump-b 0.32s ease-out; }
-@keyframes meta-bump-a { 0% { transform: scale(1); } 40% { transform: scale(1.16); } 100% { transform: scale(1); } }
-@keyframes meta-bump-b { 0% { transform: scale(1); } 40% { transform: scale(1.16); } 100% { transform: scale(1); } }
-@keyframes meta-pop { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 70% { transform: scale(0.95); } 100% { transform: scale(1); } }
 .meta-refill {
   position: absolute; left: 50%; top: 30px; transform: translateX(-50%);
   font-size: var(--font-size-label); font-weight: 700; line-height: 16px; color: var(--color-muted); font-variant-numeric: tabular-nums; white-space: nowrap;
