@@ -1,5 +1,5 @@
 // Общие элементы интерфейса в стиле макетов (Cute).
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowIcon, CloseIcon, PauseIcon, StatIcon } from './icons';
 import { LifeIcon, type LifeIconName } from './lifeIcons';
@@ -72,16 +72,47 @@ export function StatusPill({ children }: { children: ReactNode }) {
 }
 
 export type TabId = 'people' | 'activities' | 'life' | 'money' | 'odds';
-const STICKERS: { id: TabId; icon: LifeIconName; left: number; top: number; rot: number; color: string }[] = [
-  { id: 'people', icon: 'people', left: 10, top: 24, rot: -6, color: tokens.section.people },
-  { id: 'activities', icon: 'activities', left: 85, top: 15, rot: 5, color: tokens.section.activities },
-  { id: 'life', icon: 'sprout', left: 164, top: 26, rot: -3, color: tokens.section.life },
-  { id: 'money', icon: 'wallet', left: 243, top: 16, rot: 6, color: tokens.section.money },
-  { id: 'odds', icon: 'stats', left: 319, top: 23, rot: -5, color: tokens.section.odds },
+/** x — центр кнопки в кадре 393: все пять одной ширины, с равным шагом. */
+const STICKERS: { id: TabId; icon: LifeIconName; x: number; top: number; rot: number; color: string }[] = [
+  { id: 'people', icon: 'people', x: 41.5, top: 25, rot: -5, color: tokens.section.people },
+  { id: 'activities', icon: 'activities', x: 119, top: 17, rot: 4, color: tokens.section.activities },
+  { id: 'life', icon: 'sprout', x: 196.5, top: 26, rot: -3, color: tokens.section.life },
+  { id: 'money', icon: 'wallet', x: 274, top: 17, rot: 5, color: tokens.section.money },
+  { id: 'odds', icon: 'stats', x: 351.5, top: 25, rot: -4, color: tokens.section.odds },
 ];
+const { sparkleOffsets, sparkleMs } = spec.sequences.sticker;
+
+/** Искры разлетаются из-под нажатой кнопки. Только после нажатия: при открытии экрана их нет. */
+function Sparks({ color }: { color: string }) {
+  const ref = useRef<HTMLSpanElement | null>(null);
+  useLayoutEffect(() => {
+    const runs = [...(ref.current?.children ?? [])].map((el, i) => {
+      const [x = 0, y = 0] = sparkleOffsets[i] ?? [];
+      return el.animate([
+        { opacity: 0, transform: 'translate(0, 0) scale(0.2)' },
+        { opacity: 1, transform: `translate(${x * 0.75}px, ${y * 0.75}px) scale(1.15) rotate(70deg)`, offset: 0.4 },
+        { opacity: 1, offset: 0.65 },
+        { opacity: 0, transform: `translate(${x}px, ${y}px) scale(0.7) rotate(140deg)` },
+      ], { duration: sparkleMs, easing: 'ease-out', fill: 'both' });
+    });
+    return () => runs.forEach(r => r.cancel());
+  }, []);
+  return (
+    <span ref={ref} className="sticker__burst" aria-hidden="true">
+      {sparkleOffsets.map((_, i) => (
+        <svg key={i} className="sticker__spark" width="12" height="12" viewBox="0 0 24 24">
+          <path d="M12 2l2.6 6.8L22 12l-7.4 3.2L12 22l-2.6-6.8L2 12l7.4-3.2Z" fill={[color, '#ffffff', '#ffd75a'][i % 3]} stroke="#7b4b2a" strokeWidth="2" strokeLinejoin="round" />
+        </svg>
+      ))}
+    </span>
+  );
+}
 
 /** Стикер-меню на крафт-бумаге (выбранный вариант «stickers»). */
 export function StickerBar({ active, labels, badges, onSelect }: { active: TabId; labels: Record<TabId, string>; badges?: Partial<Record<TabId, { count: number; label: string }>>; onSelect: (t: TabId) => void }) {
+  const reduced = useReducedMotion();
+  const [tapped, setTapped] = useState<{ id: TabId; n: number } | null>(null);
+  const tap = (id: TabId) => { if (id !== active) setTapped(v => ({ id, n: (v?.n ?? 0) + 1 })); onSelect(id); };
   return (
     <nav className="stickers" aria-label={t('tab.sections')}>
       <svg className="stickers__paper" width="100%" height="100" viewBox="0 0 393 100" preserveAspectRatio="none" aria-hidden="true">
@@ -98,9 +129,8 @@ export function StickerBar({ active, labels, badges, onSelect }: { active: TabId
           const on = s.id === active;
           const badge = badges?.[s.id];
           return (
-            // Позиция — центр стикера (left + 32 в кадре 393): ширина растёт под длинную подпись, центр остаётся на месте.
-            <div key={s.id} className={`sticker ${s.id === 'activities' ? 'sticker--wide' : ''} ${on ? 'is-on' : ''}`} style={{ left: `${((s.left + 32) / 393) * 100}%`, top: s.top + 3, transform: `translateX(-50%) rotate(${s.rot}deg)`, zIndex: on ? 3 : 1 }}>
-              <button type="button" className="sticker__btn" aria-label={labels[s.id]} aria-current={on ? 'page' : undefined} onClick={() => onSelect(s.id)}>
+            <div key={s.id} className={`sticker ${on ? 'is-on' : ''}`} style={{ left: `${(s.x / 393) * 100}%`, top: s.top, transform: `translateX(-50%) rotate(${s.rot}deg)`, zIndex: on ? 3 : 1 }}>
+              <button type="button" className="sticker__btn" aria-label={labels[s.id]} aria-current={on ? 'page' : undefined} onClick={() => tap(s.id)}>
                 <span className="sticker__face">
                   <span className="sticker__ic"><LifeIcon name={s.icon} size={24} /></span>
                   <span className="sticker__label">{labels[s.id]}</span>
@@ -115,6 +145,7 @@ export function StickerBar({ active, labels, badges, onSelect }: { active: TabId
                   </span>
                 </span>
               </button>
+              {on && !reduced && tapped?.id === s.id ? <Sparks key={tapped.n} color={s.color} /> : null}
               {badge && badge.count > 0 && <span className="sticker__badge k-os" aria-label={badge.label}>{badge.count}</span>}
             </div>
           );

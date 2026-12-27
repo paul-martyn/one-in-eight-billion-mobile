@@ -62,7 +62,7 @@
     "countUp": { "durationMs": 900, "easing": "easeOutCubic", "reducedMotion": "final values immediately" },
     "hubArrive": { "top": { "translateY": [-150, 0], "durationMs": 400, "easing": "arrive" }, "counters": { "translateY": [24, 0], "durationMs": 350, "delayMs": 100 }, "cta": { "scale": [0.8, 1], "durationMs": 300, "delayMs": 250 }, "nav": { "translateY": [140, 0], "durationMs": 400, "delayMs": 100, "easing": "arrive" } },
     "hubLeave": { "cta": { "delayMs": 0 }, "nav": { "delayMs": 0, "easing": "away" }, "counters": { "delayMs": 0 }, "top": { "delayMs": 0, "easing": "away" }, "navigateAfterMs": 0 },
-    "sticker": { "activate": { "scale": [1, 1.12], "iconScale": [1, 1.15], "fill": "circle from the centre", "durationMs": 220, "easing": "spring" }, "press": { "scale": 0.94, "durationMs": 220 } },
+    "sticker": { "activate": { "scale": [1, 1.08], "iconScale": [1, 1.15], "fill": "circle from the centre", "durationMs": 220, "easing": "spring" }, "sparkleMs": 500, "sparkleOffsets": [[-48, -32], [-6, -52], [42, -40], [54, 4], [-54, 6], [26, 34]], "press": { "scale": 0.94, "durationMs": 220 } },
     "badgePulse": { "durationMs": 2000, "scale": [1, 1.1, 1], "loop": true },
     "popup": { "enter": { "opacity": [0, 1], "scale": [0.94, 1], "durationMs": 220, "easing": "pop" }, "exit": { "opacity": [1, 0], "durationMs": 140 }, "backdrop": { "opacity": [0, 1], "durationMs": 180 }, "note": "Design draws pop-ups instantly; a short enter/exit was added so the decision does not flash. Game state does not wait for it." },
     "journalEntry": { "enter": { "opacity": [0, 1], "translateY": [-8, 0], "durationMs": 260, "easing": "glide" }, "note": "added for live entries; history renders without animation" },

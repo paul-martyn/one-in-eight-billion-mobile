@@ -58,23 +58,22 @@
 .stickers__paper { position: absolute; inset: 0 0 auto 0; height: 100%; }
 .stickers__row { position: absolute; inset: 0; }
 /*
- * Подпись 12 px строчными: «Menschen» — 54 px, «Aktivitäten» и «Actividades» — 64 px, поэтому стикер «Занятия» шире.
+ * Все пять кнопок одной ширины: 72, чтобы внутри поместились «Aktivitäten» и «Actividades» (64 px при кегле 12).
  * Выбор вкладки: кнопка и значок чуть вырастают, цвет растекается кругом от центра. Только переходы transform и
  * opacity, по одному на слой: ключевые кадры поверх перехода на миг показывали заливку целиком, и она шла дважды.
  */
-.sticker { position: absolute; width: 60px; height: 56px; }
-.sticker--wide { width: 70px; }
+.sticker { position: absolute; width: 72px; height: 61px; }
 .sticker__btn {
-  position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 2px solid var(--color-line); border-radius: 15px; background: var(--color-white);
+  position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 2px solid var(--color-line); border-radius: 16px; background: var(--color-white);
   box-shadow: 0 2px 0 rgba(90, 52, 24, 0.16), 0 4px 8px rgba(90, 52, 24, 0.14); transition: transform var(--duration-state) var(--ease-spring);
 }
-.sticker.is-on .sticker__btn { transform: scale(1.12); }
+.sticker.is-on .sticker__btn { transform: scale(1.08); }
 .sticker__btn:active { transform: scale(0.94); }
-.sticker__face, .sticker__clip { position: absolute; inset: 3px; border-radius: 10px; overflow: hidden; }
+.sticker__face, .sticker__clip { position: absolute; inset: 2px; border-radius: 12px; overflow: hidden; }
 .sticker__face { background: #fbf3e2; }
-.sticker__face, .sticker__in { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.sticker__face, .sticker__in { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
 .sticker__fill, .sticker__color, .sticker__in { position: absolute; inset: 0; }
-.sticker__color { left: 50%; top: 50%; right: auto; bottom: auto; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%; transform: scale(0); transition: transform var(--duration-state) ease-out; }
+.sticker__color { left: 50%; top: 50%; right: auto; bottom: auto; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; transform: scale(0); transition: transform var(--duration-state) ease-out; }
 .sticker__in { opacity: 0; transition: opacity var(--duration-state) ease-out; }
 .is-on .sticker__color { transform: scale(1); }
 .is-on .sticker__in { opacity: 1; }
@@ -83,6 +82,8 @@
 .sticker .life-icon { display: block; flex: none; }
 .sticker__label { font-size: var(--font-size-label); font-weight: 700; color: var(--color-muted); line-height: 1; white-space: nowrap; }
 .sticker__in .sticker__label { color: var(--color-white); }
+.sticker__burst { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.sticker__spark { position: absolute; left: -6px; top: -6px; }
 .sticker__badge {
   position: absolute; right: -10px; top: -10px; z-index: 4; min-width: 22px; height: 22px; padding: 0 5px; display: grid; place-items: center;
   border: 2px solid var(--color-line); border-radius: 11px; background: var(--color-badge-red); font-size: var(--font-size-label); font-weight: 700;
