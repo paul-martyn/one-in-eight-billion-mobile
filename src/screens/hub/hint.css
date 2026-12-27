@@ -5,7 +5,6 @@
   display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding-bottom: 3px;
   border: 2px solid var(--color-act-line); border-radius: 50%; background: var(--color-act-thought);
   box-shadow: inset 0 -4px 0 var(--color-act-shade), var(--shadow-act-tile);
-  font-size: var(--font-size-title); font-weight: 700; line-height: 1; color: var(--color-act-tab);
 }
 /* Облачко стоит над «?» на нижнем крае планеты; ширина — по самой длинной строке. */
 .hub-hint {

@@ -5,41 +5,11 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { t } from '../../i18n';
 import { fitSize, useFontsReady, type Field } from '../../ui/frame/fit';
-import { SCALE_KEYS, summarize, type Land, type ScaleKey, type ThreatKind, type TipKey } from './luck';
+import { SCALE_KEYS, summarize, type Land, type ThreatKind, type TipKey } from './luck';
+import { SumGauge, SumIcon, warmSumIcons } from './SumIcon';
 import './summary.css';
 
 const INK = '#5a3418';
-const OUTLINE = { fill: INK, stroke: INK, strokeWidth: 2, strokeLinejoin: 'round' as const, vectorEffect: 'non-scaling-stroke' as const };
-const LEAF = 'M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z';
-const STEM = 'M10.9 12.3Q12.5 17.1 15.5 20.1A1.3 1.3 0 0 0 17.3 18.3Q14.7 15.8 13.3 11.6Z';
-const LEAVES = [-45, 45, 135, -135].map(a => `translate(12 11.6) rotate(${a}) scale(0.54) translate(-12 -20.5)`);
-
-/** Силуэты шкал: контуры, «пустой» и «полный» цвет, высота заливки = base + доля × span (при 40 px). */
-const SIL: Record<ScaleKey, { d: string[]; off: string; on: string; base: number; span: number }> = {
-  life: { d: ['M12 21.2C6.2 16.9 2.5 13.4 2.5 9.1 2.5 6 4.9 3.6 7.9 3.6c1.7 0 3.2.8 4.1 2.1.9-1.3 2.4-2.1 4.1-2.1 3 0 5.4 2.4 5.4 5.5 0 4.3-3.7 7.8-9.5 12.1Z'], off: '#f5cbd3', on: '#ff7f98', base: 4.67, span: 29.33 },
-  money: { d: ['M8.6 3h6.8l-1.9 3.4h-3Z', 'M10.2 7.4h3.6c4 2.3 6.5 6 6.5 9.3 0 3-2.6 4.3-8.3 4.3s-8.3-1.3-8.3-4.3c0-3.3 2.5-7 6.5-9.3Z'], off: '#efdaa4', on: '#f2b52c', base: 5, span: 30 },
-  school: { d: ['M12 4L23 9.2 12 14.4 1 9.2Z', 'M5.8 11.9v4.3c0 1.8 2.8 3.2 6.2 3.2s6.2-1.4 6.2-3.2v-4.3L12 14.8Z', 'M20.1 9.8h1.6v6.6h-1.6Z'], off: '#c3e1ee', on: '#4fb3e3', base: 7.67, span: 25.67 },
-  safety: { d: ['M12 2.5L20 5.6v6c0 5-3.4 8.9-8 10.4-4.6-1.5-8-5.4-8-10.4v-6Z'], off: '#cfe6bf', on: '#69bf47', base: 3.33, span: 32.5 },
-};
-
-function Shape({ k, size, fill, outline }: { k: ScaleKey; size: number; fill: string; outline?: boolean }) {
-  return (
-    <svg className="sum-shape" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      {outline && SIL[k].d.map((d, i) => <path key={`o${i}`} d={d} {...OUTLINE} />)}
-      {SIL[k].d.map((d, i) => <path key={i} d={d} fill={fill} />)}
-    </svg>
-  );
-}
-function Clover({ size, fill, outline }: { size: number; fill: string; outline?: boolean }) {
-  return (
-    <svg className="sum-shape" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      {outline && <path d={STEM} {...OUTLINE} />}
-      {outline && LEAVES.map(tr => <path key={`o${tr}`} d={LEAF} transform={tr} {...OUTLINE} />)}
-      <path d={STEM} fill={fill} />
-      {LEAVES.map(tr => <path key={tr} d={LEAF} transform={tr} fill={fill} />)}
-    </svg>
-  );
-}
 
 /** Значки угроз у шкалы безопасности: война, ВИЧ, малярия, опасные улицы. */
 const THREAT: Record<ThreatKind, ReactNode> = {
@@ -62,6 +32,7 @@ export function Summary({ land, shown, fast = false, style, className = '', fall
   land: Land | null; shown: boolean; fast?: boolean; style?: CSSProperties; className?: string; fallback?: string;
 }) {
   useFontsReady();
+  useEffect(warmSumIcons, []);
   const [tip, setTip] = useState<TipKey | null>(null);
   const [open, setOpen] = useState(false);
   const sum = summarize(land);
@@ -80,8 +51,7 @@ export function Summary({ land, shown, fast = false, style, className = '', fall
           <>
             <div className="sum-tip" role="note" data-hit="" data-open={tipOn || undefined} style={{ transformOrigin: `${tip ? ARROW[tip] : 35}px 100%` }} onClick={() => setOpen(false)}>
               <div className="sum-tip__head">
-                {tip && tip !== 'luck' && <Shape k={tip} size={22} fill={SIL[tip].on} outline />}
-                {tip === 'luck' && <Clover size={22} fill={sum.fill} outline />}
+                {tip && <SumIcon k={tip} tier={sum.tier} size={26} />}
                 <b className="sum-tip__title">{info?.title}</b>
                 <b className="sum-tip__value">{info?.value}</b>
               </div>
@@ -96,17 +66,13 @@ export function Summary({ land, shown, fast = false, style, className = '', fall
               <div className="sum-scales">
                 {SCALE_KEYS.map((k, i) => {
                   const sc = sum.scales[k], sel = tipOn && tip === k;
-                  const h = SIL[k].base + (shown ? Math.max(0.04, sc.p) : 0) * SIL[k].span;
                   const delay = fast ? 0.05 + i * 0.05 : 0.3 + i * 0.12;
                   return (
                     <button key={k} type="button" className="sum-item" data-on={sel || undefined} onClick={() => tap(k)} aria-label={sc.aria} aria-expanded={sel}>
                       <span className="sum-icon">
                         <i className="sum-glow" aria-hidden="true" />
                         <span className="sum-grow">
-                          <Shape k={k} size={40} fill={SIL[k].off} outline />
-                          <span className="sum-fill" style={{ height: `${h.toFixed(2)}px`, transition: `height ${fillT} cubic-bezier(.22,1,.36,1) ${delay.toFixed(2)}s` }}>
-                            <span className="sum-fill__in"><Shape k={k} size={40} fill={SIL[k].on} /></span>
-                          </span>
+                          <SumGauge k={k} tier={sum.tier} size={40} share={shown ? sc.p : null} transition={`${fillT} cubic-bezier(.22,1,.36,1) ${delay.toFixed(2)}s`} />
                         </span>
                       </span>
                       <span className="sum-value">
@@ -125,10 +91,7 @@ export function Summary({ land, shown, fast = false, style, className = '', fall
                 <span className="sum-icon sum-icon--luck">
                   <i className="sum-glow" aria-hidden="true" />
                   <span className="sum-grow">
-                    <Clover size={44} fill="#e6d6b8" outline />
-                    <span className="sum-fill" style={{ height: `${(5.5 + (shown ? Math.max(0.04, sum.luck) : 0) * 34.47).toFixed(2)}px`, transition: `height ${fillT} cubic-bezier(.22,1,.36,1) ${fast ? '0.25s' : '1s'}` }}>
-                      <span className="sum-fill__in"><Clover size={44} fill={sum.fill} /></span>
-                    </span>
+                    <SumGauge k="luck" tier={sum.tier} size={44} share={shown ? sum.luck : null} transition={`${fillT} cubic-bezier(.22,1,.36,1) ${fast ? '0.25s' : '1s'}`} />
                   </span>
                 </span>
                 <span className="sum-luck"><b style={{ color: sum.ink }}>{sum.n}</b><span>/100</span></span>

@@ -27,8 +27,9 @@ export type Land = {
 };
 
 // Зелёный только от 70; ниже цвет теплеет через жёлтый и оранжевый к красному. [от, ключ, заливка, чернила]
-// Заливка клевера — из макета; чернила слов темнее макетных, чтобы мелкий текст читался на панели (контраст ≥ 4,5).
-const TIERS: [number, string, string, string][] = [
+// Заливка — цвет клевера: в сводке это картинка src/design/country/luck-<ключ>.webp того же цвета; чернила слов темнее макетных, чтобы мелкий текст читался на панели (контраст ≥ 4,5).
+export type TierKey = 'great' | 'good' | 'fair' | 'average' | 'hard' | 'veryHard';
+const TIERS: [number, TierKey, string, string][] = [
   [85, 'great', '#5bb54a', '#2f7a1a'], [70, 'good', '#8ccc4a', '#3b7d1f'], [55, 'fair', '#f2b62a', '#855f00'],
   [40, 'average', '#f4823a', '#a8480f'], [25, 'hard', '#f0603e', '#b0381c'], [0, 'veryHard', '#e5483a', '#ad2a1c'],
 ];
@@ -50,10 +51,10 @@ const num = (x: number) => x.toLocaleString(numberLocale(), { maximumFractionDig
 export type Tip = { title: string; value: string; body: string; more: string };
 export type Summary = {
   on: boolean;
-  /** Удача рождения 0–100, её слово и цвет. */
+  /** Удача рождения 0–100, её ступень (цвет клевера), слово и цвет слова. */
   n: number;
+  tier: TierKey;
   verdict: string;
-  fill: string;
   ink: string;
   luck: number;
   scales: Record<ScaleKey, { p: number; value: string; threats: { kind: ThreatKind; label: string }[]; aria: string }>;
@@ -106,7 +107,7 @@ export function summarize(land: Land | null): Summary | null {
     scales[k] = { p: s[k], value: values[k], threats: k === 'safety' ? threats : [], aria: `${tips[k].title}: ${said}. ${better(s[k])} ${t('sum.tapMore')}` };
   }
   return {
-    on: true, n, verdict, fill: tier[2], ink: tier[3], luck: s.luck, scales,
+    on: true, n, tier: tier[1], verdict, ink: tier[3], luck: s.luck, scales,
     aria: `${tips.luck.title}: ${tips.luck.value}, ${verdict}. ${t('sum.tapMore')}`,
     say: t('sum.say', { place: land.short, n, verdict }),
     tip: key => tips[key],
