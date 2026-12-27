@@ -5,8 +5,8 @@
   background: radial-gradient(90% 34% at 50% 84%, var(--color-sky-shine), transparent), linear-gradient(var(--color-sky-top), var(--color-sky-low));
 }
 /* Сначала гаснет содержимое, потом фон: текст решения и журнала не просвечивают друг через друга. */
-.dc-layer.is-leaving { animation: dc-uncover var(--duration-state) var(--duration-fast) ease both; }
-.is-leaving .dc { animation: dc-uncover var(--duration-fast) ease both; }
+.dc-layer.is-leaving:not(.is-duo) { animation: dc-uncover var(--duration-state) var(--duration-fast) ease both; }
+.is-leaving:not(.is-duo) .dc { animation: dc-uncover var(--duration-fast) ease both; }
 @keyframes dc-uncover { to { opacity: 0; } }
 .dc {
   position: absolute; inset: 0; overflow: hidden; color: var(--color-ink-dark); font-family: var(--font-display); font-size: var(--font-size-body); line-height: var(--line-height-snug);
@@ -174,8 +174,8 @@
 .dc-low { position: absolute; left: 22px; right: 22px; bottom: calc(14px + var(--dc-bottom)); height: 146px; }
 .dc-sides { display: flex; gap: 12px; height: 98px; transition: opacity var(--duration-fast); }
 .dc-side { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 0; color: var(--color-ink-dark); text-align: center; transition: transform var(--duration-state) var(--ease-pop), opacity var(--duration-fast); }
-.dc-side.is-l { transform: translateX(calc(var(--l) * 84px - var(--r) * 60px)) scale(calc(1 + var(--l) * 0.12)); opacity: calc(1 - var(--r) * 1.4); }
-.dc-side.is-r { transform: translateX(calc(var(--r) * -84px + var(--l) * 60px)) scale(calc(1 + var(--r) * 0.12)); opacity: calc(1 - var(--l) * 1.4); }
+.dc-side.is-l { transform: translateX(calc(var(--l) * 84px - var(--r) * 170px)) scale(calc(1 + var(--l) * 0.12)); opacity: calc(1 - var(--r) * 1.2); }
+.dc-side.is-r { transform: translateX(calc(var(--r) * -84px + var(--l) * 170px)) scale(calc(1 + var(--r) * 0.12)); opacity: calc(1 - var(--l) * 1.2); }
 .dc-side__in { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; padding: 0 4px; transition: transform var(--duration-state) var(--ease-pop); }
 [data-arm='l'] .dc-side.is-l .dc-side__in, [data-arm='r'] .dc-side.is-r .dc-side__in { transform: scale(1.07); }
 .dc-side .dc-label { max-width: 100%; text-wrap: balance; }
@@ -190,19 +190,12 @@
 .dc-why .is-r { opacity: calc(var(--r) * 2 - 0.6); }
 .dc-duo[data-arm=''] .dc-why .is-release { opacity: 0; }
 .dc-duo[data-drag] :is(.dc-card, .dc-side, .dc-why p, .dc-halves i) { transition: none; }
-.is-lean .dc-sides, .is-lean .dc-why { opacity: 0; pointer-events: none; }
-.dc-confirm {
-  position: absolute; left: 0; right: 0; bottom: 0; min-height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 10px 0 12px; text-align: center;
-  border: 2px solid var(--color-line); border-radius: 30px; opacity: 0; visibility: hidden; transform: translateY(12px) scale(0.96);
-  transition: transform var(--duration-state) var(--ease-screen), opacity var(--duration-fast), visibility 0s var(--duration-state);
-}
-.dc-confirm.is-l { background: var(--color-dec-panel-a); }
-.dc-confirm.is-r { background: var(--color-dec-panel-b); }
-[data-lean='l'] .dc-confirm.is-l, [data-lean='r'] .dc-confirm.is-r { z-index: 3; opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
-.dc-confirm__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 10px; padding: 0 16px; }
-.dc-confirm .dc-label { text-wrap: balance; }
-.dc-confirm p { padding: 3px 18px 0; font-size: var(--font-size-row); line-height: 1.25; text-wrap: balance; }
-.dc-confirm .dc-acts { margin-top: 10px; }
+/* Ответ выбран: карточка улетает (SwipeCard, toss), цвет ответа заливает экран. Потом выбор применяется, подпись гаснет,
+   и сквозь тающий цвет проступает «Жизнь». */
+.dc-duo[data-toss] .dc-why .is-release { opacity: 0; }
+.dc-layer.is-duo.is-leaving { background: none; }
+.is-duo.is-leaving .dc-low { opacity: 0; transition: opacity var(--duration-state); }
+.is-duo.is-leaving .dc-halves { opacity: 0; transition: opacity var(--duration-slow) var(--ease-sine-in-out); }
 
 /* ---- Появление: чистый фон, герой, вопрос, точки, ответы по одному ---- */
 .dc { --dc-in: var(--duration-state); }

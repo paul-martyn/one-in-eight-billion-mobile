@@ -19,7 +19,7 @@ import { useStatFlights } from './parts/useStatFlights';
 import './lifeTab.css';
 
 /** Экран решения успевает раствориться, и только потом семья меняется. */
-const AFTER_CHOICE_MS = 500;
+const AFTER_CHOICE_MS = 600;
 
 export function LifeTab({ active, onBusy, calling = false }: TabProps) {
   const snap = useSnapshot();

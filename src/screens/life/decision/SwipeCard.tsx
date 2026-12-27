@@ -1,12 +1,11 @@
 // Решение с двумя открытыми ответами: карточка с героем и ситуацией, экран поделён на два цвета. Карточку ведут к
 // ответу — его цвет заливает экран, ответ растёт к середине; отпустили за порогом или смахнули — решено. Нажатие на
-// ответ наклоняет карточку и показывает условия с «Назад» и «Выбрать». Положение (--dx, --p, --l, --r) пишется прямо в
+// ответ решает сразу, без подтверждения: карточка улетает к нему сама. Положение (--dx, --p, --l, --r) пишется прямо в
 // стили корня, без перерисовки React.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode, type RefObject } from 'react';
 import { t } from '../../../i18n';
 import type { AnswerVM } from '../../../adapters/vm/answers';
 import type { PersonLook } from '../../../adapters/vm/appearance';
-import { useBack } from '../../../flow/useBack';
 import { useFrame } from '../../../ui/frame/Frame';
 import { PersonFigure } from '../../../ui/people/PersonArt';
 import { BODY_BOX } from '../../../ui/peeps/peeps';
@@ -20,6 +19,8 @@ const FAR = 104, ARMED = 0.92;
 const FLICK_WAY = 36, FLICK_SPEED = 0.4;
 /** Качание-подсказка: карточка и ответы встали на места (около 1 с), ситуацию успели начать читать — и только потом. */
 const NUDGE_AFTER = 3000, NUDGE_RETRY = 1000, NUDGE_MS = 1300, NUDGE_WAY = 46;
+/** Полёт карточки: после пальца — с ходу, после нажатия — с мягким разгоном, чтобы было видно, какой ответ выбран. */
+const FLIGHT = { drag: { ms: 280, easing: 'cubic-bezier(0.4, 0, 0.8, 0.7)' }, tap: { ms: 420, easing: 'cubic-bezier(0.6, 0, 0.8, 0.6)' } };
 /** Наибольший видимый рост героя и воздух над головой. */
 const HERO_MAX = 205, HERO_AIR = 44;
 /** Ниже этого картинке тесно: шрифт ситуации уменьшается. */
@@ -39,10 +40,12 @@ export function SwipeCard({ root, answers, look, reduced, ready, busy, onChoose,
   const area = useRef<HTMLDivElement | null>(null);
   const card = useRef<HTMLDivElement | null>(null);
   const pic = useRef<HTMLDivElement | null>(null);
-  const [lean, setLean] = useState<Side | null>(null);
   const [figure, setFigure] = useState(HERO_MAX);
   const drag = useRef<{ x: number; d: number; v: number; t: number; id: number; on: boolean } | null>(null);
   const moved = useRef(false);
+  /** Ответ выбран, карточка в полёте. */
+  const gone = useRef(false);
+  const flight = useRef(0);
 
   const slide = useCallback((x: number) => {
     const s = area.current;
@@ -77,21 +80,19 @@ export function SwipeCard({ root, answers, look, reduced, ready, busy, onChoose,
   useEffect(() => { let on = true; document.fonts?.ready.then(() => { if (on) fit(); }); return () => { on = false; }; }, [fit]);
 
   // Карточка один раз сама качается в стороны: видно, что её можно вести.
-  const leaning = useRef(false);
-  leaning.current = lean !== null;
   useEffect(() => {
     if (nudged || reduced) return;
     let raf = 0, id = 0;
     const nudge = () => {
       const s = area.current;
-      if (!s || nudged || drag.current || leaning.current || busy()) return;
+      if (!s || nudged || drag.current || gone.current || busy()) return;
       // Открыта справка «Как в мире»: карточка под тенью, качание пропало бы зря.
       if (root.current?.querySelector('.dc-veil')) { id = window.setTimeout(nudge, NUDGE_RETRY); return; }
       nudged = true;
       const t0 = performance.now();
       s.dataset.drag = '';
       const step = () => {
-        if (drag.current?.on || leaning.current || busy()) return;
+        if (drag.current?.on || gone.current || busy()) return;
         const q = (performance.now() - t0) / NUDGE_MS;
         if (q >= 1) { delete s.dataset.drag; slide(0); return; }
         slide(-Math.sin(q * 2 * Math.PI) * NUDGE_WAY * Math.sqrt(Math.sin(Math.PI * q)));
@@ -103,36 +104,27 @@ export function SwipeCard({ root, answers, look, reduced, ready, busy, onChoose,
     return () => { clearTimeout(id); cancelAnimationFrame(raf); };
   }, [reduced, slide, busy, root]);
 
-  const leanTo = (n: Side) => {
-    const s = area.current;
-    if (!s || !ready()) return;
-    delete s.dataset.drag;
-    slide(0);
-    s.style.setProperty(n < 0 ? '--l' : '--r', '1');
-    s.style.setProperty('--p', String(n * 0.5));
-    s.style.setProperty('--dx', `${n * 26}px`);
-    setLean(n);
-  };
-  const unlean = () => { setLean(null); slide(0); };
-  useBack(unlean, { layer: 'dialog', enabled: lean !== null });
-
-  const toss = (n: Side) => {
+  /** Решено: карточка улетает к ответу, и только потом выбор применяется, а экран растворяется (decision.css, data-toss). */
+  const toss = (n: Side, way: 'drag' | 'tap') => {
     const s = area.current, c = card.current;
-    if (!s || !c || !ready()) return slide(0);
+    if (!s || !c || gone.current || !ready()) return slide(0);
+    gone.current = true;
     const from = getComputedStyle(c).transform;
     delete s.dataset.drag;
-    s.style.setProperty(n < 0 ? '--l' : '--r', '1');
-    s.dataset.arm = n < 0 ? 'l' : 'r';
-    if (!reduced) {
-      c.animate([{ transform: from }, { transform: `translate(${n * 430}px, -20px) rotate(${n * 20}deg)` }],
-        { duration: 270, easing: 'cubic-bezier(0.4, 0, 0.8, 0.7)', fill: 'forwards' });
-    }
-    onChoose(answers[n < 0 ? 0 : 1].k, '');
+    s.style.setProperty('--l', n < 0 ? '1' : '0');
+    s.style.setProperty('--r', n < 0 ? '0' : '1');
+    s.dataset.arm = s.dataset.toss = n < 0 ? 'l' : 'r';
+    const done = () => onChoose(answers[n < 0 ? 0 : 1].k, '');
+    if (reduced) { done(); return; }
+    const { ms, easing } = FLIGHT[way];
+    c.animate([{ transform: from }, { transform: `translate(${n * 430}px, -20px) rotate(${n * 20}deg)` }], { duration: ms, easing, fill: 'forwards' });
+    flight.current = window.setTimeout(done, ms);
   };
+  useEffect(() => () => clearTimeout(flight.current), []);
 
   const onDown = (e: RPointerEvent) => {
     moved.current = false;
-    if (!e.isPrimary || !ready() || (e.target as Element).closest('.dc-globe')) return;
+    if (!e.isPrimary || gone.current || !ready() || (e.target as Element).closest('.dc-globe')) return;
     drag.current = { x: e.clientX, d: 0, v: 0, t: e.timeStamp, id: e.pointerId, on: false };
   };
   const onMove = (e: RPointerEvent) => {
@@ -143,7 +135,6 @@ export function SwipeCard({ root, answers, look, reduced, ready, busy, onChoose,
       if (Math.abs(d) < 8) return;
       g.on = moved.current = nudged = true;
       try { area.current?.setPointerCapture(g.id); } catch { /* указатель уже отпущен */ }
-      if (lean !== null) setLean(null);
       root.current?.classList.remove('is-entering');
       if (area.current) area.current.dataset.drag = '';
     }
@@ -159,7 +150,7 @@ export function SwipeCard({ root, answers, look, reduced, ready, busy, onChoose,
     if (moved.current) setTimeout(() => { moved.current = false; }, 40); // click после ведения — не нажатие
     if (!g?.on) return;
     const n: Side = g.d < 0 ? -1 : 1;
-    if (!cancelled && (Math.abs(g.d) > FAR * ARMED || (Math.abs(g.d) > FLICK_WAY && g.v * n > FLICK_SPEED))) { toss(n); return; }
+    if (!cancelled && (Math.abs(g.d) > FAR * ARMED || (Math.abs(g.d) > FLICK_WAY && g.v * n > FLICK_SPEED))) { toss(n, 'drag'); return; }
     if (area.current) delete area.current.dataset.drag;
     slide(0);
   };
@@ -167,10 +158,9 @@ export function SwipeCard({ root, answers, look, reduced, ready, busy, onChoose,
   const about = (a: AnswerVM) => capital(a.notes.join(', '));
   return (
     <div
-      ref={area} className={`dc-duo${lean !== null ? ' is-lean' : ''}`} data-lean={lean === null ? undefined : lean < 0 ? 'l' : 'r'}
+      ref={area} className="dc-duo"
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={() => onEnd(false)} onPointerCancel={() => onEnd(true)}
       onClickCapture={e => { if (moved.current) { e.stopPropagation(); e.preventDefault(); } }}
-      onClick={e => { if (lean !== null && !(e.target as Element).closest('button, .dc-confirm')) unlean(); }}
     >
       <div className="dc-halves" aria-hidden="true"><i className="is-l" /><i className="is-r" /></div>
       <div ref={card} className="dc-card">
@@ -178,9 +168,9 @@ export function SwipeCard({ root, answers, look, reduced, ready, busy, onChoose,
         {children}
       </div>
       <div className="dc-low">
-        <div className="dc-sides" inert={lean !== null ? true : undefined}>
+        <div className="dc-sides">
           {answers.map((a, i) => (
-            <button key={a.k} type="button" data-k={a.k} className={`dc-side ${i ? 'is-r' : 'is-l'}`} onClick={() => leanTo(i ? 1 : -1)}>
+            <button key={a.k} type="button" data-k={a.k} className={`dc-side ${i ? 'is-r' : 'is-l'}`} onClick={() => toss(i ? 1 : -1, 'tap')}>
               <span className="dc-side__in"><Row a={a} /></span>
             </button>
           ))}
@@ -189,19 +179,6 @@ export function SwipeCard({ root, answers, look, reduced, ready, busy, onChoose,
           <p className="is-tip">{t('life.dec.swipe')}</p>
           {answers.map((a, i) => <p key={a.k} className={`${i ? 'is-r' : 'is-l'}${hasMore(a) ? '' : ' is-release'}`}><span><Effects a={a} /> {about(a) || (hasMore(a) ? '' : t('life.dec.release'))}</span></p>)}
         </div>
-        {answers.map((a, i) => {
-          const on = lean === (i ? 1 : -1);
-          return (
-            <div key={a.k} className={`dc-confirm ${i ? 'is-r' : 'is-l'}`} inert={on ? undefined : true}>
-              <div className="dc-confirm__head"><Row a={a} /></div>
-              {hasMore(a) ? <p><Effects a={a} /> {about(a)}</p> : null}
-              <div className="dc-acts">
-                <button type="button" className="dc-back" onClick={unlean}>{t('life.dec.back')}</button>
-                <button type="button" className="dc-yes" onClick={() => toss(i ? 1 : -1)}>{t('life.dec.choose')}</button>
-              </div>
-            </div>
-          );
-        })}
       </div>
     </div>
   );
