@@ -5,6 +5,7 @@
 // оригинала переносит сохранённую жизнь в непрожитые (199757-199760).
 // Команды вызываются только из обработчиков нажатий.
 import { useCallback, useId, useRef, useState } from 'react';
+import { hold } from '../../app/pace';
 import { useAdapter, useSnapshot } from '../../adapters/useGame';
 import type { ResumeVM } from '../../adapters/viewModels';
 import type { Nav } from '../../flow/FlowHost';
@@ -14,6 +15,9 @@ import { CostBadge } from '../../ui/meta/Meta';
 import { useMetaRefresh } from '../../ui/meta/useMeta';
 import { useContinueLife, useStartNewLife } from './shared';
 import './newLife.css';
+
+/** От нажатия до начала полёта планеты: хаб сначала уходит в стороны (hubLeave). */
+const LEAVE_MS = 1000;
 
 /**
  * Новая жизнь с ценой и подтверждением. onStarted вызывается после
@@ -33,6 +37,8 @@ export function useBeBorn(nav: Nav, active: boolean, onStarted: (iso?: string) =
   const wanted = useRef<string | undefined>(undefined);
   const begin = useCallback(async () => {
     const iso = wanted.current;
+    // Сейчас планета полетит: графика людей подождёт, пока она на месте.
+    hold(LEAVE_MS);
     if (await start(iso)) onStarted(iso);
   }, [start, onStarted]);
 
@@ -41,7 +47,7 @@ export function useBeBorn(nav: Nav, active: boolean, onStarted: (iso?: string) =
     if (!active || busy) return;
     wanted.current = typeof iso === 'string' ? iso : undefined;
     const s = adapter.getSnapshot();
-    if (s.status !== 'ready' || !s.meta?.canStartLife) return;
+    if (s.status !== 'ready' || !s.meta) return;
     if (s.resume) { setGuardOpen(true); return; }
     void begin();
   }, [active, busy, adapter, begin]);
@@ -50,7 +56,8 @@ export function useBeBorn(nav: Nav, active: boolean, onStarted: (iso?: string) =
     open: guardOpen && active,
     resume: snap.resume,
     cost: meta?.lifeCost ?? null,
-    canStart: !!meta?.canStartLife && !busy,
+    ad: !!meta?.lifeByAd || !!wanted.current,
+    canStart: !!meta && !busy,
     onKeep: () => { setGuardOpen(false); onContinue(); },
     onNew: () => { setGuardOpen(false); void begin(); },
     onClose: closeGuard,
@@ -61,15 +68,15 @@ export function useBeBorn(nav: Nav, active: boolean, onStarted: (iso?: string) =
     request,
     guard,
     meta,
-    /** Хватает ли энергии (кнопка недоступна, если нет). */
-    canStart: !!meta?.canStartLife,
+    /** Мета-слой загружен. Энергия не ограничивает: без неё жизнь начинается за рекламу. */
+    canStart: !!meta,
     cost: meta?.lifeCost ?? null,
   };
 }
 
 /** Окно подтверждения: начатая жизнь остановится и уйдёт в непрожитые. */
-export function NewLifeGuard({ open, resume, cost, canStart, onKeep, onNew, onClose }: {
-  open: boolean; resume: ResumeVM; cost: number | null; canStart: boolean; onKeep: () => void; onNew: () => void; onClose: () => void;
+export function NewLifeGuard({ open, resume, cost, ad, canStart, onKeep, onNew, onClose }: {
+  open: boolean; resume: ResumeVM; cost: number | null; ad: boolean; canStart: boolean; onKeep: () => void; onNew: () => void; onClose: () => void;
 }) {
   const textId = useId();
   // Escape закрывает окно через общий «Назад» в Popup (onClose).
@@ -89,7 +96,7 @@ export function NewLifeGuard({ open, resume, cost, canStart, onKeep, onNew, onCl
             <ChunkyButton tone="green" className="nlg__keep" onClick={onKeep} aria-describedby={textId}>{t('hub.guard.keep')}</ChunkyButton>
             <button type="button" className="soft-btn nlg__new" onClick={onNew} disabled={!canStart}>
               <span>{t('hub.guard.new')}</span>
-              {cost != null && <CostBadge cost={cost} />}
+              {cost != null && <CostBadge cost={cost} ad={ad} />}
             </button>
           </div>
         </div>

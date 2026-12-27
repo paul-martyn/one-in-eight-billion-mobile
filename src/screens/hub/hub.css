@@ -1,7 +1,7 @@
 /* «9 · Hub between lives» (HubCute холста, версия «как старт») в кадре 393 × H.
    Сверху шестерёнка 46 и плашки валют (src/ui/meta), под экраном — общая планета 280,
    облачко, счётчики, «Be Born!» 196 × 70 с ценой, меню из трёх вкладок-папок над
-   полосой цвета открытой вкладки (80 + 44). Места по высоте считает layHub. */
+   тонкой полосой цвета открытой вкладки (hubNav). Места по высоте считает layHub. */
 .hub {
   color: var(--color-ink);
   /* Появление (hubArrive): сверху вниз, затем счётчики и меню, кнопка последней. */
@@ -19,14 +19,12 @@
 }
 .hub[data-shown] .hub__top { opacity: 1; transform: none; }
 .hub__gear {
-  position: absolute; left: 8px; top: 0; width: 46px; height: 46px; padding: 0; border: none; background: none;
-  display: flex; align-items: center; justify-content: center; transition: transform 140ms var(--ease-screen);
+  position: absolute; left: 10px; top: 0; width: 46px; height: 46px; padding: 0; border: none; background: none;
+  display: flex; align-items: center; justify-content: center;
 }
-.hub__gear svg { display: block; overflow: visible; }
-.hub__gear:active:not(:disabled) { transform: translateY(2px) scale(0.96); }
-.hub__meta { position: absolute; left: 60px; right: 10px; top: 8px; }
-.hub__meta .meta-pill__value { font-size: 14px; }
-.hub__meta .meta-refill { left: 12px; right: -12px; top: 31px; font-size: 12px; line-height: 14px; }
+.hub__gear img { display: block; overflow: visible; }
+.hub__meta { position: absolute; left: 70px; right: 16px; top: 10px; }
+.hub__meta .meta-refill { top: 29px; font-size: 12px; line-height: 14px; }
 
 /* Середина: облачко и счётчики «съезжаются» к планете, кнопка появляется последней */
 .hub__mid {
@@ -127,5 +125,4 @@
 .hub[data-country='shown'] .hub-country__born { opacity: 1; visibility: visible; transform: none; transition-delay: 0.05s, 0.05s, 0s; }
 .hub[data-country='shown'] .hub-country__back { opacity: 1; visibility: visible; transform: none; transition-delay: 0.1s, 0.1s, 0s; }
 .hub[data-country='shown'] .hub-country__born:active:not(:disabled), .hub[data-country='shown'] .hub-country__back:active:not(:disabled) { transform: translateY(2px) scale(0.97); transition: transform 140ms var(--ease-screen); }
-.hub-country__ad { right: -11px; top: -11px; }
 .hub-country__wait { position: absolute; left: 24px; right: 24px; margin: 0; font-size: 12px; font-weight: 600; line-height: 15px; color: var(--color-muted); }

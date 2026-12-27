@@ -21,6 +21,7 @@ import { CtaButton } from '../../ui/frame/parts';
 import { useReducedMotion } from '../../ui/motionPrefs';
 import { layCert } from '../layouts';
 import type { ScreenProps } from '../registry';
+import { GameIcon } from '../../ui/gameIcons';
 import { RerollButton } from '../roll/RerollButton';
 import { usePeopleDrawn } from '../../ui/people/warm';
 import { spendReroll } from '../roll/rerolls';
@@ -36,8 +37,8 @@ const POP = `cubic-bezier(${(spec.easing.pop as number[]).join(',')})`;
 const GLIDE = `cubic-bezier(${(spec.easing.glide as number[]).join(',')})`;
 /** Рождение начинается, когда малыш и родители нарисованы, но не позже, мс. */
 const DRAWN_CAP_MS = 4000;
-/** Задержка начала рождения после перехода с рулетки (screen.birth). */
-const LEAD_MS = spec.screenTransitions.find(x => x.id === 'screen.birth')?.durationMs ?? 240;
+/** Рождение начинается, пока страна ещё гаснет (screen.birth): пустого экрана между ними нет. */
+const LEAD_MS = 40;
 
 /**
  * Сколько знаков помещает поле при полном кегле: [кегль, знаков, наименьший кегль] (Courier ≈ 0,6 em
@@ -367,11 +368,7 @@ function CertificateView({ cert, filled, lead, nav, onReroll, rerolling }: { cer
         {!done && <button type="button" className="cx-skip" tabIndex={-1} aria-label={t('certificate.skipLabel')} onClick={skip} />}
 
         <button type="button" className="side-btn cx-odds" style={{ top: L.cta + 3, ...footStyle(0.35, 0.65) }} onClick={() => nav.go({ id: 'birthOdds' })} disabled={busy || rerolling} aria-label={t('cert.odds')}>
-          <svg width="34" height="31" viewBox="0 0 24 22" aria-hidden="true">
-            <rect x="2" y="10" width="5" height="10" rx="1.5" fill="#6f8cff" stroke="#7b4b2a" strokeWidth="1.6" />
-            <rect x="9.5" y="3" width="5" height="17" rx="1.5" fill="#ffc23d" stroke="#7b4b2a" strokeWidth="1.6" />
-            <rect x="17" y="7" width="5" height="13" rx="1.5" fill="#ff6f8a" stroke="#7b4b2a" strokeWidth="1.6" />
-          </svg>
+          <GameIcon name="stats" size={36} />
         </button>
         <CtaButton className="cx-start" style={{ top: L.cta, ...footStyle(0.3, 0.55) }} label={t('cert.start')} onClick={start} disabled={busy || rerolling} />
         <RerollButton className="cx-again" style={{ top: L.cta + 3, ...footStyle(0.35, 0.65) }} onClick={onReroll} disabled={busy || rerolling} />

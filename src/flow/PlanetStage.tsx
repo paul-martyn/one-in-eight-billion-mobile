@@ -2,20 +2,20 @@
 // вместе с «бумагой» под этими экранами. Экраны над ней прозрачные и пропускают
 // касания; при переходе между ними планета перелетает на новое место и
 // продолжает вращаться (Prototype холста, stage). После других экранов планета
-// просто появляется на своём месте вместе с новым экраном. На рулетке планета получает
+// вырастает на своём месте вместе с новым экраном. На рулетке планета получает
 // страну и место рождения, уже выбранные core («судьба»), и садится на них.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAdapter, useSnapshot } from '../adapters/useGame';
 import { t, useLocale } from '../i18n';
 import { rollVM } from '../adapters/vm/roll';
-import { extrasOf, hasPlanet, layHub, layHubCountry, layRoll, planetPlace } from '../screens/layouts';
+import { extrasOf, hasPlanet, layHubCountry, layRoll, planetPlace } from '../screens/layouts';
 import { capFirst } from '../screens/start/shared';
 import { Frame, useFrame } from '../ui/frame/Frame';
 import { Planet } from '../ui/planet/Planet';
 import { planetBus } from '../ui/planet/bus';
 import type { FlowState, ScreenId, TransitionKind } from './flow';
 
-export const GLIDE_MS = 750;
+export const GLIDE_MS = 600;
 
 export function PlanetStage({ flow, kind }: { flow: FlowState; kind: TransitionKind }) {
   const frame = useFrame();
@@ -39,7 +39,6 @@ export function PlanetStage({ flow, kind }: { flow: FlowState; kind: TransitionK
   const place = planetPlace(at, frame, extras);
   // Возврат после других экранов: планета сразу на месте и проявляется вместе с новым экраном.
   const back = curP && !!prev && !prevP;
-  const hubBar = layHub(frame, extras).bar;
   // Место рождения текущей жизни — для броска планеты (читается раз на жизнь).
   const onRoll = at === 'roll';
   const roll = layRoll(frame);
@@ -85,8 +84,6 @@ export function PlanetStage({ flow, kind }: { flow: FlowState; kind: TransitionK
           diveY={onRoll ? roll.diveY : onHub ? country.diveY : 0}
           diveR={onRoll ? roll.diveR : onHub ? country.diveR : 150}
           page="host"
-          coinAt={`188,${hubBar + 21}`}
-          gemAt={`301,${hubBar + 21}`}
           bus={planetBus}
           names={names}
           pixelScale={frame.k}

@@ -15,20 +15,20 @@
 }
 .rl-name[data-on] { opacity: 1; transform: none; }
 
-/* Орбита с надписью и палец-подсказка: уходят, как только бросок начался */
+/* Орбита с надписью и палец-подсказка: проявляются, когда планета почти на месте; уходят, как только бросок начался */
 .rl-orbit { position: absolute; left: 0; top: 0; width: 393px; height: 852px; transform-origin: 0 0; pointer-events: none; opacity: 0; transition: opacity 0.3s ease; }
-.rl-orbit[data-on] { opacity: 1; }
-.rl-orbit > svg { position: absolute; left: 0; top: 0; overflow: visible; }
-.rl-txt { font-family: var(--font-display); }
+.rl-orbit[data-on] { opacity: 1; transition-delay: var(--duration-medium); } /* планета почти долетела или почти отъехала */
+.rl-orbit__art { position: absolute; }
 .rl-hand-box { position: absolute; left: 0; top: 0; width: 40px; height: 40px; opacity: 0; transition: opacity 0.3s ease; }
 .rl-hand-box[data-on] { opacity: 1; }
 .rl-hand { position: absolute; left: 0; top: 0; width: 40px; height: 40px; opacity: 0; transform-origin: 18px 5.6px; will-change: transform; }
 .rl-hand svg { display: block; overflow: visible; filter: drop-shadow(0 3px 3px rgba(90, 52, 24, 0.28)); }
 
-/* Кнопки: Spin! до броска, Meet me! и переброс — когда планета села */
+/* Кнопки: «Назад» и Spin! до броска, Meet me! и переброс — когда планета села */
 .rl-cta { position: absolute; left: 98.5px; }
-.rl-spin { transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s linear 0s; }
-.rl:not([data-phase='idle']) .rl-spin { opacity: 0; visibility: hidden; transform: scale(0.9); transition-delay: 0s, 0s, 0.3s; }
+.rl-back { left: 18.5px; }
+.rl-first { transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s linear 0s; }
+.rl:not([data-phase='idle']) .rl-first { opacity: 0; visibility: hidden; transform: scale(0.9); transition-delay: 0s, 0s, 0.3s; }
 .rl-meet, .rl-again {
   opacity: 0; visibility: hidden; transform: translateY(10px);
   transition: opacity 0.6s ease, transform 0.6s ease, visibility 0s linear 0.6s;

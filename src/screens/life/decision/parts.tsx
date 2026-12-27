@@ -4,7 +4,8 @@ import { t } from '../../../i18n';
 import type { AnswerValue, AnswerVM } from '../../../adapters/vm/answers';
 import { useBack } from '../../../flow/useBack';
 import { AnswerChips } from '../parts/StatChips';
-import { BangSticker, GlobeArt, NoteGlyph } from './art';
+import { BangSticker } from '../../../ui/BangSticker';
+import { GlobeArt, NoteGlyph } from './art';
 
 export type Question = { id: string; title: string; body: string; note: string; fact: string; famLine: string };
 

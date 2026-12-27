@@ -4,6 +4,8 @@
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
 import { t, formatNumber } from '../../i18n';
 import { usePlanetCounts } from '../planet/bus';
+import { GameIcon } from '../gameIcons';
+import { AdGlyph } from '../meta/metaIcons';
 import { BabyGlyph, SkullGlyph } from '../planet/glyphs';
 import { fitAll, fitCount, fitSize, useFontsReady, type Field } from './fit';
 import logo from './logo/logo.svg';
@@ -23,25 +25,63 @@ export function CtaText({ children, field = CTA_FIT, width = 168 }: { children: 
   );
 }
 
-/** Основная кнопка макета. cost — цена в энергии на уголке (Be Born! в хабе). Красная — опасное действие, только последним шагом в окне подтверждения (дизайн-код, 15 ноября 2026). */
-export function CtaButton({ label, tone = 'yellow', cost, className = '', children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; tone?: 'yellow' | 'green' | 'red'; cost?: ReactNode }) {
+const SUB_FIT: Field = [168, 17, 11];
+
+/** Две строки в той же кнопке: действие и к чему оно относится («Родиться!» и страна). */
+function CtaTextTwo({ label, sub }: { label: string; sub: string }) {
+  useFontsReady();
+  const row = (text: string, y: number, size: number, outline: number) => {
+    const common = { x: 84, textAnchor: 'middle' as const, dominantBaseline: 'central' as const, fontSize: size, fontWeight: 700, stroke: '#5a3418', strokeWidth: outline, strokeLinejoin: 'round' as const };
+    return (
+      <>
+        <text {...common} y={y + 1.5} fill="#5a3418">{text}</text>
+        <text {...common} y={y} fill="#ffffff" paintOrder="stroke">{text}</text>
+      </>
+    );
+  };
+  return (
+    <svg className="cta__text cta__text--two" width="168" height="52" viewBox="0 0 168 52" aria-hidden="true">
+      {row(label, 15, fitSize(label, [160, 23, 15]), 3)}
+      {row(sub, 38, fitSize(sub, SUB_FIT), 3)}
+    </svg>
+  );
+}
+
+/** Основная кнопка макета. sub — вторая строка надписи. cost — язычок с ценой под кнопкой (Be Born! в хабе). Красная — опасное действие, только последним шагом в окне подтверждения (дизайн-код, 15 ноября 2026). */
+export function CtaButton({ label, tone = 'yellow', sub, cost, className = '', children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; tone?: 'yellow' | 'green' | 'red'; sub?: string; cost?: ReactNode }) {
   return (
     <button type="button" className={`cta ${tone === 'green' ? 'cta--green' : tone === 'red' ? 'cta--red' : ''} ${className}`} aria-label={label} {...rest}>
-      <CtaText>{label}</CtaText>
+      {sub ? <CtaTextTwo key={sub} label={label} sub={sub} /> : <CtaText>{label}</CtaText>}
       {cost}
       {children}
     </button>
   );
 }
 
-/** Цена в энергии на уголке кнопки: молния и число. */
-export function CtaCost({ n, label }: { n: number; label: string }) {
+/**
+ * Язычок под кнопкой — общий для всей игры: сколько стоит нажатие или сколько осталось. Выходит из-под
+ * нижнего края и нажимается вместе с кнопкой.
+ */
+export function Tongue({ children }: { children: ReactNode }) {
+  return <span className="tongue" aria-hidden="true">{children}</span>;
+}
+
+/** Язычок с ценой: энергия (число и молния); энергии нет — реклама. */
+export function CtaCost({ n, ad = false }: { n: number; ad?: boolean }) {
   return (
-    <span className="cta__cost">
-      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 L5 13.5 H11 L9.5 22 L19 9.5 H12.8 Z" fill="#ffd75a" stroke="#5a3418" strokeWidth="2" strokeLinejoin="round" /></svg>
-      <span aria-hidden="true">{n}</span>
-      <span className="sr-only">{label}</span>
-    </span>
+    <Tongue>
+      {ad ? (
+        <>
+          <AdGlyph />
+          <span>{t('roll.ad')}</span>
+        </>
+      ) : (
+        <>
+          <span>{n}</span>
+          <GameIcon name="energy" size={16} />
+        </>
+      )}
+    </Tongue>
   );
 }
 
@@ -84,7 +124,7 @@ function CountBox({ kind, n, size, word }: { kind: 'born' | 'died'; n: string; s
         <path d={BOX} fill="none" stroke={born ? '#e09aae' : '#ab97e6'} strokeWidth="2" strokeLinejoin="round" />
       </svg>
       <div className="since__top">
-        {born ? <BabyGlyph size={40} /> : <SkullGlyph size={38} />}
+        {born ? <BabyGlyph size={34} /> : <SkullGlyph size={34} />}
         <b className="since__num" style={{ fontSize: size }}>{n}</b>
       </div>
       <span className={`since__word since__word--${kind}`} style={{ fontSize: fitSize(word, WORD_FIT) }}>{word}</span>

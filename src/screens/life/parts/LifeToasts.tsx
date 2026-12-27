@@ -2,8 +2,7 @@
 // решения», потеря работы, ошибка события. Тексты — строки оригинала
 // (frame0 207845-207907); сообщение уходит само через 5 с, как toast(…, 5e3).
 // 'spend' (итог покупки листа «Spend & invest») показывает окно результата
-// вкладки, а 'noEnergy' — строка ожидания на экранах старта; здесь они не
-// всплывают и тихо снимаются тем же сроком.
+// вкладки; здесь он не всплывает и тихо снимается тем же сроком.
 import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { t } from '../../../i18n';
@@ -15,7 +14,7 @@ import { useReducedMotion } from '../../../ui/motionPrefs';
 const SHOW_MS = 5000;
 
 /** Сообщения, которые экран жизни показывает сам (остальные видны в другом месте). */
-const shown = (n: Notice) => n.kind !== 'spend' && n.kind !== 'noEnergy';
+const shown = (n: Notice) => n.kind !== 'spend';
 
 export function LifeToasts({ notices, ended = false }: { notices: Notice[]; ended?: boolean }) {
   // После смерти экран занимает окно «Life ended»: сообщения не всплывают поверх него.
@@ -93,8 +92,6 @@ function noticeText(n: Notice, x: LifeNoticeTexts | null): string {
     // Не показываются (см. shown): на случай прямого вызова — нейтральные строки.
     case 'spend':
       return t('life.notice.spend');
-    case 'noEnergy':
-      return t('life.notice.noEnergy');
     case 'coreError':
       return t('life.notice.coreError');
   }

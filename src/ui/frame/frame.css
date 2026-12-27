@@ -16,6 +16,15 @@
 .over-planet [role='dialog'], .over-planet [data-hit], .over-planet .popup-layer { pointer-events: auto; }
 .over-planet [inert], .over-planet [inert] * { pointer-events: none; }
 
+/* Картинка иконки игры (src/ui/gameIcons.tsx): место задаёт разметка, сжиматься нельзя. */
+.game-icon { display: block; flex: none; }
+
+/* Нажатие на игровой значок (src/ui/tapBounce.ts): сжался, подпрыгнул, встал. */
+.tap-bounce-a { animation: tap-bounce-a var(--duration-medium) ease-out; }
+.tap-bounce-b { animation: tap-bounce-b var(--duration-medium) ease-out; }
+@keyframes tap-bounce-a { 0% { transform: scale(1); } 22% { transform: scale(0.8); } 52% { transform: scale(1.2); } 76% { transform: scale(0.95); } 100% { transform: scale(1); } }
+@keyframes tap-bounce-b { 0% { transform: scale(1); } 22% { transform: scale(0.8); } 52% { transform: scale(1.2); } 76% { transform: scale(0.95); } 100% { transform: scale(1); } }
+
 /* Основная кнопка макета: 196 × 70, радиус 20, белая надпись с контуром (SVG, как на холсте). */
 .cta {
   display: flex; align-items: center; justify-content: center; width: 196px; height: 70px; padding: 0 14px;
@@ -28,10 +37,13 @@
 .cta:active:not(:disabled) { transform: translateY(2px) scale(0.97); }
 .cta:disabled { filter: grayscale(0.6) opacity(0.6); }
 .cta__text { display: block; overflow: visible; }
-.cta__cost {
-  position: absolute; right: -12px; top: -12px; display: inline-flex; align-items: center; gap: 1px; height: 26px; padding: 0 8px 0 4px;
-  border: 2px solid var(--color-line); border-radius: 13px; background: var(--color-white); box-shadow: 0 2px 0 rgba(90, 52, 24, 0.25);
-  font-size: 14px; font-weight: 700; line-height: 1; color: var(--color-ink);
+.cta__text--two { animation: cta-two var(--duration-state) var(--ease-pop); }
+@keyframes cta-two { from { transform: scale(0.85); } }
+/* Язычок (цена, реклама, остаток): выходит из-под нижнего края кнопки по центру и нажимается вместе с ней. */
+.tongue {
+  position: absolute; left: 50%; top: 100%; width: 112px; height: 26px; margin: 2px 0 0 -56px; display: flex; align-items: center; justify-content: center; gap: 7px;
+  border: 2px solid var(--color-act-line); border-top: none; border-radius: 0 0 14px 14px; background: var(--color-card);
+  font-size: 18px; font-weight: 700; line-height: 1; color: var(--color-ink);
 }
 
 /* Облачко под планетой (хвост вверх) и счётчики «с открытия игры» — общие для старта и хаба. */
@@ -83,13 +95,9 @@
 .side-btn:disabled { filter: grayscale(0.5) opacity(0.7); }
 .side-btn svg { display: block; overflow: visible; }
 .side-btn--green { border-color: #2f5a17; background: var(--color-cta-green); box-shadow: inset 0 -5px 0 rgba(30, 70, 10, 0.25), inset 0 4px 0 rgba(255, 255, 255, 0.45); }
+/* Сколько раз ещё можно нажать, а потом значок рекламы: кружок на правом верхнем углу. */
 .side-btn__n {
-  position: absolute; right: -10px; top: -10px; min-width: 26px; height: 26px; padding: 0 6px; display: flex; align-items: center; justify-content: center;
+  position: absolute; right: -10px; top: -10px; min-width: 28px; height: 26px; padding: 0 2px; display: flex; align-items: center; justify-content: center;
   border: 2px solid #2f5a17; border-radius: 13px; background: var(--color-white); box-shadow: 0 2px 0 rgba(30, 70, 10, 0.25);
-  font-size: 14px; font-weight: 700; line-height: 1; color: #2f5a17; font-variant-numeric: tabular-nums;
-}
-.side-btn__ad {
-  position: absolute; right: -11px; top: -11px; display: inline-flex; align-items: center; gap: 2px; height: 22px; padding: 0 6px 0 5px;
-  border: 2px solid #2f5a17; border-radius: 8px; background: var(--color-white); box-shadow: 0 2px 0 rgba(30, 70, 10, 0.25);
-  font-size: 11.5px; font-weight: 700; line-height: 1; color: #2f5a17;
+  font-size: var(--font-size-body); font-weight: 700; line-height: 1; color: #2f5a17; font-variant-numeric: tabular-nums;
 }

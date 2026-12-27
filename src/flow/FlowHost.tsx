@@ -31,8 +31,8 @@ export type Nav = {
 
 type Pose = { opacity?: number; x?: string; y?: string; scale?: number; filter?: string };
 const GLIDE = spec.screenTransitions.find(x => x.id === 'screen.glide');
-const GLIDE_IN = { duration: (GLIDE?.enter?.durationMs ?? 460) / 1000, delay: (GLIDE?.enter?.delayMs ?? 220) / 1000 };
-const GLIDE_OUT = { duration: (GLIDE?.exit?.durationMs ?? 320) / 1000 };
+const GLIDE_IN = { duration: (GLIDE?.enter?.durationMs ?? 320) / 1000, delay: (GLIDE?.enter?.delayMs ?? 120) / 1000 };
+const GLIDE_OUT = { duration: (GLIDE?.exit?.durationMs ?? 200) / 1000 };
 const EASE: Record<string, Easing> = {
   fade: 'easeInOut', tab: 'easeInOut', zoom: 'easeOut', glide: spec.easing.ease as [number, number, number, number], birth: spec.easing.ease as [number, number, number, number],
   rise: spec.easing.screen as [number, number, number, number],
@@ -51,7 +51,11 @@ function poses(kind: TransitionKind): { enterFrom: Pose; enterTo: Pose; leaveTo:
   }
 }
 
-const key = (s: Screen) => (s.id === 'life' ? 'life' : s.id);
+/**
+ * Ключ слоя. Экран над общей планетой, уходя, остаётся тем же экраном: гаснет таким, каким был, а не
+ * открывается заново под прозрачностью. Жизнь одна на все вкладки; прочие уходят отдельным слоем.
+ */
+const key = (s: Screen, since: number, leaving = 0) => (hasPlanet(s.id) ? `${s.id}-${since}` : leaving ? `leave-${s.id}-${leaving}` : `cur-${s.id}`);
 
 /**
  * Как переход выглядит. Между экранами с общей планетой — glide (интерфейсы сменяются,
@@ -131,8 +135,8 @@ export function FlowHost() {
       <i ref={probeRef} className="frame-probe" aria-hidden="true" />
       <FrameProvider value={frame}>
         <PlanetStage flow={flow} kind={kind} />
-        {flow.leaving && <Layer key={`leave-${key(flow.leaving)}-${flow.seq}`} flow={flow} kind={kind} screen={flow.leaving} leaving nav={nav} onDone={settle} />}
-        <Layer key={`cur-${key(flow.screen)}`} flow={flow} kind={kind} screen={flow.screen} leaving={false} nav={nav} onDone={settle} />
+        {flow.leaving && <Layer key={key(flow.leaving, flow.leavingSince, flow.seq)} flow={flow} kind={kind} screen={flow.leaving} leaving nav={nav} onDone={settle} />}
+        <Layer key={key(flow.screen, flow.since)} flow={flow} kind={kind} screen={flow.screen} leaving={false} nav={nav} onDone={settle} />
       </FrameProvider>
     </div>
   );

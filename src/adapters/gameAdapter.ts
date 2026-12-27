@@ -7,6 +7,7 @@
 //   фиксированной длины (1/60 с реального времени), поэтому исход не зависит
 //   от частоты кадров. Время идёт только когда интерфейс открыл экран жизни
 //   без перекрывающих окон и вкладка видима.
+import { holdLeft } from '../app/pace.ts';
 import type { CoreHost } from '../core/runtime';
 import { CoreEntropy } from '../core/entropy.ts';
 import * as cmd from './commands.ts';
@@ -23,7 +24,7 @@ import {
 export const STEP_SECONDS = 1 / 60;
 const MAX_FRAME_SECONDS = 0.25; // как frame0: t = min(0.25, Δ)
 
-export type Notice = { id: number; kind: 'ffStopped' | 'jobLost' | 'coreError' | 'saved' | 'focusPause' | 'noEnergy' | 'spend'; detail?: string };
+export type Notice = { id: number; kind: 'ffStopped' | 'jobLost' | 'coreError' | 'saved' | 'focusPause' | 'spend'; detail?: string };
 export type LifePhase = 'none' | 'birth' | 'life' | 'dead';
 export type Snapshot = {
   version: number;
@@ -89,6 +90,8 @@ export class GameAdapter {
   private lastFrame = 0;
   private acc = 0;
   private certNo: string | null = null;
+  /** Плата за начатое рождение и записи до него (cancelBirth). */
+  private beforeBirth: { paid: 'energy' | 'ad' | null; stored: [string, unknown][] } | null = null;
   private journalCache = new WeakMap<object, JournalEntryVM>();
   private noticeSeq = 0;
   private lastPhase: LifePhase = 'none';
@@ -166,7 +169,7 @@ export class GameAdapter {
 
   /**
    * Новая жизнь. expectLifeSeq защищает от двойного нажатия.
-   * opts.iso — родиться в выбранной стране («Be born here», переброс ребёнка);
+   * opts.iso — родиться в выбранной стране («Be born here», переброс ребёнка): за рекламу, энергия не тратится;
    * opts.free — без энергии: переброс уже начатого рождения (мета-слой: первые
    * перебросы бесплатны, дальше — за рекламу; пока рекламы нет, тоже бесплатно).
    */
@@ -176,11 +179,11 @@ export class GameAdapter {
     const T = host.top;
     // Переброс возможен только из начатого рождения.
     if (opts.free && T.S?.phase !== 'birth') return false;
-    // Новая жизнь стоит энергии (мобильная мета-экономика).
-    if (!opts.free && (!this.meta || !this.meta.spendLife(host.now()))) {
-      this.notice('noEnergy');
-      return false;
-    }
+    if (!opts.free && !this.meta) return false;
+    // Новая жизнь стоит энергии, без неё или в выбранной стране — рекламы (мобильная мета-экономика).
+    const paid = opts.free ? null : this.meta!.payLife(host.now(), !!opts.iso);
+    // Что вернуть, если от рождения откажутся (cancelBirth). Переброс: первое рождение уже показано, плата не возвращается.
+    this.beforeBirth = paid ? { paid, stored: this.storedLives() } : this.beforeBirth && { ...this.beforeBirth, paid: null };
     try {
       if (cmd.startNeedsEra(T)) await new Promise<void>((resolve, reject) => T.eraLoad().then(resolve, reject));
       this.certNo = null;
@@ -198,7 +201,8 @@ export class GameAdapter {
       this.pumpTimers();
       return true;
     } catch (error) {
-      if (!opts.free) this.meta?.refundLife();
+      if (paid) this.meta?.refundLife(paid);
+      this.beforeBirth = null;
       this.fail(error);
       return false;
     }
@@ -219,6 +223,32 @@ export class GameAdapter {
       this.certNo = cmd.revealCertificate(T);
       this.publish({ certificate: this.buildCertificate() });
     });
+  }
+
+  /**
+   * «Назад» с рулетки, пока планету не крутили: рождения как не было. Возвращаются энергия (кроме переброса:
+   * одно рождение за неё уже показано) и сохранённая жизнь, которую это рождение заменило.
+   */
+  cancelBirth(id: string): boolean {
+    const T = this.need().top;
+    if (!this.accept(id) || !T.S || T.S.phase !== 'birth' || this.certNo) return false;
+    return this.guard(() => {
+      const before = this.beforeBirth;
+      this.beforeBirth = null;
+      T.S = null;
+      T.UI.compsOn = false;
+      if (before) for (const [key, value] of before.stored) { if (value == null) T.lsDel(key); else T.lsSet(key, value); }
+      else T.lsDel(T.SAVE_KEY);
+      if (before?.paid) this.meta?.refundLife(before.paid);
+      this.replay = null;
+      this.publish({ lifeSeq: this.snap.lifeSeq + 1, resume: this.read(resumeVM), pastLives: this.read(pastLives), lifePhase: 'none', life: null, certificate: null, companionsReady: false });
+    });
+  }
+
+  /** Записи, которые меняет начало новой жизни: сохранённая жизнь, «непрожитые», счёт бросков. */
+  private storedLives(): [string, unknown][] {
+    const T = this.need().top;
+    return [T.SAVE_KEY, T.UNLIVED_KEY, T.UNL_N_KEY, T.ROLL_KEY].map(key => [key, T.lsGet(key, null)]);
   }
 
   beginLife(id: string): boolean {
@@ -723,9 +753,11 @@ export class GameAdapter {
     // Задачи core (ломтики сопутствующих жизней) выполняются между кадрами.
     const host = this.host;
     if (!host || host.timers.pending === 0) return;
+    const FRAME_GAP_MS = 14;
     const run = () => {
       try { host.drainTimers(); } catch (e) { this.fail(e); return; }
-      if (host.timers.pending > 0) setTimeout(run, 0);
+      // Ломтик занимает до 12 мс. Пока планета летит или крутится, между ломтиками остаётся место для кадра.
+      if (host.timers.pending > 0) setTimeout(run, holdLeft() > 0 ? FRAME_GAP_MS : 0);
     };
     setTimeout(run, 0);
   }

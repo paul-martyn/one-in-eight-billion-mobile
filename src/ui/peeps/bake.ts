@@ -7,6 +7,7 @@
 // Детали и правила генератора не меняются: слои снимаются с готовой разметки человека (bodyOf) прямо на устройстве.
 // Новые детали коллекции попадают сюда сами. От разметки нужны только группы ppCss: последняя группа — голова с лицом
 // и передними волосами, .pp-eyes — глаза, первая .pp-up (если есть) — задние волосы.
+import { whenStill } from '../../app/pace';
 import { BODY_BOX } from './peeps';
 
 /** Поля вокруг рамки тела, единиц генератора: пышные причёски и обводка выходят за рамку. */
@@ -179,10 +180,12 @@ async function pump(): Promise<void> {
   if (busy) return;
   busy = true;
   while (jobs.length) {
+    // Снимок занимает основной поток на десятки миллисекунд: пока планета летит или крутится, он ждёт.
+    await whenStill();
     const at = Math.max(0, jobs.findIndex(j => !j.idle));
     const job = jobs.splice(at, 1)[0]!;
     await job.run();
-    if (job.idle) await wait(IDLE_GAP);
+    await wait(job.idle ? IDLE_GAP : 0);
   }
   busy = false;
 }
