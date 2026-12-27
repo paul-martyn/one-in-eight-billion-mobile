@@ -56,17 +56,23 @@ export function openPose(p: Slot, height: number): { left: number; turn: number 
 
 /** Мысль: где у головы она начинается (доля роста) и насколько выше стоит верх карточки. */
 export const THOUGHT_AT = 0.24, THOUGHT_UP = 131;
+/** Наибольший рост героя и ширина его полуголовы при нём: в этом размере мысль нарисована один к одному. */
+const VIS_MAX = 188, HALF_FULL = 82;
+/** Место над головой: показатели и плитка фокуса. */
+const ABOVE = 144;
 
-export type HeroBox = { floor: number; vis: number; half: number; head: number; height: number; top: number };
+/** think — масштаб мысли: она всегда в одной пропорции к голове героя. */
+export type HeroBox = { think: number; floor: number; vis: number; half: number; head: number; height: number; top: number };
 /** Герой: ребёнок ниже взрослого, но не вдвое. scale — рост из генератора. */
 export function heroOf(s: Stage, scale: number): HeroBox {
-  const floor = s.H - (s.low ? 388 : 414), room = floor - s.statsTop - (s.low ? 28 : 44);
-  // Карточка с фокусом стоит у головы и не должна доставать до показателей.
-  const thought = (floor - s.statsTop - 40 - THOUGHT_UP) / (1 - THOUGHT_AT);
-  const vis = Math.min(Math.min(s.low ? 129 : 188, room) * (0.44 + 0.56 * scale), thought);
+  const floor = s.H - (s.low ? 388 : 414), air = floor - s.statsTop;
   // Рамка генератора с запасом под высокие причёски: сам человек занимает около 0,89 её высоты.
-  const unit = vis / ((BODY_BOX.h - 14 - 164 * (1 - scale)) * 0.89);
-  return { floor, vis, half: 65 * scale * unit, head: floor - vis, height: BODY_BOX.h * unit, top: floor - BODY_BOX.feet * unit };
+  const body = (BODY_BOX.h - 14 - 164 * (1 - scale)) * 0.89, head = (65 * scale) / body;
+  // Мысль стоит у головы и не должна доставать до показателей; она растёт и уменьшается вместе с героем.
+  const thought = (air - 40) / (1 - THOUGHT_AT + (THOUGHT_UP * head) / HALF_FULL);
+  const vis = Math.min(VIS_MAX * (0.44 + 0.56 * scale), air - ABOVE, thought);
+  const unit = vis / body, half = vis * head;
+  return { think: half / HALF_FULL, floor, vis, half, head: floor - vis, height: BODY_BOX.h * unit, top: floor - BODY_BOX.feet * unit };
 }
 
 /** Плитки фокуса вокруг героя: над головой и по бокам. */

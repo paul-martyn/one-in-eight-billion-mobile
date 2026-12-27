@@ -153,9 +153,9 @@
 /* ---- Два ответа: карточка ---- */
 .dc-duo { position: absolute; inset: 0; touch-action: pan-y; --dx: 0px; --p: 0; --l: 0; --r: 0; }
 .dc-halves, .dc-halves i { position: absolute; inset: 0; }
-.dc-halves i { transition: clip-path var(--duration-state) var(--ease-screen); }
-.dc-halves .is-l { background: var(--color-dec-side-a); clip-path: inset(0 calc((0.5 - var(--l) * 0.5 + var(--r) * 0.5) * 100%) 0 0); }
-.dc-halves .is-r { background: var(--color-dec-side-b); clip-path: inset(0 0 0 calc((0.5 + var(--l) * 0.5 - var(--r) * 0.5) * 100%)); }
+.dc-halves i { will-change: transform; transition: transform var(--duration-state) var(--ease-screen); }
+.dc-halves .is-l { background: var(--color-dec-side-a); right: -1px; transform: translateX(calc((var(--l) - var(--r) - 1) * 50%)); }
+.dc-halves .is-r { background: var(--color-dec-side-b); transform: translateX(calc((var(--l) - var(--r) + 1) * 50%)); }
 .dc-card {
   position: absolute; z-index: 2; left: 22px; right: 22px; top: calc(14px + var(--dc-top)); bottom: calc(174px + var(--dc-bottom)); display: flex; flex-direction: column; overflow: hidden;
   border: 2px solid var(--color-line); border-radius: 32px; background: var(--color-paper); transform-origin: 50% 100%;
@@ -174,8 +174,8 @@
 .dc-low { position: absolute; left: 22px; right: 22px; bottom: calc(14px + var(--dc-bottom)); height: 146px; }
 .dc-sides { display: flex; gap: 12px; height: 98px; transition: opacity var(--duration-fast); }
 .dc-side { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 0; color: var(--color-ink-dark); text-align: center; transition: transform var(--duration-state) var(--ease-pop), opacity var(--duration-fast); }
-.dc-side.is-l { transform: translateX(calc(var(--l) * 84px - var(--r) * 60px)) scale(calc(1 + var(--l) * 0.12)); opacity: calc(1 - var(--r) * 1.4); }
-.dc-side.is-r { transform: translateX(calc(var(--r) * -84px + var(--l) * 60px)) scale(calc(1 + var(--r) * 0.12)); opacity: calc(1 - var(--l) * 1.4); }
+.dc-side.is-l { transform: translateX(calc(var(--l) * 84px - var(--r) * 170px)) scale(calc(1 + var(--l) * 0.12)); opacity: calc(1 - var(--r) * 1.2); }
+.dc-side.is-r { transform: translateX(calc(var(--r) * -84px + var(--l) * 170px)) scale(calc(1 + var(--r) * 0.12)); opacity: calc(1 - var(--l) * 1.2); }
 .dc-side__in { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; padding: 0 4px; transition: transform var(--duration-state) var(--ease-pop); }
 [data-arm='l'] .dc-side.is-l .dc-side__in, [data-arm='r'] .dc-side.is-r .dc-side__in { transform: scale(1.07); }
 .dc-side .dc-label { max-width: 100%; text-wrap: balance; }
@@ -185,24 +185,17 @@
 .dc-side .dc-label[data-size='min'] { font-size: var(--font-size-caption); }
 .dc-why { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; font-size: var(--font-size-small); line-height: 1.25; text-align: center; transition: opacity var(--duration-fast); }
 .dc-why p { position: absolute; inset: 0; display: grid; place-items: center; text-wrap: balance; transition: opacity var(--duration-fast); }
-.dc-why .is-tip { opacity: calc(1 - (var(--l) + var(--r)) * 2.5); }
+.dc-why .is-tip { color: var(--color-muted); font-weight: 500; opacity: calc(1 - (var(--l) + var(--r)) * 2.5); }
 .dc-why .is-l { opacity: calc(var(--l) * 2 - 0.6); }
 .dc-why .is-r { opacity: calc(var(--r) * 2 - 0.6); }
 .dc-duo[data-arm=''] .dc-why .is-release { opacity: 0; }
 .dc-duo[data-drag] :is(.dc-card, .dc-side, .dc-why p, .dc-halves i) { transition: none; }
-.is-lean .dc-sides, .is-lean .dc-why { opacity: 0; pointer-events: none; }
-.dc-confirm {
-  position: absolute; left: 0; right: 0; bottom: 0; min-height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 10px 0 12px; text-align: center;
-  border: 2px solid var(--color-line); border-radius: 30px; opacity: 0; visibility: hidden; transform: translateY(12px) scale(0.96);
-  transition: transform var(--duration-state) var(--ease-screen), opacity var(--duration-fast), visibility 0s var(--duration-state);
-}
-.dc-confirm.is-l { background: var(--color-dec-panel-a); }
-.dc-confirm.is-r { background: var(--color-dec-panel-b); }
-[data-lean='l'] .dc-confirm.is-l, [data-lean='r'] .dc-confirm.is-r { z-index: 3; opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
-.dc-confirm__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 10px; padding: 0 16px; }
-.dc-confirm .dc-label { text-wrap: balance; }
-.dc-confirm p { padding: 3px 18px 0; font-size: var(--font-size-row); line-height: 1.25; text-wrap: balance; }
-.dc-confirm .dc-acts { margin-top: 10px; }
+/* Ответ выбран: карточка улетает (SwipeCard, toss), цвет ответа заливает весь экран. В конце полёта выбор применяется,
+   подпись гаснет, и этот один цвет растворяется, открывая «Жизнь». */
+.is-tossed .dc-why .is-release { opacity: 0; }
+.dc-layer.is-melting { background: none; }
+.is-melting .dc-low { opacity: 0; transition: opacity var(--duration-fast); }
+.is-melting .dc-halves { opacity: 0; transition: opacity var(--duration-choice) var(--ease-sine-in-out); }
 
 /* ---- Появление: чистый фон, герой, вопрос, точки, ответы по одному ---- */
 .dc { --dc-in: var(--duration-state); }
