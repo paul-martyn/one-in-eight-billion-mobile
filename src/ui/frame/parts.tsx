@@ -4,7 +4,7 @@
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
 import { t, formatNumber } from '../../i18n';
 import { usePlanetCounts } from '../planet/bus';
-import { BabyGlyph, SkullGlyph } from '../planet/glyphs';
+import { GameIcon } from '../gameIcons';
 import { fitAll, fitCount, fitSize, useFontsReady, type Field } from './fit';
 import logo from './logo/logo.svg';
 
@@ -38,7 +38,7 @@ export function CtaButton({ label, tone = 'yellow', cost, className = '', childr
 export function CtaCost({ n, label }: { n: number; label: string }) {
   return (
     <span className="cta__cost">
-      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 L5 13.5 H11 L9.5 22 L19 9.5 H12.8 Z" fill="#ffd75a" stroke="#5a3418" strokeWidth="2" strokeLinejoin="round" /></svg>
+      <GameIcon name="energy" size={16} />
       <span aria-hidden="true">{n}</span>
       <span className="sr-only">{label}</span>
     </span>
@@ -84,7 +84,7 @@ function CountBox({ kind, n, size, word }: { kind: 'born' | 'died'; n: string; s
         <path d={BOX} fill="none" stroke={born ? '#e09aae' : '#ab97e6'} strokeWidth="2" strokeLinejoin="round" />
       </svg>
       <div className="since__top">
-        {born ? <BabyGlyph size={40} /> : <SkullGlyph size={38} />}
+        <GameIcon name={kind} size={born ? 40 : 38} />
         <b className="since__num" style={{ fontSize: size }}>{n}</b>
       </div>
       <span className={`since__word since__word--${kind}`} style={{ fontSize: fitSize(word, WORD_FIT) }}>{word}</span>

@@ -16,6 +16,9 @@
 .over-planet [role='dialog'], .over-planet [data-hit], .over-planet .popup-layer { pointer-events: auto; }
 .over-planet [inert], .over-planet [inert] * { pointer-events: none; }
 
+/* Картинка иконки игры (src/ui/gameIcons.tsx): место задаёт разметка, сжиматься нельзя. */
+.game-icon { display: block; flex: none; }
+
 /* Основная кнопка макета: 196 × 70, радиус 20, белая надпись с контуром (SVG, как на холсте). */
 .cta {
   display: flex; align-items: center; justify-content: center; width: 196px; height: 70px; padding: 0 14px;

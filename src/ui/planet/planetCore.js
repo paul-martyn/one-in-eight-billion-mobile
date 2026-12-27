@@ -5,7 +5,9 @@
 // Данные (META, SHAPES, CODE, POOLS) пишет tools/planet/gen-planet-data.mjs из границ Natural
 // Earth 1:110m и таблицы стран движка. Вся случайность здесь декоративная (Math.random браузера).
 import { META, SHAPES, CODE, POOLS } from './planetData.js';
-import { BABY_SVGS, SKULL_SVG, COIN_SVG, GEM_SVG } from './planetIcons.js';
+import { BABY_SVGS, SKULL_SVG } from './planetIcons.js';
+import COIN_URL from '../../design/game-icons/dollars.webp';
+import GEM_URL from '../../design/game-icons/gems.webp';
 
 // The old dots' land mask is not carried over: the game uses the even grid only.
 var LAND = '';
@@ -257,10 +259,13 @@ function fineSet(W, ci, spacing) {
   return pointSet(list);
 }
 
-function svgImage(svg) {
+function urlImage(url) {
   var img = new Image();
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  img.src = url;
   return img;
+}
+function svgImage(svg) {
+  return urlImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
 }
 
 // A speech bubble and its tail in one outline.
@@ -441,7 +446,7 @@ class Component extends DCLogic {
     this.nextD = 0.6;
     this.lastBubble = 0;
     this.bornPending = this.mode() === 'roll' && (this.props.born === true || this.props.born === 'true');
-    this.icons = { born: BABY_SVGS.map(svgImage), died: [svgImage(SKULL_SVG)], coin: svgImage(COIN_SVG), gem: svgImage(GEM_SVG) };
+    this.icons = { born: BABY_SVGS.map(svgImage), died: [svgImage(SKULL_SVG)], coin: urlImage(COIN_URL), gem: urlImage(GEM_URL) };
     var self = this, bus = this.props.bus;
     if (bus && typeof bus.on === 'function') this.unsub = bus.on(function (type, p) { if (type === 'cmd') self.command(p); });
     this.last = performance.now();

@@ -12,7 +12,7 @@
 // затем уход интерфейса (hubLeave), затем рулетка.
 // После прожитой жизни — окно наград «A life lived» и Claim (./Rewards.tsx), бейдж
 // новых жизней на вкладке Lives (snapshot.meta.unseenLives; открытие вкладки — seeLives).
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import spec from '../../design/motion.json';
 import { t, numberLocale } from '../../i18n';
 import { useAdapter, useSnapshot } from '../../adapters/useGame';
@@ -21,6 +21,7 @@ import type { PastLifeVM } from '../../adapters/viewModels';
 import { SoftButton } from '../../ui/components';
 import { Frame, useFrame } from '../../ui/frame/Frame';
 import { CtaButton, CtaCost, Say, Since } from '../../ui/frame/parts';
+import { GameIcon } from '../../ui/gameIcons';
 import { MetaBar, NoEnergyLine } from '../../ui/meta/Meta';
 import { planetBus, usePlanetEvents } from '../../ui/planet/bus';
 import { useBack } from '../../flow/useBack';
@@ -64,19 +65,10 @@ const ROOT_VARS = {
   '--hub-nav-out': `${L.nav.delayMs}ms`,
 } as CSSProperties;
 
-const TABS: { key: HubTab; color: string; label: string; icon: ReactNode }[] = [
-  {
-    key: 'shop', color: '#8fd14f', label: 'hub.shop',
-    icon: (<><path d="M4.5 8.5h15l-1.3 12H5.8Z" fill="#ffffff" stroke="#5a3418" strokeWidth="1.8" strokeLinejoin="round" /><path d="M8.5 8.5V7a3.5 3.5 0 0 1 7 0v1.5" fill="none" stroke="#5a3418" strokeWidth="1.8" strokeLinecap="round" /><path d="M12 11.6l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3Z" fill="#5a3418" /></>),
-  },
-  {
-    key: 'world', color: '#ffd75a', label: 'hub.world',
-    icon: (<><circle cx="12" cy="12" r="9" fill="#ffffff" stroke="#5a3418" strokeWidth="1.8" /><path d="M5 8.5c2-.6 3.6.2 3.9 1.6.3 1.5-.9 2.3-2.2 2.6-1 .2-1.5 1.2-2.3 1.6M13 3.4c-.3 1.6.8 2.4 2.3 2.6 1.4.2 2.6 1 2.3 2.6-.2 1.2-1.6 1.5-2 2.6-.4 1.2.6 2.4-.2 3.6M9.5 20.4c.2-1.4 1-2.6 2.4-2.8" fill="none" stroke="#5a3418" strokeWidth="1.6" strokeLinecap="round" /></>),
-  },
-  {
-    key: 'lives', color: '#b48cff', label: 'hub.lives',
-    icon: (<><rect x="4.5" y="3" width="15" height="18.5" rx="2.5" fill="#ffffff" stroke="#5a3418" strokeWidth="1.8" /><path d="M8 3.5v17.5" stroke="#5a3418" strokeWidth="1.6" /><path d="M14 9.4c.9-1.6 3.5-1.2 3.5.8 0 1.6-2 2.8-3.5 4-1.5-1.2-3.5-2.4-3.5-4 0-2 2.6-2.4 3.5-.8Z" fill="#ff6b6b" stroke="#5a3418" strokeWidth="1.3" strokeLinejoin="round" /></>),
-  },
+const TABS: { key: HubTab; color: string; label: string }[] = [
+  { key: 'shop', color: '#8fd14f', label: 'hub.shop' },
+  { key: 'world', color: '#ffd75a', label: 'hub.world' },
+  { key: 'lives', color: '#b48cff', label: 'hub.lives' },
 ];
 
 export function HubScreen({ nav, active }: ScreenProps) {
@@ -161,7 +153,7 @@ export function HubScreen({ nav, active }: ScreenProps) {
       <Frame ref={rootRef}>
         <header className="hub__top" style={{ top: lay.bar }} inert={inert}>
           <button type="button" className="hub__gear" onClick={onSettings} disabled={leaving} aria-label={t('hub.settingsOpen')}>
-            <GearCute />
+            <GameIcon name="settings" size={40} />
           </button>
           {meta && <MetaBar className="hub__meta" meta={meta} progress={countUp} counts={reward.counts} pop={reward.landed} bump={caught} />}
         </header>
@@ -202,7 +194,7 @@ export function HubScreen({ nav, active }: ScreenProps) {
         {tab === 'shop' && (
           <section key="shop" data-hit="" className="hub__panel hub__shop" style={{ top: lay.panelTop, bottom: lay.panelBottom }} role="tabpanel" id={panelId('shop')} aria-labelledby={tabId('shop')} inert={inert}>
             <div className="hub-card">
-              <span className="hub-card__icon" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 24 24">{TABS[0]!.icon}</svg></span>
+              <span className="hub-card__icon" aria-hidden="true"><GameIcon name="shop" size={40} /></span>
               <p className="hub-card__eyebrow">{t('hub.shop')}</p>
               <h2 className="hub-card__title">{t('hub.shopTitle')}</h2>
               <p className="hub-card__body">{t('hub.shopBody')}</p>
@@ -256,7 +248,7 @@ export function HubScreen({ nav, active }: ScreenProps) {
                     style={{ background: x.color }}
                     onClick={() => pick(x.key)}
                   >
-                    <svg className="hub-tab__icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">{x.icon}</svg>
+                    <GameIcon name={x.key} size={28} className="hub-tab__icon" />
                     <span className="k-os hub-tab__label" aria-hidden="true">{t(x.label)}</span>
                     {x.key === 'lives' && reward.badge > 0 && (
                       <>
@@ -280,22 +272,6 @@ export function HubScreen({ nav, active }: ScreenProps) {
       </Frame>
       <NewLifeGuard {...born.guard} />
     </main>
-  );
-}
-
-/** Шестерёнка-значок настроек (HubCute, 2026-11-04): объёмная, без круглой кнопки под ней. */
-const GEAR = 'M14.57 6.92L14.98 3.10L21.02 3.10L21.43 6.92L23.41 7.74L26.40 5.33L30.67 9.60L28.26 12.59L29.08 14.57L32.90 14.98L32.90 21.02L29.08 21.43L28.26 23.41L30.67 26.40L26.40 30.67L23.41 28.26L21.43 29.08L21.02 32.90L14.98 32.90L14.57 29.08L12.59 28.26L9.60 30.67L5.33 26.40L7.74 23.41L6.92 21.43L3.10 21.02L3.10 14.98L6.92 14.57L7.74 12.59L5.33 9.60L9.60 5.33L12.59 7.74Z';
-function GearCute() {
-  return (
-    <svg width="40" height="40" viewBox="0 0 36 36" aria-hidden="true">
-      <defs><clipPath id="hub-gear"><path d={GEAR} /></clipPath></defs>
-      <path d={GEAR} transform="translate(0 2)" fill="#8d96b8" stroke="#5a3418" strokeWidth="2.2" strokeLinejoin="round" />
-      <path d={GEAR} fill="#c3cae3" />
-      <g clipPath="url(#hub-gear)"><circle cx="13.5" cy="12.5" r="13" fill="#e4e8f5" /><circle cx="20.5" cy="22" r="13.5" fill="#c3cae3" /></g>
-      <path d={GEAR} fill="none" stroke="#5a3418" strokeWidth="2.2" strokeLinejoin="round" />
-      <circle cx="18" cy="18" r="5.2" fill="#fff3d6" stroke="#5a3418" strokeWidth="2.2" />
-      <path d="M14.4 17.2a3.8 3.8 0 0 1 7.2 0" fill="none" stroke="#d7bd92" strokeWidth="2" strokeLinecap="round" />
-    </svg>
   );
 }
 
