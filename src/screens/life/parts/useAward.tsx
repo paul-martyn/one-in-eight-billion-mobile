@@ -19,7 +19,7 @@ export type Flight = { id: number; k: StatKey; d: number; from: Point; to: Point
 const RETURN_MS = 1000, FLY_MS = 820, GAP_MS = 260, LAND_EARLY_MS = 90, REST_MS = 450;
 /** Сколько ещё видны прилетевшие изменения. */
 const KEEP_MS = 1300;
-const SIZE = 34;
+const SIZE = 28;
 const NONE: AwardView = { held: {}, landed: {}, hot: {}, flying: false };
 
 const changes = (c: NonNullable<Snapshot['lastChoice']>) => c.entries.flatMap(e => e.fx.filter(f => f.d !== 0));

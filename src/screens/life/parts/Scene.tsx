@@ -55,7 +55,7 @@ export type StatFlash = Partial<Record<StatKey, { id: number; d: number }>>;
 const STATS: { key: StatKey; dy: number }[] = [
   { key: 'hl', dy: -3 }, { key: 'h', dy: 4 }, { key: 'sm', dy: 0 }, { key: 'so', dy: 18 },
 ];
-const SIZE = 58;
+const SIZE = 48;
 
 /** Показатель меняется плавно: число и заливка идут вместе. При входе на вкладку — сразу настоящее значение. */
 const CHANGE_MS = 450;

@@ -37,12 +37,12 @@ export function Journal({ journal, offset, freshFrom, reduced, lifeSeq, over = f
       </div>
       <div className="lb__tabs" role="tablist" aria-label={t('life.tabs')}>
         <TabButton id={`${id}-j`} panel={`${id}-pj`} on={shown === 'journal'} onClick={() => setTab('journal')}>
-          <LifeIcon name="journal" size={26} />
+          <LifeIcon name="journal" size={20} />
           <span>{t('life.tab.journal')}</span>
         </TabButton>
         {!over && (
           <TabButton id={`${id}-f`} panel={`${id}-pf`} on={shown === 'focus'} onClick={() => setTab('focus')}>
-            <LifeIcon name="focus" size={26} />
+            <LifeIcon name="focus" size={20} />
             <span>{t('life.tab.focusNone')}</span>
           </TabButton>
         )}

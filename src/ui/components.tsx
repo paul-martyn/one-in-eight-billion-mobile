@@ -104,12 +104,12 @@ export function StickerBar({ active, labels, badges, onSelect }: { active: TabId
             <div key={s.id} className={`sticker ${s.id === 'activities' ? 'sticker--wide' : ''} ${on ? 'is-on' : ''}`} style={{ left: `${((s.left + 32) / 393) * 100}%`, top: s.top, transform: `translateX(-50%) rotate(${s.rot}deg) scale(${on ? 1.1 : 1})`, zIndex: on ? 3 : 1 }}>
               <button type="button" className="sticker__btn" aria-label={labels[s.id]} aria-current={on ? 'page' : undefined} onClick={() => onSelect(s.id)}>
                 <span className="sticker__face">
-                  <LifeIcon name={s.icon} size={34} />
+                  <LifeIcon name={s.icon} size={24} />
                   <span className={`sticker__label ${s.id === 'activities' ? 'is-long' : ''}`}>{labels[s.id]}</span>
                 </span>
                 <span className="sticker__fill" style={{ background: s.color }}>
                   <span className="sticker__gloss" />
-                  <LifeIcon name={s.icon} size={34} />
+                  <LifeIcon name={s.icon} size={24} />
                   <span className={`k-os sticker__label ${s.id === 'activities' ? 'is-long' : ''}`}>{labels[s.id]}</span>
                 </span>
               </button>

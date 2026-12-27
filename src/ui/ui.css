@@ -66,7 +66,7 @@
 }
 .sticker__btn:active { transform: scale(0.92); }
 .sticker.is-on .sticker__btn { box-shadow: 0 3px 0 rgba(90, 52, 24, 0.2), 0 9px 14px rgba(90, 52, 24, 0.24); animation: kc-stick var(--duration-medium) ease-out; }
-.sticker__face, .sticker__fill { position: absolute; inset: 3px; border-radius: 11px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.sticker__face, .sticker__fill { position: absolute; inset: 3px; border-radius: 11px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
 .sticker__face { background: #fbf3e2; }
 .sticker__fill { clip-path: circle(0% at 50% 50%); transition: clip-path 0.2s ease-in; box-shadow: var(--shadow-gloss), var(--shadow-lip); }
 .sticker.is-on .sticker__fill { clip-path: circle(75% at 50% 50%); animation: kc-fill 0.2s ease-out; }

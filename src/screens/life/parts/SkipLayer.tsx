@@ -63,7 +63,7 @@ export function SkipLayer({ life }: { life: LifeVM }) {
       transition={{ duration: 0.3 }}
     >
       <div className="lfs__card">
-        <span className="lfs__medal" aria-hidden="true"><span className="lfs__glass"><LifeIcon name="hourglass" size={60} /></span></span>
+        <span className="lfs__medal" aria-hidden="true"><span className="lfs__glass"><LifeIcon name="hourglass" size={42} /></span></span>
         <h2 id={titleId} className="lfs__title">{t('death.skip.title')}</h2>
         <p className="lfs__who">{t('death.skip.who', { name: life.given, age })}</p>
         <div className="lfs__bar"><LifeBar age={age} le={life.lifeExpectancy} k={1} /></div>
