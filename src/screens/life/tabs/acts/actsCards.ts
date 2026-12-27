@@ -27,7 +27,7 @@ export type Card = {
   st: CardState;
   /** Надпись на кнопке. */
   go: string;
-  /** Плашка внизу карты. */
+  /** Плашка внизу карты и на кнопке. Дело ничего не стоит — плашки нет: «0 ₽» не пишем. */
   chip: { text: string; tone: 'pay' | 'debt' | 'term'; clock?: boolean; year?: boolean } | null;
   /** Сколько ждать (для карт, чьё место занято другим делом). */
   loop: boolean;
@@ -65,9 +65,10 @@ export function cardOf(a: ActVM, view: ActsVM, sure: boolean, place: 'group' | '
   const diet = a.group === 'diet';
   const go = diet ? (a.on ? t('acts.current') : t('acts.choose')) : st === 'done' || st === 'wait' ? waitText(a) : st === 'lock' ? t(a.poor ? 'acts.poor' : 'acts.locked')
     : st === 'sure' ? t('acts.sure') : st === 'credit' ? t('acts.credit') : t('acts.do');
-  const pay = a.price ? `−${a.price}` : view.zero;
+  const pay = `−${a.price}`;
   const chip: Card['chip'] = st === 'wait' ? { text: termText(a), tone: 'term', clock: true }
-    : a.yearly ? (a.price ? { text: t('acts.perYear', { price: pay }), tone: 'pay', year: true } : { text: view.zero, tone: 'term' })
+    : !a.price ? null
+    : a.yearly ? { text: t('acts.perYear', { price: pay }), tone: 'pay', year: true }
     : st === 'done' ? null
     : { text: pay, tone: a.credit || a.poor ? 'debt' : 'pay' };
   return {

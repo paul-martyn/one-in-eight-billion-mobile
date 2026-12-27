@@ -60,8 +60,6 @@ export type ActsVM = {
   me: PersonLook | null;
   /** Страна, где живёт герой: от неё зависит значок настольных игр. */
   iso: string;
-  /** «0 ₽»: цена того, что ничего не стоит. */
-  zero: string;
 };
 
 const SUIT: Record<string, ActSuit> = {
@@ -134,7 +132,7 @@ export function actsView(T: Top): ActsVM | null {
   if (!S || S.phase !== 'life') return null;
   const me = playerAppearance(T);
   const money = (n: number) => plain(T.wonStr(n));
-  const out: ActsVM = { open: !!T.shopCan(), acts: [], now: [], me, iso: String(T.C().iso ?? ''), zero: money(0).replace(/0[.,]0+/, '0') };
+  const out: ActsVM = { open: !!T.shopCan(), acts: [], now: [], me, iso: String(T.C().iso ?? '') };
   if (!out.open) return out;
   const looks = peopleAppearances(T);
   const habits = new Map((T.shopSets() as { id: string; on: boolean }[]).map(h => [h.id, h.on]));

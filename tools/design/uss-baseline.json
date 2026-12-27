@@ -125,7 +125,7 @@
     "calc / clamp / min / max": 7,
     "z-index": 17,
     "attribute selector": 2,
-    "structural pseudo-class": 3,
+    "structural pseudo-class": 1,
     "sibling combinator": 1,
     "!important": 6,
     "filter / backdrop-filter": 4
