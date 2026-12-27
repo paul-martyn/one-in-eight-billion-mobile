@@ -57,8 +57,6 @@
 .dc-hint.is-above { transform-origin: var(--tail) calc(100% + 12px); }
 .dc-hint:focus { outline: none; }
 .dc-hint__title { display: block; margin-bottom: 5px; font-size: var(--font-size-answer); font-weight: 700; }
-.dc-hint p { line-height: 1.38; overflow-wrap: break-word; }
-.dc-hint .dc-hint__src { margin-top: 6px; font-size: var(--font-size-caption); line-height: var(--line-height-snug); color: var(--color-muted); }
 .dc-hint__tail { position: absolute; left: calc(var(--tail) - 19px); top: -16px; display: block; }
 .dc-hint.is-above .dc-hint__tail { top: auto; bottom: -16px; transform: scaleY(-1); }
 @keyframes dc-bubble { from { opacity: 0; transform: scale(0.6); } }

@@ -26,7 +26,7 @@ const FAST_SPREAD_MS = 260, FAST_FLY_MS = 480;
 /** Больше значков не различить: дальше один значок несёт несколько единиц. */
 const MAX_PIECES = 20;
 /** Подпись у показателя: прибавка и потеря; без движения подпись просто стоит. */
-const GAIN_MS = 620, LOSS_MS = 1300, STILL_MS = 1200;
+const GAIN_MS = 620, LOSS_MS = 1300, STILL_MS = 1200, PUNCH_MS = 380;
 const SIZE = 22;
 const STATS: readonly StatKey[] = ['hl', 'h', 'sm', 'so'];
 const clamp = (v: number) => Math.max(0, Math.min(100, v));
@@ -134,11 +134,16 @@ function draw(nodes: Set<HTMLElement>, parent: HTMLElement, className: string, k
   nodes.add(el);
   return el;
 }
-/** Показатель проседает под упавшим значком и распрямляется. */
-const SQUASH: Keyframe[] = [{ transform: 'none' }, { transform: 'scale(1.16, 0.82)', offset: 0.25 }, { transform: 'scale(0.93, 1.1)', offset: 0.6 }, { transform: 'none' }];
+/** Панч: показатель рывком вырастает от попадания и успокаивается. Следующее попадание продолжает с текущего размера. */
+function punch(el: Element | null | undefined) {
+  el?.animate([
+    { transform: getComputedStyle(el).transform }, { transform: 'scale(1.32)', offset: 0.22 }, { transform: 'scale(0.92)', offset: 0.55 },
+    { transform: 'scale(1.05)', offset: 0.78 }, { transform: 'none' },
+  ], { duration: PUNCH_MS, easing: 'ease-out' });
+}
 const drop = (nodes: Set<HTMLElement>, el: HTMLElement) => { nodes.delete(el); el.remove(); };
 
-/** Подпись поднимается от числа и гаснет; число подпрыгивает, а от упавшего в него значка показатель пружинит. Соседние «+1» чуть разведены, чтобы не слипались. */
+/** Подпись поднимается от числа и гаснет; число подпрыгивает, а от упавшего в него значка показатель получает панч. Соседние «+1» чуть разведены, чтобы не слипались. */
 function note(nodes: Set<HTMLElement>, box: HTMLElement | null, k: StatKey, d: number, still: boolean, i: number) {
   const stat = box?.querySelector<HTMLElement>(`[data-stat="${k}"]`);
   if (!stat) return;
@@ -149,8 +154,10 @@ function note(nodes: Set<HTMLElement>, box: HTMLElement | null, k: StatKey, d: n
     ? el.animate([pose(-26, 1, 1, 0), pose(-26, 1, 1, 1)], { duration: STILL_MS, fill: 'both' })
     : el.animate([pose(0, 0.7, 0, 0), pose(-8, 1, 1, 0.18), pose(-28, 1, 1, 0.7), pose(-36, 0.9, 0, 1)], { duration: d > 0 ? GAIN_MS : LOSS_MS, easing: 'ease-out', fill: 'both' });
   run.onfinish = () => drop(nodes, el);
-  if (!still) stat.querySelector('.lt-stat__n')?.animate([{ transform: 'none' }, { transform: 'scale(1.3)', offset: 0.35 }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
-  if (!still && d > 0) stat.querySelector('.lt-stat__art')?.animate(SQUASH, { duration: 300, easing: 'ease-out' });
+  if (still) return;
+  const n = stat.querySelector('.lt-stat__n');
+  if (d > 0) { punch(stat.querySelector('.lt-stat__art')); punch(n); }
+  else n?.animate([{ transform: 'none' }, { transform: 'scale(1.3)', offset: 0.35 }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
 }
 
 /** Значок i вылетает из своей записи к показателю. */
@@ -195,7 +202,7 @@ function jump(a: Point, b: Point, width: number, i: number): Keyframe[] {
       y += 5 * u; sx += 0.3 * u; sy -= 0.32 * u;
     } else {
       const all = (o - CROUCH) / (1 - CROUCH);
-      x = Math.max(SIZE, Math.min(width - SIZE, a.x + (b.x - a.x) * all + Math.sin(Math.PI * all) * side));
+      x = Math.max(SIZE, Math.min(width - SIZE, a.x + (b.x - a.x) * all + Math.sin(Math.PI * all ** 0.6) * side));
       if (o <= TOP) {
         const u = (o - CROUCH) / (TOP - CROUCH), left = (1 - u) ** 2.6, start = Math.max(0, 1 - u * 8);
         y = a.y + 5 * start + (top - a.y) * (1 - left);

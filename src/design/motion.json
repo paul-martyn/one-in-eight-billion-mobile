@@ -66,7 +66,7 @@
     "badgePulse": { "durationMs": 2000, "scale": [1, 1.1, 1], "loop": true },
     "popup": { "enter": { "opacity": [0, 1], "scale": [0.94, 1], "durationMs": 220, "easing": "pop" }, "exit": { "opacity": [1, 0], "durationMs": 140 }, "backdrop": { "opacity": [0, 1], "durationMs": 180 }, "note": "Design draws pop-ups instantly; a short enter/exit was added so the decision does not flash. Game state does not wait for it." },
     "journalEntry": { "enter": { "opacity": [0, 1], "translateY": [-8, 0], "durationMs": 260, "easing": "glide" }, "note": "added for live entries; history renders without animation" },
-    "statDelta": { "flyMs": 640, "gapMs": 150, "gainMs": 620, "lossMs": 1300, "note": "gain: one icon per point flies from the journal entry, as a jump: crouch, fast rise above the stat, accelerating fall into it; on contact the stat squashes, the number grows by 1 and +1 rises from it; loss: the chip rises from the number while the number runs down" }
+    "statDelta": { "flyMs": 640, "gapMs": 150, "gainMs": 620, "lossMs": 1300, "note": "gain: one icon per point flies from the journal entry, as a jump: crouch, fast rise above the stat, accelerating fall into it; on contact the stat gets a punch scale (1.32), the number grows by 1 and +1 rises from it; loss: the chip rises from the number while the number runs down" }
   },
   "globe": { "idleSpinDegPerSec": 8, "latRest": 12, "latRelax": 0.6, "inertiaKeepPerSec": 0.04, "dragLatClamp": 60, "flash": { "everySec": [0.16, 0.36], "lifeSec": 1.8, "maxAlive": 40, "randomness": "decorative (separate from the game RNG)" }, "marker": { "loopMs": 1600 }, "zoomRate": 1.8, "markerRate": 4 },
   "inputPolicy": {

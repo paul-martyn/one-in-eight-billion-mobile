@@ -12,6 +12,7 @@ import { gestureId, useAdapter } from '../../../adapters/useGame';
 import type { JournalEntryVM, LifeVM } from '../../../adapters/viewModels';
 import { MINI } from '../../../ui/miniIcons';
 import { TabIcon } from '../../../ui/lifeIcons';
+import { FactLine } from './FactLine';
 import { FxArrows, FxChips, MoneyChip } from './StatChips';
 
 const PAGE = 120;
@@ -241,10 +242,7 @@ function EntryBody({ e }: { e: JournalEntryVM }) {
       ) : null}
       <FxChips fx={e.fx} money={e.money} className="lc__fx" />
       {e.fact ? (
-        <span className="lc__src">
-          <img src={MINI.stats} width="16" height="16" alt="" aria-hidden="true" />
-          <span>{e.fact}</span>
-        </span>
+        <span className="lc__src"><FactLine text={e.fact} /></span>
       ) : null}
     </>
   );

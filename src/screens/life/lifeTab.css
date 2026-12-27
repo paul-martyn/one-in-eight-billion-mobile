@@ -31,7 +31,7 @@
 }
 .lt-stat { position: relative; display: block; flex: none; width: 58px; height: 58px; }
 /* Рисунок 48 в месте 58: столько же занимал прежний силуэт со своими полями. */
-.lt-stat__art { position: absolute; left: 5px; top: 5px; width: 48px; height: 48px; display: block; transform-origin: 50% 100%; }
+.lt-stat__art { position: absolute; left: 5px; top: 5px; width: 48px; height: 48px; display: block; }
 .lt-stat__art img { display: block; }
 .lt-stat__n {
   position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center;
@@ -229,11 +229,13 @@
 .lc__res { display: flex; flex-direction: column; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--color-divider); }
 /* Поле статов: сверху и снизу поровну на глаз; край значков — по штрихам букв, а не по краю строки. .sc-row ниже обнуляет отступы, поэтому селектор двойной. */
 .sc-row.lc__fx { margin: 7px 0 0 1px; }
-.lc__src {
-  display: flex; gap: 6px; align-items: flex-start; margin-top: 9px; padding-top: 7px; border-top: 1px dashed var(--color-divider);
+.lc__src { display: block; margin-top: 9px; padding-top: 7px; border-top: 1px dashed var(--color-divider); }
+/* Факт со статистикой: в записи журнала и в подсказке «Как в мире» на экране решения (parts/FactLine.tsx). */
+.sc-fact {
+  display: flex; gap: 6px; align-items: flex-start;
   font-size: var(--font-size-label); font-weight: 500; line-height: 16px; color: var(--color-muted); overflow-wrap: break-word; hyphens: auto;
 }
-.lc__src img { flex: none; display: block; }
+.sc-fact img { flex: none; display: block; }
 .lc__buy { display: flex; align-items: center; gap: 7px; margin-top: 8px; padding: 6px 6px 6px 8px; border: 1px solid var(--color-buy-line); border-radius: 9px; background: var(--color-buy-bg); }
 .lc__bag { flex: none; display: block; }
 .lc__buy-name { flex: 1 1 auto; min-width: 0; font-size: var(--font-size-caption); font-weight: 600; line-height: 16px; color: var(--color-ink); overflow-wrap: break-word; }
