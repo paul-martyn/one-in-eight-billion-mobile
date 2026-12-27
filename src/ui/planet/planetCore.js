@@ -5,7 +5,8 @@
 // Данные (META, SHAPES, CODE, POOLS) пишет tools/planet/gen-planet-data.mjs из границ Natural
 // Earth 1:110m и таблицы стран движка. Вся случайность здесь декоративная (Math.random браузера).
 import { META, SHAPES, CODE, POOLS } from './planetData.js';
-import { BABY_SVGS, SKULL_SVG, COIN_SVG, GEM_SVG } from './planetIcons.js';
+// Лица и валюта на планете мелкие (18–26 px), поэтому здесь мини-версии. Five skin tones: a birth picks one at random.
+import { MINI, MINI_BABIES } from '../miniIcons';
 
 // The old dots' land mask is not carried over: the game uses the even grid only.
 var LAND = '';
@@ -16,6 +17,8 @@ class DCLogic {
   forceUpdate() { if (this.onChange) this.onChange(); }
 }
 
+// A caught face's reward flies this long (ms), from the tap to the counter.
+var FLY_MS = 460;
 var D2R = Math.PI / 180, TAU = Math.PI * 2;
 // Births and deaths a second worldwide; the start screen's counters run at the same pace.
 var WORLD = { born: 4.2, died: 2 };
@@ -257,9 +260,9 @@ function fineSet(W, ci, spacing) {
   return pointSet(list);
 }
 
-function svgImage(svg) {
+function urlImage(url) {
   var img = new Image();
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  img.src = url;
   return img;
 }
 
@@ -441,7 +444,7 @@ class Component extends DCLogic {
     this.nextD = 0.6;
     this.lastBubble = 0;
     this.bornPending = this.mode() === 'roll' && (this.props.born === true || this.props.born === 'true');
-    this.icons = { born: BABY_SVGS.map(svgImage), died: [svgImage(SKULL_SVG)], coin: svgImage(COIN_SVG), gem: svgImage(GEM_SVG) };
+    this.icons = { born: MINI_BABIES.map(urlImage), died: [urlImage(MINI.skull)] };
     var self = this, bus = this.props.bus;
     if (bus && typeof bus.on === 'function') this.unsub = bus.on(function (type, p) { if (type === 'cmd') self.command(p); });
     this.last = performance.now();
@@ -559,7 +562,7 @@ class Component extends DCLogic {
   tipInfo(ci) {
     var co = this.W.countries[ci];
     return {
-      on: true, name: co.name, size: Math.min(16, Math.floor(118 / Math.max(1, co.name.length * 0.55))) + 'px',
+      on: true, name: co.name, size: Math.min(16, Math.floor(134 / Math.max(1, co.name.length * 0.55))) + 'px',
       born: abbr(co.born * 1000 / 365, true), died: abbr(co.died * 1000 / 365, true)
     };
   }
@@ -894,7 +897,7 @@ class Component extends DCLogic {
     var co = this.W.countries[ci];
     var ev = {
       kind: kind, ci: ci, sl: src.sl[j], cl: src.cl[j], so: src.so[j], co: src.co[j], t: 0,
-      lucky: LUCKY_N > 0 && Math.random() < 1 / LUCKY_N, tone: (Math.random() * BABY_SVGS.length) | 0,
+      lucky: LUCKY_N > 0 && Math.random() < 1 / LUCKY_N, tone: (Math.random() * MINI_BABIES.length) | 0,
       name: rnd(co.pool), age: 92 - Math.floor(Math.random() * Math.random() * 60)
     };
     this.events.push(ev);
@@ -939,6 +942,7 @@ class Component extends DCLogic {
   }
 
   // ---- catching a face or a name: a dollar flies to the wallet ----
+  // The flight itself is drawn by the screen, above its counters (CatchFlights): here only its start and its end.
   // The face or the bubble itself is the target (the dot under it is not), with room to spare, so a
   // finger after a face never lands on the country by mistake.
   tryCatch(pt, now) {
@@ -956,8 +960,8 @@ class Component extends DCLogic {
     e.caught = now;
     this.bubbles.splice(this.bubbles.indexOf(best), 1);
     this.fx.push({ x: x, y: y, t0: now, lucky: e.lucky, kind: e.kind, text: best.icons ? '+1 ' + (e.kind === 'born' ? e.name : e.name + ', ' + e.age) : '+1' });
-    var to = this.point(reward === 'gem' ? 'gemAt' : 'coinAt', { x: G.w - 40, y: 40 });
-    this.flyers.push({ x: x, y: y - 6, to: to, t0: now + 160, reward: reward });
+    this.flyers.push({ end: now + FLY_MS, reward: reward });
+    this.tell('fly', { reward: reward, x: x / G.w, y: (y - 6) / G.h, ms: FLY_MS });
     return true;
   }
 
@@ -1366,21 +1370,12 @@ class Component extends DCLogic {
       g.textAlign = 'start';
     }
     for (var j = this.flyers.length - 1; j >= 0; j--) {
-      var fl = this.flyers[j], u = (now - fl.t0) / 620;
-      if (u < 0) continue;
-      if (u >= 1) {
-        this.flyers.splice(j, 1);
-        var bus = this.props.bus;
-        if (bus) bus[fl.reward + 's'] = (bus[fl.reward + 's'] || 0) + 1;
-        this.tell('catch', fl.reward);
-        continue;
-      }
-      var e = u * u, mx = (fl.x + fl.to.x) / 2 - 30, my = Math.min(fl.y, fl.to.y) - 50;
-      var px = (1 - e) * (1 - e) * fl.x + 2 * (1 - e) * e * mx + e * e * fl.to.x;
-      var py = (1 - e) * (1 - e) * fl.y + 2 * (1 - e) * e * my + e * e * fl.to.y;
-      var img = this.icons[fl.reward], sz = 26 - 8 * e;
-      g.globalAlpha = 1;
-      if (img.complete) g.drawImage(img, px - sz / 2, py - sz / 2, sz, sz);
+      var fl = this.flyers[j];
+      if (now < fl.end) continue;
+      this.flyers.splice(j, 1);
+      var bus = this.props.bus;
+      if (bus) bus[fl.reward + 's'] = (bus[fl.reward + 's'] || 0) + 1;
+      this.tell('catch', fl.reward);
     }
     g.globalAlpha = 1;
   }
@@ -1397,7 +1392,7 @@ class Component extends DCLogic {
         if (s) {
           a = clamp01((s.z - 0.1) / 0.25) * clamp01((now - sel.t0 - 120) / 220);
           x = Math.max(6, Math.min(G.w - TIP_W - 6, s.x - TIP_W / 2));
-          y = Math.max(4, s.y - TIP_H - TIP_TAIL - 4);
+          y = Math.max(12, s.y - TIP_H - TIP_TAIL - 4);
           tx = Math.round(s.x - x);
         }
       }

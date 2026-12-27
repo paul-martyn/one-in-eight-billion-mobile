@@ -24,7 +24,6 @@
 .sum-item:active { opacity: 0.85; }
 .sum-item--luck { flex: 1 1 auto; width: auto; }
 .sum-rule { flex: none; display: block; width: 0; margin: 6px 9px; border-left: 2px dashed #e6d0a8; }
-.sum-shape { display: block; flex: none; overflow: visible; }
 
 .sum-icon { position: relative; display: block; flex: none; width: 40px; height: 40px; }
 .sum-icon--luck { width: 44px; height: 44px; }
@@ -38,13 +37,14 @@
 .sum-item[data-on] .sum-glow { opacity: 1; transform: none; }
 .sum-grow { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 50% 70%; transition: transform 0.32s cubic-bezier(0.3, 1.6, 0.5, 1); }
 .sum-item[data-on] .sum-grow { transform: scale(1.16); }
-/* Заливка: тот же силуэт «полного» цвета, обрезанный по высоте */
+/* Заливка: цветная копия той же картинки, открытая снизу на долю шкалы */
 .sum-fill { position: absolute; left: 0; right: 0; bottom: 0; overflow: hidden; }
-.sum-fill__in { position: absolute; left: 0; bottom: 0; }
+.sum-grow img, .sum-tip__head img { display: block; flex: none; }
+.sum-fill img { position: absolute; left: 0; bottom: 0; }
 
 .sum-value { display: flex; align-items: center; justify-content: center; gap: 2px; height: 16px; margin-top: 7px; }
 .sum-value b { font-weight: 700; line-height: 16px; color: var(--color-ink-dark); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.sum-value svg { display: block; flex: none; }
+.sum-value img { display: block; flex: none; }
 .sum-name { font-weight: 600; line-height: 11.5px; color: var(--color-muted); white-space: nowrap; }
 .sum-luck { display: flex; align-items: baseline; justify-content: center; margin-top: 4px; }
 .sum-luck b { font-size: 15px; font-weight: 700; line-height: 16px; font-variant-numeric: tabular-nums; }

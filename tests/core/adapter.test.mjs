@@ -276,6 +276,21 @@ test('Skip to the end, награда за жизнь и Claim (мета-сло�
   console.log(`skipToEnd: ${ms} ms, age ${snap.ended.age}`);
 });
 
+test('энергия кончилась: жизнь начинается за рекламу, энергия не уходит в минус', async () => {
+  const a = await adapterWith(null, 'adapter-ad');
+  const { max } = a.getSnapshot().meta;
+  for (let i = 0; i < max; i++) {
+    assert.equal(a.getSnapshot().meta.lifeByAd, false);
+    assert.equal(await a.startLife(id(), a.getSnapshot().lifeSeq), true);
+    await waitFor(() => a.getSnapshot().companionsReady, 'сопутствующие жизни готовы');
+  }
+  assert.equal(a.getSnapshot().meta.energy, 0);
+  assert.equal(a.getSnapshot().meta.lifeByAd, true);
+  assert.equal(await a.startLife(id(), a.getSnapshot().lifeSeq), true);
+  assert.equal(a.getSnapshot().meta.energy, 0);
+  assert.equal(a.getSnapshot().lifeSeq, max + 1);
+});
+
 test('переброс рождения: новая жизнь без энергии; страну можно задать', async () => {
   const a = await adapterWith(null, 'adapter-reroll');
   assert.equal(await a.rerollLife(id(), 0), false, 'перебрасывать нечего: рождения ещё нет');
@@ -297,7 +312,7 @@ test('переброс рождения: новая жизнь без энерг
   const other = here === 'JPN' ? 'BRA' : 'JPN';
   assert.equal(await a.startLife(id(), a.getSnapshot().lifeSeq, { iso: other }), true);
   assert.equal(a.view(rollVM).iso, other, 'родились в выбранной стране');
-  assert.equal(a.getSnapshot().meta.energy, energy - 1, 'рождение в выбранной стране стоит энергии');
+  assert.equal(a.getSnapshot().meta.energy, energy, 'рождение в выбранной стране — за рекламу, энергия не тратится');
   assert.ok(typeof first === 'string' && first.length === 3);
   const replay = a.exportReplay();
   assert.deepEqual(replay.commands[0].args, [other], 'страна записана в журнал команд');

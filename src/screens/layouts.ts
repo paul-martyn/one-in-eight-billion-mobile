@@ -55,10 +55,10 @@ const round = (n: number) => Math.round(n * 2) / 2;
  * Необязательные части экранов, от которых зависит раскладка: кнопка «Continue …»
  * и строка ожидания энергии под основной кнопкой, пояснение на экране языка.
  */
-export type Extras = { resume?: boolean; noEnergy?: boolean; langNote?: boolean };
-const belowHeight = (b: Extras) => (b.resume ? 54 : 0) + (b.noEnergy ? 40 : 0);
+export type Extras = { resume?: boolean; /** Энергии нет: язычок кнопки показывает рекламу. */ byAd?: boolean; langNote?: boolean };
+const belowHeight = (b: Extras) => (b.resume ? 54 : 0);
 
-type SnapLike = { lifePhase: string; resume: unknown; pastLives: { length: number }; meta: { canStartLife: boolean } | null };
+type SnapLike = { lifePhase: string; resume: unknown; pastLives: { length: number }; meta: { lifeByAd: boolean } | null };
 let lastExtras: Extras = {};
 /**
  * Необязательные части по снимку игры. Пока новая жизнь только что начата
@@ -66,8 +66,8 @@ let lastExtras: Extras = {};
  */
 export function extrasOf(snap: SnapLike): Extras {
   if (snap.lifePhase === 'birth') return lastExtras;
-  const next: Extras = { resume: !!snap.resume, noEnergy: !!snap.meta && !snap.meta.canStartLife, langNote: snap.pastLives.length > 0 || !!snap.resume };
-  if (next.resume !== lastExtras.resume || next.noEnergy !== lastExtras.noEnergy || next.langNote !== lastExtras.langNote) lastExtras = next;
+  const next: Extras = { resume: !!snap.resume, byAd: !!snap.meta?.lifeByAd, langNote: snap.pastLives.length > 0 || !!snap.resume };
+  if (next.resume !== lastExtras.resume || next.byAd !== lastExtras.byAd || next.langNote !== lastExtras.langNote) lastExtras = next;
   return lastExtras;
 }
 
@@ -98,40 +98,39 @@ export function layStart(f: FrameBox, extras: Extras = {}) {
   };
 }
 
-/** Высота нижнего меню хаба: вкладки-папки над полосой. */
-export const HUB_NAV_H = 124;
+/**
+ * Нижнее меню хаба: вкладки-папки (80) над тонкой полосой цвета открытой вкладки. Полоса узкая на любом
+ * экране; там, где внизу системная черта (безопасная зона), чуть выше — вкладки не ложатся на черту.
+ */
+export function hubNav(f: FrameBox) {
+  const band = f.bottom > 0 ? Math.min(20, 8 + f.bottom) : 8;
+  return { band, height: 80 + band };
+}
 
 /** «9 · Hub»: шестерёнка и плашки, планета 280, облачко, счётчики, Be Born!, меню (HubCute). */
 export function layHub(f: FrameBox, extras: Extras = {}) {
-  const parts = (say: boolean): Part[] => [
+  const p = stack(f.H, [
     { size: 46, min: Math.max(10, f.top + 6), max: 60, tier: 0 },
     { size: 46 },
     { size: 16, min: 10, max: 24, tier: 0 },
     { size: 280, min: 196, tier: 2 },
-    { size: say ? -14 : 0 },
-    { size: say ? 89 : 0 },
     { size: 18, min: 8, max: 24, tier: 1 },
     { size: 106 },
     { size: 34, min: 12, max: 60, tier: 0 },
-    { size: 70 },
+    { size: 96 }, // кнопка 70 и язычок с ценой 26
     { size: belowHeight(extras) },
     { size: 22, min: 10, max: Infinity, tier: 0 },
-    { size: HUB_NAV_H + f.bottom },
-  ];
-  // Если места не хватает даже с самой маленькой планетой, облачко уступает место.
-  let say = true;
-  let p = stack(f.H, parts(true));
-  if (p.short > 0) { say = false; p = stack(f.H, parts(false)); }
+    { size: hubNav(f).height },
+  ]);
   return {
     bar: round(p.at[1]!),
     planet: { cx: CX, cy: round(p.at[3]! + p.size[3]! / 2), size: round(p.size[3]!) } as Place,
-    say: say ? round(p.at[5]!) : null,
-    since: round(p.at[7]!),
-    cta: round(p.at[9]!),
-    below: round(p.at[10]!),
+    since: round(p.at[5]!),
+    cta: round(p.at[7]!),
+    below: round(p.at[8]!),
     /** Верх области вкладок Lives / Shop (под плашками) и её низ (над меню). */
     panelTop: round(p.at[2]! + 8),
-    panelBottom: HUB_NAV_H + f.bottom - 46,
+    panelBottom: hubNav(f).height - 46,
   };
 }
 
@@ -173,8 +172,8 @@ export function layRoll(f: FrameBox) {
     { size: 60, min: 14, max: 80, tier: 0 },
     { size: 368, min: 280, tier: 2 },
     { size: 128, min: 96, max: 150, tier: 1 },
-    { size: 70 },
-    { size: 84, min: 18 + f.bottom, max: Infinity, tier: 0 },
+    { size: 96 }, // кнопка 70 и язычок 26
+    { size: 58, min: 18 + f.bottom, max: Infinity, tier: 0 },
   ]);
   const size = round(p.size[5]!), k = size / 368, cta = round(p.at[7]!), cy = round(p.at[5]! + p.size[5]! / 2);
   // После остановки страна стоит между названием и сводкой (в макете — от 142 до 550, середина на 290).
@@ -216,7 +215,7 @@ export function layHubCountry(f: FrameBox, extras: Extras = {}) {
  */
 export function layCert(f: FrameBox) {
   const H = f.H, tall = Math.max(0, Math.min(1, (H - 699) / (852 - 699)));
-  const cta = round(H - f.bottom - Math.round(20 + 64 * tall) - 70);
+  const cta = round(H - f.bottom - Math.round(34 + 50 * tall) - 70);
   const certTop = Math.round(28 + 32 * tall) + f.top;
   const compact = H < 760, photoS = compact ? 0.8 : 1, fam = compact ? 50 : 60;
   const roll = layRoll(f);

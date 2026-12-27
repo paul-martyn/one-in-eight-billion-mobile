@@ -73,9 +73,6 @@ export function useFitSize<T extends HTMLElement>(max: number) {
 /**
  * Новая жизнь: startLife (оригинальный startNewLife) с защитой от двойного
  * нажатия. Возвращает true, если команда применена; навигацию делает экран.
- * Без энергии адаптер отказывает (notice 'noEnergy'): экран уже показывает
- * это строкой ожидания, поэтому уведомление снимается, чтобы не всплыть
- * позже в жизни под чужим текстом.
  */
 export function useStartNewLife() {
   const adapter = useAdapter();
@@ -96,7 +93,6 @@ export function useStartNewLife() {
     if (!ok) {
       busyRef.current = false;
       if (mounted.current) setBusy(false);
-      for (const n of adapter.getSnapshot().notices) if (n.kind === 'noEnergy') adapter.dismissNotice(n.id);
     }
     return ok;
   }, [adapter]);

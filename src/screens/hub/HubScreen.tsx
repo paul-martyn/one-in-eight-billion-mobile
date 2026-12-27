@@ -1,18 +1,18 @@
 // «9 · Hub between lives» (HubCute холста, версия «как старт»): шестерёнка-значок и
 // плашки энергии / долларов / кристаллов (snapshot.meta) сверху, под экраном — общая
 // планета (PlanetStage; лица на ней можно ловить: доллар, «счастливое» — кристалл),
-// облачко, счётчики от самой планеты, «Be Born!» 196 × 70 с ценой на уголке,
+// подсказка за кнопкой «?», счётчики от самой планеты, «Be Born!» 196 × 70 с ценой в язычке,
 // продолжение сохранённой жизни и нижнее меню Shop / World / Lives (вкладки-папки).
 // Экран нарисован в кадре 393 × H; места по высоте считает layHub.
 // Тап по стране на планете показывает её карточку; «!» на карточке приближает планету к стране,
 // и поверх открывается страница страны (HubCountry холста): та же сводка, что на рулетке,
-// «Назад» к планете и «Be born here» — жизнь в этой стране (1 энергия; в макете — за рекламу,
-// пока рекламы нет — без неё). Хаб на это время уходит в стороны.
+// «Назад» к планете и «Be born here» — жизнь в этой стране за рекламу (пока рекламы нет — без
+// неё). Пока страна выбрана, «Be Born!» хаба делает то же и называет её. Хаб на это время уходит в стороны.
 // «Be Born!»: при сохранённой жизни — подтверждение, затем команда startLife,
 // затем уход интерфейса (hubLeave), затем рулетка.
 // После прожитой жизни — окно наград «A life lived» и Claim (./Rewards.tsx), бейдж
 // новых жизней на вкладке Lives (snapshot.meta.unseenLives; открытие вкладки — seeLives).
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import spec from '../../design/motion.json';
 import { t, numberLocale } from '../../i18n';
 import { useAdapter, useSnapshot } from '../../adapters/useGame';
@@ -20,21 +20,25 @@ import { META_RULES } from '../../adapters/meta';
 import type { PastLifeVM } from '../../adapters/viewModels';
 import { SoftButton } from '../../ui/components';
 import { Frame, useFrame } from '../../ui/frame/Frame';
-import { CtaButton, CtaCost, Say, Since } from '../../ui/frame/parts';
-import { MetaBar, NoEnergyLine } from '../../ui/meta/Meta';
+import { CtaButton, CtaCost, Since } from '../../ui/frame/parts';
+import { GameIcon } from '../../ui/gameIcons';
+import { MetaBar } from '../../ui/meta/Meta';
 import { planetBus, usePlanetEvents } from '../../ui/planet/bus';
 import { useBack } from '../../flow/useBack';
 import { gestureId } from '../../adapters/useGame';
 import type { Land } from '../roll/luck';
 import { Summary } from '../roll/Summary';
+import { CatchFlights } from './CatchFlights';
 import { useCountUpProgress } from '../../ui/meta/useMeta';
+import { useTapBounce } from '../../ui/tapBounce';
 import { useReducedMotion } from '../../ui/motionPrefs';
 import type { ScreenProps } from '../registry';
 import { NewLifeGuard, useBeBorn } from '../start/newLife';
 import { RewardFlights, RewardsPopup, useLifeReward } from './Rewards';
 import { fmtInt, useContinueLife } from '../start/shared';
-import { extrasOf, layHub, layHubCountry } from '../layouts';
+import { extrasOf, hubNav, layHub, layHubCountry } from '../layouts';
 import { capFirst } from '../start/shared';
+import { PlanetHint } from './PlanetHint';
 import './hub.css';
 
 type HubTab = 'shop' | 'world' | 'lives';
@@ -42,6 +46,8 @@ const A = spec.sequences.hubArrive;
 const L = spec.sequences.hubLeave;
 /** Макет прячет интерфейс на первые 50 мс, затем запускает появление (HubCute SHOW_MS). */
 const SHOW_MS = 50;
+/** Нырок к стране длится 680 мс (planetCore); дольше этого рождение его не ждёт. */
+const DIVE_WAIT_MS = 1500;
 const bezier = (k: keyof typeof spec.easing) => `cubic-bezier(${(spec.easing[k] as number[]).join(',')})`;
 const ROOT_VARS = {
   '--hub-arrive': bezier('arrive'),
@@ -64,19 +70,10 @@ const ROOT_VARS = {
   '--hub-nav-out': `${L.nav.delayMs}ms`,
 } as CSSProperties;
 
-const TABS: { key: HubTab; color: string; label: string; icon: ReactNode }[] = [
-  {
-    key: 'shop', color: '#8fd14f', label: 'hub.shop',
-    icon: (<><path d="M4.5 8.5h15l-1.3 12H5.8Z" fill="#ffffff" stroke="#5a3418" strokeWidth="1.8" strokeLinejoin="round" /><path d="M8.5 8.5V7a3.5 3.5 0 0 1 7 0v1.5" fill="none" stroke="#5a3418" strokeWidth="1.8" strokeLinecap="round" /><path d="M12 11.6l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3Z" fill="#5a3418" /></>),
-  },
-  {
-    key: 'world', color: '#ffd75a', label: 'hub.world',
-    icon: (<><circle cx="12" cy="12" r="9" fill="#ffffff" stroke="#5a3418" strokeWidth="1.8" /><path d="M5 8.5c2-.6 3.6.2 3.9 1.6.3 1.5-.9 2.3-2.2 2.6-1 .2-1.5 1.2-2.3 1.6M13 3.4c-.3 1.6.8 2.4 2.3 2.6 1.4.2 2.6 1 2.3 2.6-.2 1.2-1.6 1.5-2 2.6-.4 1.2.6 2.4-.2 3.6M9.5 20.4c.2-1.4 1-2.6 2.4-2.8" fill="none" stroke="#5a3418" strokeWidth="1.6" strokeLinecap="round" /></>),
-  },
-  {
-    key: 'lives', color: '#b48cff', label: 'hub.lives',
-    icon: (<><rect x="4.5" y="3" width="15" height="18.5" rx="2.5" fill="#ffffff" stroke="#5a3418" strokeWidth="1.8" /><path d="M8 3.5v17.5" stroke="#5a3418" strokeWidth="1.6" /><path d="M14 9.4c.9-1.6 3.5-1.2 3.5.8 0 1.6-2 2.8-3.5 4-1.5-1.2-3.5-2.4-3.5-4 0-2 2.6-2.4 3.5-.8Z" fill="#ff6b6b" stroke="#5a3418" strokeWidth="1.3" strokeLinejoin="round" /></>),
-  },
+const TABS: { key: HubTab; color: string; label: string }[] = [
+  { key: 'shop', color: '#8fd14f', label: 'hub.shop' },
+  { key: 'world', color: '#ffd75a', label: 'hub.world' },
+  { key: 'lives', color: '#b48cff', label: 'hub.lives' },
 ];
 
 export function HubScreen({ nav, active }: ScreenProps) {
@@ -84,6 +81,7 @@ export function HubScreen({ nav, active }: ScreenProps) {
   const adapter = useAdapter();
   const reduced = useReducedMotion();
   const uid = useId();
+  const gear = useTapBounce();
   const [tab, setTab] = useState<HubTab>('world');
   const [shown, setShown] = useState(reduced);
   const [leaving, setLeaving] = useState(false);
@@ -95,7 +93,8 @@ export function HubScreen({ nav, active }: ScreenProps) {
   const [bornIn, setBornIn] = useState<string | null>(null);
   const onStarted = useCallback((iso?: string) => {
     // Страна выбрана на планете: планета уже у неё, рулетка не нужна — дальше сразу рождение.
-    if (iso) { setBornIn(iso); return; }
+    // Нажали на главной кнопке, а не на странице страны: планета сначала приближается к ней.
+    if (iso) { setBornIn(iso); planetBus.emit('cmd', 'dive'); return; }
     if (reduced) { nav.go({ id: 'roll' }); return; }
     setLeaving(true);
     leaveTimer.current = setTimeout(() => nav.go({ id: 'roll' }), L.navigateAfterMs);
@@ -104,7 +103,6 @@ export function HubScreen({ nav, active }: ScreenProps) {
   const busy = born.busy;
   const onContinue = useContinueLife(nav);
   const countUp = useCountUpProgress(reduced);
-  const waitId = useId();
   const ready = snap.status === 'ready';
   const resume = snap.resume;
   const meta = born.meta;
@@ -112,7 +110,8 @@ export function HubScreen({ nav, active }: ScreenProps) {
   const inert = reward.modal || undefined;
   const extras = extrasOf(snap);
   const lay = layHub(frame, extras);
-  // Пойманные на планете лица: плашка валюты вздрагивает, когда монета долетела.
+  const navBox = hubNav(frame);
+  // Пойманные на планете лица: значок валюты пружинит, когда награда долетела.
   const [caught, setCaught] = useState({ coin: 0, gem: 0 });
   usePlanetEvents((type, payload) => {
     if (type === 'catch' && (payload === 'coin' || payload === 'gem')) setCaught(c => ({ ...c, [payload]: c[payload] + 1 }));
@@ -126,13 +125,26 @@ export function HubScreen({ nav, active }: ScreenProps) {
     else if (type === 'dive' && payload === 'out') setCountry(null);
   }, active);
   const away = !!country;
+  // Страна, выбранная на планете (подсвечена): «Родиться!» относится к ней, пока выбор не снят.
+  const [picked, setPicked] = useState<Land | null>(null);
+  usePlanetEvents((type, payload) => { if (type === 'pick') setPicked((payload as Land | null) ?? null); }, active);
+  const pickedName = picked ? capFirst(picked.short) : '';
+  const byAd = !!picked || extras.byAd;
   const toPlanet = () => { if (country && !bornIn) planetBus.emit('cmd', 'undive'); };
   useBack(() => { if (!country) return false; toPlanet(); }, { layer: 'screen', enabled: active && !!country });
+  // Свидетельство ждёт, пока планета долетит до страны (и не ждёт вечно, если она не полетела).
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    if (!bornIn) return;
+    const id = setTimeout(() => setWaited(true), DIVE_WAIT_MS);
+    return () => clearTimeout(id);
+  }, [bornIn]);
+  const near = !!country?.shown || waited;
   // «Be born here»: жизнь уже начата в этой стране; когда досчитаны четыре жизни той же секунды — свидетельство.
   useEffect(() => {
-    if (!bornIn || !active || snap.lifePhase !== 'birth' || !snap.companionsReady) return;
+    if (!bornIn || !near || !active || snap.lifePhase !== 'birth' || !snap.companionsReady) return;
     if (adapter.revealCertificate(gestureId())) nav.go({ id: 'certificate', filled: false }, 'birth');
-  }, [bornIn, active, snap.lifePhase, snap.companionsReady, adapter, nav]);
+  }, [bornIn, near, active, snap.lifePhase, snap.companionsReady, adapter, nav]);
   const page = layHubCountry(frame, extras);
   const countryName = country ? capFirst(country.land.short) : '';
   const nameSize = Math.max(28, Math.min(52, Math.floor(330 / Math.max(1, [...countryName].length * 0.58))));
@@ -160,28 +172,28 @@ export function HubScreen({ nav, active }: ScreenProps) {
     <main className="pscreen over-planet hub" style={ROOT_VARS} data-shown={(shown && !leaving && !away) || undefined} data-leaving={leaving || undefined} data-country={away ? (country!.shown ? 'shown' : 'in') : undefined}>
       <Frame ref={rootRef}>
         <header className="hub__top" style={{ top: lay.bar }} inert={inert}>
-          <button type="button" className="hub__gear" onClick={onSettings} disabled={leaving} aria-label={t('hub.settingsOpen')}>
-            <GearCute />
+          <button type="button" className="hub__gear" onPointerDown={gear.onPointerDown} onClick={onSettings} disabled={leaving} aria-label={t('hub.settingsOpen')}>
+            <GameIcon name="settings" size={34} className={gear.className} />
           </button>
-          {meta && <MetaBar className="hub__meta" meta={meta} progress={countUp} counts={reward.counts} pop={reward.landed} bump={caught} />}
+          {meta && <MetaBar className="hub__meta" meta={meta} progress={countUp} counts={reward.counts} pop={reward.landed} bump={caught} onShop={() => pick('shop')} />}
         </header>
 
         {tab === 'world' && (
           <section key="world" className="hub__world" role="tabpanel" id={panelId('world')} aria-labelledby={tabId('world')} inert={inert}>
-            {lay.say != null && <Say className="hub__mid" width={304} style={{ top: lay.say }} line={t('start.bubble1')} accent={t('hub.bubble2')} />}
+            <PlanetHint planet={lay.planet} frameH={frame.H} active={active && !away && !leaving && !busy} />
             <Since className="hub__mid" style={{ top: lay.since }} />
             <div className="hub__cta" style={{ top: lay.cta }}>
               <CtaButton
                 label={t('hub.bornNew')}
-                cost={born.cost != null ? <CtaCost n={born.cost} label={t('hub.meta.cost', { n: born.cost })} /> : undefined}
-                onClick={reward.pending ? reward.openNow : () => born.request()}
-                disabled={!ready || busy || leaving || !born.canStart}
+                sub={pickedName || undefined}
+                cost={born.cost != null ? <CtaCost n={born.cost} ad={byAd} /> : undefined}
+                onClick={reward.pending ? reward.openNow : () => born.request(picked?.iso)}
+                disabled={!ready || busy || leaving || !!bornIn || !born.canStart}
                 aria-busy={busy || undefined}
-                aria-describedby={extras.noEnergy ? waitId : undefined}
+                aria-label={picked ? t('hub.bornIn', { country: picked.name }) : `${t('hub.bornNew')} ${extras.byAd ? t('hub.meta.byAd') : t('hub.meta.cost', { n: born.cost ?? 1 })}`}
               />
             </div>
             <div className="below hub__below" style={{ top: lay.below }}>
-              {extras.noEnergy && <NoEnergyLine id={waitId} nextRefillAt={meta?.nextRefillAt ?? null} />}
               {extras.resume && resume && (
                 <SoftButton className="continue-btn" onClick={onContinue} disabled={!ready || busy || leaving}>
                   <span className="continue-btn__main">
@@ -202,7 +214,7 @@ export function HubScreen({ nav, active }: ScreenProps) {
         {tab === 'shop' && (
           <section key="shop" data-hit="" className="hub__panel hub__shop" style={{ top: lay.panelTop, bottom: lay.panelBottom }} role="tabpanel" id={panelId('shop')} aria-labelledby={tabId('shop')} inert={inert}>
             <div className="hub-card">
-              <span className="hub-card__icon" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 24 24">{TABS[0]!.icon}</svg></span>
+              <span className="hub-card__icon" aria-hidden="true"><GameIcon name="shop" size={40} /></span>
               <p className="hub-card__eyebrow">{t('hub.shop')}</p>
               <h2 className="hub-card__title">{t('hub.shopTitle')}</h2>
               <p className="hub-card__body">{t('hub.shopBody')}</p>
@@ -218,28 +230,25 @@ export function HubScreen({ nav, active }: ScreenProps) {
           <p className="sr-only" role="status">{country?.shown ? t('hub.country.status', { country: country.land.name }) : ''}</p>
           <Summary land={country?.land ?? null} shown={!!country?.shown} fast style={{ bottom: page.summaryBottom }} />
           <button type="button" className="side-btn hub-country__back" style={{ top: page.cta + 3 }} onClick={toPlanet} disabled={!!bornIn || busy} aria-label={t('hub.country.back')}>
-            <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M14.5 5.5L8 12l6.5 6.5" fill="none" stroke="#5a3418" strokeWidth="5.2" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M14.5 5.5L8 12l6.5 6.5" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <GameIcon name="back" size={32} />
           </button>
           <CtaButton
             className="hub-country__born"
             style={{ top: page.cta }}
             label={t('hub.country.born')}
-            aria-label={t('hub.country.bornLabel', { n: born.cost ?? 1 })}
+            aria-label={t('hub.country.bornLabel')}
             onClick={() => { if (country) born.request(country.land.iso); }}
             disabled={!ready || busy || !!bornIn || !born.canStart || !country?.land.iso}
             aria-busy={busy || !!bornIn || undefined}
-            cost={<span className="side-btn__ad hub-country__ad" aria-hidden="true"><svg width="9" height="9" viewBox="0 0 10 10"><path d="M2 1l7 4-7 4Z" fill="#2f5a17" /></svg>{t('roll.ad')}</span>}
+            cost={<CtaCost n={born.cost ?? 1} ad />}
           />
-          <p className="hub-country__wait" role="status" style={{ top: page.cta + 76 }}>
-            {bornIn ? t('roll.waitComps') : away && !born.canStart ? t('hub.meta.noEnergy') : ''}
+          <p className="hub-country__wait" role="status" style={{ top: page.cta + 102 }}>
+            {bornIn ? t('roll.waitComps') : ''}
           </p>
         </div>
 
-        <nav className="hub__nav" style={{ height: 124 + frame.bottom }} aria-label={t('hub.menu')} inert={inert}>
-          <div className="hub__tabs" style={{ bottom: 42 + frame.bottom }} role="tablist" aria-label={t('hub.menu')}>
+        <nav className="hub__nav" style={{ height: navBox.height }} aria-label={t('hub.menu')} inert={inert}>
+          <div className="hub__tabs" style={{ bottom: navBox.band - 2 }} role="tablist" aria-label={t('hub.menu')}>
             {TABS.map(x => {
               const on = x.key === tab;
               return (
@@ -256,7 +265,7 @@ export function HubScreen({ nav, active }: ScreenProps) {
                     style={{ background: x.color }}
                     onClick={() => pick(x.key)}
                   >
-                    <svg className="hub-tab__icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">{x.icon}</svg>
+                    <GameIcon name={x.key} size={28} className="hub-tab__icon" />
                     <span className="k-os hub-tab__label" aria-hidden="true">{t(x.label)}</span>
                     {x.key === 'lives' && reward.badge > 0 && (
                       <>
@@ -270,32 +279,17 @@ export function HubScreen({ nav, active }: ScreenProps) {
               );
             })}
           </div>
-          <div className="hub__band" style={{ background: open.color, height: 44 + frame.bottom }} aria-hidden="true" />
+          <div className="hub__band" style={{ background: open.color, height: navBox.band }} aria-hidden="true" />
         </nav>
         {reward.shown && (
           <RewardsPopup key={reward.shown.lifeId} reward={reward.shown} closing={reward.closing} ready={reward.ready} onClaim={reward.claim} sources={reward.sources} />
         )}
+        <CatchFlights rootRef={rootRef} active={active && !away} />
         {reward.flying && <RewardFlights key={reward.flying.key} run={reward.flying} />}
         <p className="sr-only" role="status">{reward.said}</p>
       </Frame>
       <NewLifeGuard {...born.guard} />
     </main>
-  );
-}
-
-/** Шестерёнка-значок настроек (HubCute, 2026-11-04): объёмная, без круглой кнопки под ней. */
-const GEAR = 'M14.57 6.92L14.98 3.10L21.02 3.10L21.43 6.92L23.41 7.74L26.40 5.33L30.67 9.60L28.26 12.59L29.08 14.57L32.90 14.98L32.90 21.02L29.08 21.43L28.26 23.41L30.67 26.40L26.40 30.67L23.41 28.26L21.43 29.08L21.02 32.90L14.98 32.90L14.57 29.08L12.59 28.26L9.60 30.67L5.33 26.40L7.74 23.41L6.92 21.43L3.10 21.02L3.10 14.98L6.92 14.57L7.74 12.59L5.33 9.60L9.60 5.33L12.59 7.74Z';
-function GearCute() {
-  return (
-    <svg width="40" height="40" viewBox="0 0 36 36" aria-hidden="true">
-      <defs><clipPath id="hub-gear"><path d={GEAR} /></clipPath></defs>
-      <path d={GEAR} transform="translate(0 2)" fill="#8d96b8" stroke="#5a3418" strokeWidth="2.2" strokeLinejoin="round" />
-      <path d={GEAR} fill="#c3cae3" />
-      <g clipPath="url(#hub-gear)"><circle cx="13.5" cy="12.5" r="13" fill="#e4e8f5" /><circle cx="20.5" cy="22" r="13.5" fill="#c3cae3" /></g>
-      <path d={GEAR} fill="none" stroke="#5a3418" strokeWidth="2.2" strokeLinejoin="round" />
-      <circle cx="18" cy="18" r="5.2" fill="#fff3d6" stroke="#5a3418" strokeWidth="2.2" />
-      <path d="M14.4 17.2a3.8 3.8 0 0 1 7.2 0" fill="none" stroke="#d7bd92" strokeWidth="2" strokeLinecap="round" />
-    </svg>
   );
 }
 

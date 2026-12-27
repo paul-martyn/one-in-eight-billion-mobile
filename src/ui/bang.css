@@ -1,0 +1,4 @@
+/* Знак «!» (src/ui/BangSticker.tsx): плавно качается всё время, пока на него не нажали. */
+.bang { display: block; overflow: visible; transform-origin: 40% 96%; }
+.bang--sway { animation: bang-sway var(--duration-milestone) var(--ease-sine-in-out) infinite alternate; }
+@keyframes bang-sway { from { transform: rotate(0deg); } to { transform: rotate(24deg); } }

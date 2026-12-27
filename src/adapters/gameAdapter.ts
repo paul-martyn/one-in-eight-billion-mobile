@@ -23,7 +23,7 @@ import {
 export const STEP_SECONDS = 1 / 60;
 const MAX_FRAME_SECONDS = 0.25; // как frame0: t = min(0.25, Δ)
 
-export type Notice = { id: number; kind: 'ffStopped' | 'jobLost' | 'coreError' | 'saved' | 'focusPause' | 'noEnergy' | 'spend'; detail?: string };
+export type Notice = { id: number; kind: 'ffStopped' | 'jobLost' | 'coreError' | 'saved' | 'focusPause' | 'spend'; detail?: string };
 export type LifePhase = 'none' | 'birth' | 'life' | 'dead';
 export type Snapshot = {
   version: number;
@@ -166,7 +166,7 @@ export class GameAdapter {
 
   /**
    * Новая жизнь. expectLifeSeq защищает от двойного нажатия.
-   * opts.iso — родиться в выбранной стране («Be born here», переброс ребёнка);
+   * opts.iso — родиться в выбранной стране («Be born here», переброс ребёнка): за рекламу, энергия не тратится;
    * opts.free — без энергии: переброс уже начатого рождения (мета-слой: первые
    * перебросы бесплатны, дальше — за рекламу; пока рекламы нет, тоже бесплатно).
    */
@@ -176,11 +176,9 @@ export class GameAdapter {
     const T = host.top;
     // Переброс возможен только из начатого рождения.
     if (opts.free && T.S?.phase !== 'birth') return false;
-    // Новая жизнь стоит энергии (мобильная мета-экономика).
-    if (!opts.free && (!this.meta || !this.meta.spendLife(host.now()))) {
-      this.notice('noEnergy');
-      return false;
-    }
+    if (!opts.free && !this.meta) return false;
+    // Новая жизнь стоит энергии, без неё или в выбранной стране — рекламы (мобильная мета-экономика).
+    const paid = opts.free ? null : this.meta!.payLife(host.now(), !!opts.iso);
     try {
       if (cmd.startNeedsEra(T)) await new Promise<void>((resolve, reject) => T.eraLoad().then(resolve, reject));
       this.certNo = null;
@@ -198,7 +196,7 @@ export class GameAdapter {
       this.pumpTimers();
       return true;
     } catch (error) {
-      if (!opts.free) this.meta?.refundLife();
+      if (paid) this.meta?.refundLife(paid);
       this.fail(error);
       return false;
     }

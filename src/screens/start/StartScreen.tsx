@@ -3,13 +3,12 @@
 // «Be Born!» 196 × 70 за 1 энергию (мета-слой, snapshot.meta). Экран прозрачный:
 // планета живёт под ним (PlanetStage) и принимает касания. Новая жизнь создаётся
 // командой адаптера до перехода к рулетке; при сохранённой жизни — подтверждение.
-import { useCallback, useId } from 'react';
+import { useCallback } from 'react';
 import { t } from '../../i18n';
 import { useSnapshot } from '../../adapters/useGame';
 import { SoftButton } from '../../ui/components';
 import { Frame, useFrame } from '../../ui/frame/Frame';
 import { CtaButton, Say, Since, Title } from '../../ui/frame/parts';
-import { NoEnergyLine } from '../../ui/meta/Meta';
 import { extrasOf, layStart } from '../layouts';
 import type { ScreenProps } from '../registry';
 import { NewLifeGuard, useBeBorn } from './newLife';
@@ -23,10 +22,8 @@ export function StartScreen({ nav, active }: ScreenProps) {
   const born = useBeBorn(nav, active, onStarted);
   const busy = born.busy;
   const onContinue = useContinueLife(nav);
-  const waitId = useId();
   const ready = snap.status === 'ready';
   const resume = snap.resume;
-  const meta = born.meta;
   const extras = extrasOf(snap);
   const L = layStart(frame, extras);
 
@@ -43,10 +40,8 @@ export function StartScreen({ nav, active }: ScreenProps) {
           onClick={() => born.request()}
           disabled={!ready || busy || !born.canStart}
           aria-busy={busy || undefined}
-          aria-describedby={extras.noEnergy ? waitId : undefined}
         />
         <div className="below" style={{ top: L.below }}>
-          {extras.noEnergy && <NoEnergyLine id={waitId} nextRefillAt={meta?.nextRefillAt ?? null} />}
           {extras.resume && resume && (
             <SoftButton className="continue-btn" onClick={onContinue} disabled={!ready || busy}>
               <span className="continue-btn__main">

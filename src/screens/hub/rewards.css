@@ -55,6 +55,8 @@
 /* Полёт после Claim: копии сумм и портрета от окна к плашкам и вкладке Lives. */
 .hub-fly { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
 .hub-fly__item { position: absolute; will-change: transform, opacity; }
+/* Награда за пойманное лицо (CatchFlights): летит из левого верхнего угла кадра через transform. */
+.hub-fly__catch { left: 0; top: 0; }
 .hub-fly__sum { box-shadow: 0 6px 14px rgba(58, 34, 14, 0.3); }
 .hub-fly__face {
   display: grid; place-items: center; overflow: hidden;

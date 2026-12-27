@@ -17,7 +17,7 @@ export const META_RULES = {
 } as const;
 
 export type MetaState = { v: 1; energy: number; refillFrom: number | null; dollars: number; gems: number; lives: number; pending: LifeReward | null; claimed: string[]; unseenLives: number };
-export type MetaView = { energy: number; max: number; nextRefillAt: number | null; dollars: number; gems: number; canStartLife: boolean; lifeCost: number; pendingReward: LifeReward | null; unseenLives: number };
+export type MetaView = { energy: number; max: number; nextRefillAt: number | null; dollars: number; gems: number; /** Энергии не хватает: следующая жизнь — за рекламу. */ lifeByAd: boolean; lifeCost: number; pendingReward: LifeReward | null; unseenLives: number };
 
 const KEY = 'mobile.meta.v1';
 const fresh = (): MetaState => ({ v: 1, energy: META_RULES.maxEnergy, refillFrom: null, dollars: 0, gems: 0, lives: 0, pending: null, claimed: [], unseenLives: 0 });
@@ -50,26 +50,29 @@ export class MetaEconomy {
     return {
       energy: s.energy, max: META_RULES.maxEnergy, lifeCost: META_RULES.lifeCost,
       nextRefillAt: s.refillFrom == null ? null : s.refillFrom + META_RULES.refillMs,
-      dollars: s.dollars, gems: s.gems, canStartLife: s.energy >= META_RULES.lifeCost,
+      dollars: s.dollars, gems: s.gems, lifeByAd: s.energy < META_RULES.lifeCost,
       pendingReward: s.pending, unseenLives: s.unseenLives,
     };
   }
 
-  /** Списать энергию за новую жизнь. false — энергии не хватает. */
-  spendLife(now: number): boolean {
+  /**
+   * Оплатить новую жизнь: энергией, а когда её не хватает или страна выбрана на планете (ad) — рекламой.
+   * Показа рекламы в игре ещё нет, поэтому «за рекламу» пока значит «бесплатно» (как переброс на рулетке).
+   */
+  payLife(now: number, ad = false): 'energy' | 'ad' {
     this.settle(now);
     const s = this.state;
-    if (s.energy < META_RULES.lifeCost) return false;
-    s.energy -= META_RULES.lifeCost;
     s.lives += 1;
+    if (ad || s.energy < META_RULES.lifeCost) { this.save(); return 'ad'; }
+    s.energy -= META_RULES.lifeCost;
     if (s.refillFrom == null && s.energy < META_RULES.maxEnergy) s.refillFrom = now;
     this.save();
-    return true;
+    return 'energy';
   }
 
-  /** Вернуть энергию, если жизнь не удалось начать. */
-  refundLife(): void {
-    this.state.energy = Math.min(META_RULES.maxEnergy, this.state.energy + META_RULES.lifeCost);
+  /** Вернуть плату, если жизнь не удалось начать. */
+  refundLife(paid: 'energy' | 'ad'): void {
+    if (paid === 'energy') this.state.energy = Math.min(META_RULES.maxEnergy, this.state.energy + META_RULES.lifeCost);
     this.state.lives = Math.max(0, this.state.lives - 1);
     this.save();
   }
