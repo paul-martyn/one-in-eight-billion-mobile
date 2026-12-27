@@ -8,11 +8,12 @@ import lives from '../design/game-icons/lives.webp';
 import restart from '../design/game-icons/restart.webp';
 import settings from '../design/game-icons/settings.webp';
 import shop from '../design/game-icons/shop.webp';
+import stats from '../design/game-icons/stats.webp';
 import world from '../design/game-icons/world.webp';
 
 import { MINI, MINI_BABIES, MINI_MAX } from './miniIcons';
 
-const FILES = { dollars, energy, gems, lives, settings, shop, world, back, restart };
+const FILES = { dollars, energy, gems, lives, settings, shop, world, back, restart, stats };
 export type GameIconName = keyof typeof FILES;
 
 const mini: Partial<Record<GameIconName, string>> = { dollars: MINI.dollars, energy: MINI.energy, gems: MINI.gems };
