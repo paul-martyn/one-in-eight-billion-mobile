@@ -186,7 +186,7 @@ export function HubScreen({ nav, active }: ScreenProps) {
 
         {tab === 'world' && (
           <section key="world" className="hub__world" role="tabpanel" id={panelId('world')} aria-labelledby={tabId('world')} inert={inert}>
-            <PlanetHint planet={lay.planet} active={active && !away && !leaving && !busy} />
+            <PlanetHint planet={lay.planet} frameH={frame.H} active={active && !away && !leaving && !busy} />
             <Since className="hub__mid" style={{ top: lay.since }} />
             <div className="hub__cta" style={{ top: lay.cta }}>
               <CtaButton

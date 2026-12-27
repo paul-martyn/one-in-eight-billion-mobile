@@ -14,7 +14,7 @@ export function RerollButton({ className = '', ...rest }: ButtonHTMLAttributes<H
   return (
     <button type="button" className={`side-btn side-btn--green ${className}`} aria-label={rerolls > 0 ? t('roll.again', { n: rerolls }) : t('roll.againAd')} {...rest}>
       <GameIcon name="restart" size={34} />
-      <Tongue side>{rerolls > 0 ? rerolls : <AdGlyph />}</Tongue>
+      <Tongue side>{rerolls > 0 ? rerolls : <><AdGlyph width={17} /><small>{t('roll.ad')}</small></>}</Tongue>
     </button>
   );
 }
