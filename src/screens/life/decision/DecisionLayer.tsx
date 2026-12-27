@@ -22,8 +22,8 @@ import { Thought } from './Thought';
 import './decision.css';
 
 const DEC_ARM_MS = 900;
-/** Уход экрана после выбора (decision.css, dc-uncover); карточка к этому времени уже улетела, и фон тает дольше. */
-const LEAVE_MS = 400, LEAVE_DUO_MS = 600;
+/** Уход экрана после выбора (decision.css, dc-uncover); карточка к этому времени уже улетела, и половины фона расходятся. */
+const LEAVE_MS = 400, LEAVE_DUO_MS = 460;
 /** Вход закончен: класс is-entering снимается, и анимации появления больше не повторяются. */
 const ENTER_MS = 1900;
 
@@ -99,7 +99,7 @@ function Stage({ pending, extra, look, initial, onAnswered }: {
   const person = <span className="dc-initial">{initial}</span>;
   const situation = <Situation q={q} titleId={titleId} onHint={setHint} />;
   return (
-    <div className={`dc-layer${present ? '' : isDuo ? ' is-melting' : ' is-leaving'}`} inert={present ? undefined : true}>
+    <div className={`dc-layer${present ? '' : isDuo ? ' is-parting' : ' is-leaving'}`} inert={present ? undefined : true}>
       <div
         ref={root} className={`dc${duo ? ' dc--duo' : ''}${entering ? ' is-entering' : ''}`}
         role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}

@@ -153,9 +153,9 @@
 /* ---- Два ответа: карточка ---- */
 .dc-duo { position: absolute; inset: 0; touch-action: pan-y; --dx: 0px; --p: 0; --l: 0; --r: 0; }
 .dc-halves, .dc-halves i { position: absolute; inset: 0; }
-.dc-halves i { transition: clip-path var(--duration-state) var(--ease-screen); }
-.dc-halves .is-l { background: var(--color-dec-side-a); clip-path: inset(0 calc((0.5 - var(--l) * 0.5 + var(--r) * 0.5) * 100%) 0 0); }
-.dc-halves .is-r { background: var(--color-dec-side-b); clip-path: inset(0 0 0 calc((0.5 + var(--l) * 0.5 - var(--r) * 0.5) * 100%)); }
+.dc-halves i { will-change: transform; transition: transform var(--duration-state) var(--ease-screen); }
+.dc-halves .is-l { background: var(--color-dec-side-a); right: -1px; transform: translateX(calc((var(--l) - var(--r) - 1) * 50%)); }
+.dc-halves .is-r { background: var(--color-dec-side-b); transform: translateX(calc((var(--l) - var(--r) + 1) * 50%)); }
 .dc-card {
   position: absolute; z-index: 2; left: 22px; right: 22px; top: calc(14px + var(--dc-top)); bottom: calc(174px + var(--dc-bottom)); display: flex; flex-direction: column; overflow: hidden;
   border: 2px solid var(--color-line); border-radius: 32px; background: var(--color-paper); transform-origin: 50% 100%;
@@ -190,12 +190,15 @@
 .dc-why .is-r { opacity: calc(var(--r) * 2 - 0.6); }
 .dc-duo[data-arm=''] .dc-why .is-release { opacity: 0; }
 .dc-duo[data-drag] :is(.dc-card, .dc-side, .dc-why p, .dc-halves i) { transition: none; }
-/* Ответ выбран: карточка улетает (SwipeCard, toss), цвет ответа заливает экран. Потом выбор применяется, подпись гаснет,
-   и сквозь тающий цвет проступает «Жизнь». */
-.dc-duo[data-toss] .dc-why .is-release { opacity: 0; }
-.dc-layer.is-melting { background: none; }
-.is-melting .dc-low { opacity: 0; transition: opacity var(--duration-state); }
-.is-melting .dc-halves { opacity: 0; transition: opacity var(--duration-slow) var(--ease-sine-in-out); }
+/* Ответ выбран: карточка улетает (SwipeCard, toss), фон остаётся из двух половин. Потом выбор применяется, подпись гаснет,
+   и половины расходятся, как шторы, открывая «Жизнь». */
+.is-tossed .dc-halves { --l: 0; --r: 0; }
+.is-tossed .dc-why .is-release { opacity: 0; }
+.dc-layer.is-parting { background: none; }
+.is-parting .dc-low { opacity: 0; transition: opacity var(--duration-fast); }
+.is-parting .dc-halves i { transition: transform var(--duration-choice) var(--ease-settle-in); }
+.is-parting .dc-halves .is-l { transform: translateX(-101%); }
+.is-parting .dc-halves .is-r { transform: translateX(101%); }
 
 /* ---- Появление: чистый фон, герой, вопрос, точки, ответы по одному ---- */
 .dc { --dc-in: var(--duration-state); }
