@@ -17,6 +17,7 @@
     "check:tokens": "node tools/design/check-tokens.mjs",
     "lint:uss": "node tools/design/lint-uss.mjs",
     "shots": "node tools/ui/shots.mjs",
+    "check:cards": "node --experimental-strip-types tools/ui/card-order.mjs",
     "check": "npm run check:tokens && npm run lint:uss && npm run verify:engine && npm run typecheck && npm test",
     "build": "npm run verify:engine && npm run typecheck && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4193 --strictPort",

@@ -94,6 +94,8 @@
 .is-opened .ax-hand { z-index: 42; }
 .ax-hand.is-dealing { z-index: 15; }
 .ax-deck, .ax-arc { position: absolute; inset: 0; pointer-events: none; }
+/* Каждая раздача — свой слой: уходящие карты целиком под новыми, и порядок карт в ряду менять не нужно. */
+.ax-deck { isolation: isolate; }
 /* Пока карта уменьшается, она остаётся поверх соседних. */
 .ax-hand:not(.is-dealing) .ax-arc { transition: z-index var(--duration-fast) step-end; }
 .is-opened .ax-hand .ax-arc { transition: none; }
