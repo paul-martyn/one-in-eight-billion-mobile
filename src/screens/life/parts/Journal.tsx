@@ -10,6 +10,7 @@ import { memo, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNo
 import { t } from '../../../i18n';
 import { gestureId, useAdapter } from '../../../adapters/useGame';
 import type { JournalEntryVM, LifeVM } from '../../../adapters/viewModels';
+import { MINI } from '../../../ui/miniIcons';
 import { LifeIcon } from '../../../ui/lifeIcons';
 import { FxArrows, FxChips, MoneyChip } from './StatChips';
 
@@ -233,7 +234,7 @@ function EntryBody({ e }: { e: JournalEntryVM }) {
       ) : <span className="lc__text">{e.text}</span>}
       {e.buy ? (
         <span className="lc__buy">
-          <BagGlyph />
+          <img className="lc__bag" src={MINI.bag} width="18" height="18" alt="" aria-hidden="true" />
           {e.buy.name ? <span className="lc__buy-name">{e.buy.name}</span> : null}
           {e.buy.price ? <MoneyChip money={e.buy.price} /> : null}
         </span>
@@ -241,20 +242,13 @@ function EntryBody({ e }: { e: JournalEntryVM }) {
       <FxChips fx={e.fx} money={e.money} className="lc__fx" />
       {e.fact ? (
         <span className="lc__src">
-          <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
+          <img src={MINI.stats} width="16" height="16" alt="" aria-hidden="true" />
           <span>{e.fact}</span>
         </span>
       ) : null}
     </>
   );
 }
-
-const BagGlyph = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" className="lc__bag">
-    <path d="M5 8h14l-1.2 12.2a1.6 1.6 0 0 1-1.6 1.4H7.8a1.6 1.6 0 0 1-1.6-1.4Z" fill="var(--color-cta)" stroke="var(--color-ink)" strokeWidth="1.6" strokeLinejoin="round" />
-    <path d="M9 10V6.5a3 3 0 0 1 6 0V10" fill="none" stroke="var(--color-ink)" strokeWidth="1.6" strokeLinecap="round" />
-  </svg>
-);
 
 const Card = memo(function Card({ k, e, out }: { k: number; e: JournalEntryVM; out: JournalEntryVM | null }) {
   const kind = kindOf(e, out);

@@ -250,7 +250,7 @@
   display: flex; gap: 6px; align-items: flex-start; margin-top: 9px; padding-top: 7px; border-top: 1px dashed var(--color-divider);
   font-size: var(--font-size-label); font-weight: 500; line-height: 16px; color: var(--color-muted); overflow-wrap: break-word; hyphens: auto;
 }
-.lc__src svg { flex: none; display: block; margin-top: 1px; color: var(--color-dot-outline); }
+.lc__src img { flex: none; display: block; }
 .lc__buy { display: flex; align-items: center; gap: 7px; margin-top: 8px; padding: 6px 6px 6px 8px; border: 1px solid var(--color-buy-line); border-radius: 9px; background: var(--color-buy-bg); }
 .lc__bag { flex: none; display: block; }
 .lc__buy-name { flex: 1 1 auto; min-width: 0; font-size: var(--font-size-caption); font-weight: 600; line-height: 16px; color: var(--color-ink); overflow-wrap: break-word; }
@@ -322,15 +322,15 @@
 .lfc__btn--on { padding: 0; border-color: var(--color-journal-outline); background: var(--color-pressed-bg); box-shadow: none; color: var(--color-tab-off-ink); font-size: var(--font-size-small); cursor: default; }
 
 /*
- * Строка статов фокуса (холст 17.11): «Счастье ↓ · Знания ↑↑» — слова нейтральным коричневым, стрелки-спрайты 9,5 × 10,5
+ * Строка статов фокуса (холст 17.11): «Счастье ↓ · Знания ↑↑» — слова нейтральным коричневым, стрелки-спрайты 10 × 12
  * вплотную; стрелки опущены на 1,5 к середине строчных букв. Точка между статами — отдельно, стат переносится целиком.
  */
 .sa-line { display: block; font-size: var(--font-size-caption); font-weight: 600; line-height: 18px; color: var(--color-focus-fx-ink); }
 .sa-item { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
 .sa-sep { margin: 0 5px; color: var(--color-focus-fx-sep); }
 .sa-arrows { position: relative; top: 1.5px; display: inline-flex; align-items: center; }
-.sa-arrow { display: block; flex: none; width: 9.5px; height: 10.5px; }
-.sa-arrow + .sa-arrow { margin-left: -1.5px; }
+.sa-arrow { display: block; flex: none; width: 10px; height: 12px; }
+.sa-arrow + .sa-arrow { margin-left: -1px; }
 
 /* Значки изменений по знаку (дизайн-код v350): число, потом значок стата. */
 .sc-row { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
@@ -358,7 +358,7 @@
   position: absolute; inset: 0; border-radius: 3px 0 0 3px; background: var(--color-cta); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45);
   transform-origin: 0 50%; transition: transform 0.5s var(--ease-glide);
 }
-.lt-bar__tick { position: absolute; top: -6px; bottom: -6px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--color-white); box-shadow: 0 0 0 1.5px var(--color-line); }
+.lt-bar__tick { position: absolute; top: -6px; bottom: -6px; width: 3px; margin-left: -1px; border-radius: 2px; background: var(--color-white); box-shadow: 0 0 0 1.5px var(--color-line); }
 .lt-bar__le { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; font-size: var(--font-size-label); font-weight: 700; line-height: 1; pointer-events: none; }
 .lt-bar__rail { position: absolute; inset: 0; pointer-events: none; transition: transform 0.5s var(--ease-glide); }
 .lt-bar__knob { position: absolute; left: 0; top: 50%; margin: -12px 0 0 -12px; overflow: visible; font-family: inherit; }
