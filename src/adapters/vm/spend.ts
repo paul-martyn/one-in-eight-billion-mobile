@@ -40,14 +40,23 @@ export type SpendView = {
 // Распределение пунктов SHOP по вкладкам (docs/screen-map.md).
 const MONEY_IDS = new Set([
   'sellcar', 'sellmoto', 'sellhouse', 'smaller', 'bigger', 'remodel', 'rental', 'bizsell', 'bizclose',
-  'parents', 'kidmoney', 'donate', 'askkids', 'remitstop', 'remitagain', 'hschagain', 'hschend', 'lottostop',
-  'moveout', 'movehome', 'willwrite', 'parentsauto', 'kidmoneyauto', 'donateauto',
+  'parents', 'kidmoney', 'askkids', 'remitstop', 'remitagain',
+  'moveout', 'movehome', 'willwrite', 'parentsauto', 'kidmoneyauto',
 ]);
 /** Всё, что делается с человеком: ужин, знакомства, брак, дети, родители. */
 const PEOPLE_IDS = new Set([
   'dinner', 'party', 'meet', 'propose', 'split', 'affend', 'kidtalk', 'kidpub', 'kidpriv', 'kidsur', 'custback', 'tutor', 'parbring',
   'dinnerauto', 'meetauto', 'tutorauto', 'askeach',
 ]);
+/** Поездки делятся по спутнику: один едет с «Занятий», с кем-то — с «Людей». Срок у них общий. */
+const TRIPS = new Set(['trip', 'abroad', 'hometrip', 'visittrip']);
+export const optionTab = (key: string): SpendTab | null => (TRIPS.has(key.split('@')[0]!) ? (key.endsWith('@solo') ? 'activities' : 'people') : null);
+/** Повтор поездки живёт там же, где сама поездка. */
+function habitTab(T: Top, id: string): SpendTab {
+  if (id !== 'tripauto' && id !== 'abroadauto') return spendTabOf(id);
+  const who = T.tripAutoW(id === 'abroadauto' ? 1 : undefined);
+  return !who || who === 'solo' ? 'activities' : 'people';
+}
 /** Вкладка пункта SHOP или автопривычки. */
 export function spendTabOf(id: string): SpendTab {
   const item = id.split('@')[0]!;
@@ -83,13 +92,15 @@ export function spendView(T: Top, tab: SpendTab): SpendView | null {
     const all = T.shopItems() as Record<string, any>[];
     const top = new Set((T.shopTop(all) as Record<string, any>[]).map(x => x.id));
     for (const it of all) {
-      if (spendTabOf(it.id) !== tab) continue;
-      const opts: SpendOption[] = (it.opts || []).map((o: Record<string, any>) => ({
+      const raw = (it.opts || []) as Record<string, any>[], own = raw.filter(o => (optionTab(o.id) ?? spendTabOf(it.id)) === tab);
+      if (raw.length ? !own.length : spendTabOf(it.id) !== tab) continue;
+      const canAny = !!it.avail && (!own.length || own.some(o => o.avail));
+      const opts: SpendOption[] = own.map((o: Record<string, any>) => ({
         key: o.id, name: plain(T.capS(o.n)), price: priceOf(o as { gain: number | null; price: number }), credit: !!o.credit, avail: !!o.avail, confirm: confirmOf(o.id),
       }));
       items.push({
-        id: it.id, key: it.opts ? null : it.id, name: plain(T.capS(it.n)), desc: plain(it.d), why: it.avail ? '' : plain(it.why),
-        price: it.opts ? '' : priceOf(it as { gain: number | null; price: number }), credit: !!it.credit, avail: !!it.avail,
+        id: it.id, key: it.opts ? null : it.id, name: plain(T.capS(it.n)), desc: plain(it.d), why: canAny ? '' : plain(it.why),
+        price: it.opts ? '' : priceOf(it as { gain: number | null; price: number }), credit: !!it.credit, avail: canAny,
         confirm: it.opts ? null : confirmOf(it.id), options: opts, top: top.has(it.id),
       });
     }
@@ -139,7 +150,7 @@ export function spendView(T: Top, tab: SpendTab): SpendView | null {
   }
 
   const habits: SpendHabit[] = (T.shopSets() as Record<string, any>[])
-    .filter(h => spendTabOf(h.id) === tab)
+    .filter(h => habitTab(T, h.id) === tab)
     .map(h => ({ id: h.id, name: plain(h.n), on: !!h.on, note: plain(h.ev) }));
 
   return {

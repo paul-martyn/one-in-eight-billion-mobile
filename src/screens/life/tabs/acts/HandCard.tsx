@@ -43,15 +43,26 @@ function twoLines(s: string): string[] {
   const cut = gaps.reduce((a, b) => (Math.abs(b - s.length / 2) < Math.abs(a - s.length / 2) ? b : a));
   return [s.slice(0, cut), s.slice(cut + 1)];
 }
+const CHIP_MIN = 10;
 function Chip({ card, small = false, room }: { card: Card; small?: boolean; room: number }) {
   if (!card.chip) return null;
   const { text, tone, clock, year } = card.chip;
-  // На узкой карте знак валюты не помещается: он есть на кошельке и на раскрытой карте.
-  const p = small && tone !== 'term' && !year ? moneyParts(text) : null, word = p ? `${p.minus ? '−' : ''}${p.num}` : text;
+  const width = room - (small ? 6 : 14) - (clock && !small ? 13 : 0), weight = tone === 'term' ? 600 : 700;
+  // Знак валюты стоит всегда. Без него — только длинное слово вместо знака («triệu đồng»), которому на узкой карте нет места.
+  const tight = small && tone !== 'term' && !year && fitSize(text, [width, 13, 1], weight) < CHIP_MIN, word = tight ? moneyParts(text).num : text;
   return (
-    <span className={`ax-chip is-${tone}`} style={{ fontSize: fitSize(word, [room - (small ? 6 : 14) - (clock && !small ? 13 : 0), small ? 13 : 14, 10], tone === 'term' ? 600 : 700) }}>
+    <span className={`ax-chip is-${tone}`} style={{ fontSize: fitSize(word, [width, small ? 13 : 14, CHIP_MIN], weight) }}>
       {clock && !small ? <i className="ax-clock" /> : null}{word}
     </span>
+  );
+}
+/** Пауза в тратах на хобби: общая для всех хобби. */
+function PauseSwitch({ act, onToggle }: { act: ActVM; onToggle(): void }) {
+  const on = !!act.pause?.on;
+  return (
+    <button type="button" className={`ax-rep is-pause ${on ? 'is-on' : ''}`} role="switch" aria-checked={on} onClick={onToggle}>
+      <Pic src={iconUrl('hobpause')} /><span>{t('acts.pause')}</span><i className="ax-sw" />
+    </button>
   );
 }
 export function RepeatSwitch({ act, label, onToggle }: { act: ActVM; label: string; onToggle(a: ActVM): void }) {
@@ -73,23 +84,23 @@ export type HandCardProps = {
   w: number;
   vis: number;
   over: number;
-  shake: boolean;
   ready: boolean;
   style: CSSProperties;
   fx: StatFx;
   onDo(c: Card): void;
   onToggle(c: Card): void;
   onRepeat(a: ActVM): void;
+  onPause(): void;
 };
 
-export function HandCard({ card: c, index, on, off, small, w, vis, over, shake, ready, style, fx, onDo, onToggle, onRepeat }: HandCardProps) {
+export function HandCard({ card: c, index, on, off, small, w, vis, over, ready, style, fx, onDo, onToggle, onRepeat, onPause }: HandCardProps) {
   const title = on ? null : titleOf(c, vis, small, w - over * 2);
   const onKey = (e: KeyboardEvent) => {
     if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault();
     onToggle(c);
   };
-  const cls = ['ax-card', `is-${c.suit}`, `st-${c.st}`, on && 'is-on', off && 'is-off', small && 'is-sm', c.box && 'is-box', shake && 'is-shaking', ready && 'is-ready'].filter(Boolean).join(' ');
+  const cls = ['ax-card', `is-${c.suit}`, `st-${c.st}`, on && 'is-on', off && 'is-off', small && 'is-sm', c.box && 'is-box', ready && 'is-ready'].filter(Boolean).join(' ');
   return (
     <div className={cls} data-id={c.id} data-i={index} role="button" tabIndex={index === undefined ? -1 : 0} aria-expanded={c.box ? undefined : on} aria-label={c.name} onKeyDown={onKey} style={style}>
       <div className="ax-card__in">
@@ -97,7 +108,7 @@ export function HandCard({ card: c, index, on, off, small, w, vis, over, shake, 
           <div className="ax-shut">
             <div className="ax-art"><Face card={c} /></div>
             <b className="ax-shut__name" style={{ fontSize: title.size }}>{title.text}</b>
-            <Chip card={c} small={small} room={w - 6} />
+            <Chip card={c} small={small} room={small ? Math.min(vis, w - over * 2) : w - 6} />
           </div>
         ) : c.act ? (
           <div className="ax-open" style={{ width: OPEN_W, '--ax-from': w / OPEN_W } as CSSProperties}>
@@ -107,7 +118,8 @@ export function HandCard({ card: c, index, on, off, small, w, vis, over, shake, 
               <p>{c.desc}</p>
               {c.act.loop ? <RepeatSwitch act={c.act} label={t(`acts.loop.${c.act.loop.every}`)} onToggle={onRepeat} /> : null}
               {c.act.loop?.on && !c.act.loop.free ? <small className="ax-rule">{t(`acts.rule.${c.act.loop.rule}`)}</small> : null}
-              <button type="button" className={`ax-do st-${c.st} ${c.st === 'wait' || !c.chip ? 'is-plain' : ''}`} onClick={() => onDo(c)}>
+              {c.act.pause ? <PauseSwitch act={c.act} onToggle={onPause} /> : null}
+              <button type="button" className={`ax-do st-${c.st} ${c.st === 'wait' || !c.chip ? 'is-plain' : ''} ${c.st === 'lock' && c.act.poor ? 'is-poor' : ''}`} onClick={() => onDo(c)}>
                 <span>{c.go}</span>
                 {c.st === 'wait' ? null : <Chip card={c} room={112} />}
               </button>

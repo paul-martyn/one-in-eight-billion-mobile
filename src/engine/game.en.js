@@ -135607,6 +135607,31 @@ const SHOP = [
       return S.flags.chkF ? t : ((S.flags.chkF = 1), { t, f: CHK_F() });
     },
   },
+  // Своя добавка: бросить курить и лечиться от алкоголя можно по своему желанию, а не только когда придёт вопрос.
+  // Исход и шансы те же, что у ответов DEC.quit и DEC.alcquit.
+  {
+    id: "quitsmoke",
+    n: L`금연할까?`,
+    d: "",
+    cd: 1,
+    cost: () => 0,
+    ok: () => !!S.smoker && S.age >= 16 && !rohCamp(),
+    run: () => ((S.flags.last_quit = S.age), DEC.quit.apply("try")),
+  },
+  {
+    id: "quitdrink",
+    n: L`술을 끊을까?`,
+    d: "",
+    cd: 1,
+    cost: () => incomeAt(C(), 0.5) * 0.08,
+    ok: () => !!S.alc && S.age >= 18 && !rohCamp(),
+    // Цену списывает и магазин, и сам ответ: одну возвращаем.
+    run: (e, t) => (
+      (S.flags.last_alcquit = S.age),
+      (S.money += t),
+      DEC.alcquit.apply("help")
+    ),
+  },
   {
     id: "assess",
     n: () =>

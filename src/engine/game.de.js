@@ -23756,7 +23756,33 @@ const SHOP=[{id:"dinner",n:L`가족·친구와 외식·선물`,d:L`관계 +4 · 
 L`가족과 근사한 저녁을 먹고 선물을 나눴습니다.`:L`가까운 친구들과 근사한 저녁을 먹고 선물을 나눴습니다.`}},{id:"party",n:L`친구들에게 한턱내기`,d:L`관계 +5`,cd:1,cost:()=>med()*.025,ok:()=>S.age>=18&&!S.flags.hideCN&&!(S.flags.fN&&(S.flags.fGone||0)>=S.flags.fN),run:()=>(eff({so:5,h:1}),L`오랜 친구들에게 크게 한턱냈습니다.`)},{id:"parents",n:L`부모님 용돈·병원비`,d:L`관계 +5 · 부모님 건강 ↑`,cd:2,cost:()=>(typeof parAbroad=="function"&&parAbroad()?incomeAt(B(),.5):med())*(S.fam.mom.alive&&S.fam.dad.alive&&!S.fam.dad.absent?.12:.085),ok:()=>S.age>=20&&!farFromNK()&&parentAlive(),run:()=>(S.flags.parentCare=S.age+5,eff({so:5,h:2}),L`${parW()}께 용돈과 병원비를 넉넉히 드렸습니다.`)},{id:"parbring",n:()=>L`${parBringW()} 모셔 오기`,d:parBringDesc,cd:2,cost:()=>usd2ppp(C(),parWay()==="now"?800:300)*parLive(),ok:parBringOK,run:parBringStart},{id:"kidmoney",n:L`자녀·손주 용돈`,d:L`관계 +2 · 행복 +1 · 주는 사람을 골라요`,
 cd:1,cost:e=>kmCost(e),opts:kmOpts,optN:e=>kmName(e),ok:()=>S.age>=40&&!S.refugee&&kmOpts().length>0,run:e=>kmGive(e)},{id:"trip",n:L`국내 여행`,d:L`행복 +2 · 지식 조금↑ · 함께 가는 사람을 골라요`,cd:1,cost:e=>med()*.06*tripMult(e),opts:()=>tripWith(),ok:()=>S.age>=16,run:e=>(S.flags.tripW=e,tripGo(e,null))},{id:"abroad",n:()=>outbF()?L`멀리 떠나는 여행`:L`해외여행`,d:L`행복 +3 · 지식 조금↑ · 함께 가는 사람을 골라요`,cd:2,cost:e=>Math.max(usd2ppp(C(),2500)+med()*.02,med()*.06*TRIP_ABR_K)*tripMult(e),opts:()=>tripAbroadWith(),ok:()=>S.age>=18&&tripOutOK(),lock:()=>abroadLock(),run:e=>(S.flags.tripWA=e,tripGo(e,abroadDest()))},{id:"hometrip",n:L`고향 다녀오기`,d:()=>homeKin()?L`행복 +6 · 고향의 가족과 관계 ↑ · 함께 가는 사람을 골라요`:L`행복 +6 · 태어난 곳을 둘러봐요 · 함께 가는 사람을 골라요`,cd:2,cost:e=>homeTripCost(e),opts:()=>homeTripWith(),ok:homeTripOK,lock:()=>abroadLock(1),
 run:e=>homeTripRun(e)},{id:"visittrip",n:()=>{const e=visitDest();return e&&e.k?L`자녀가 사는 ${CBY[e.to].ko} 다녀오기`:e?L`오래 살았던 ${CBY[e.to].ko} 다녀오기`:L`오래 살았던 나라 다녀오기`},d:()=>{const e=visitDest();return e&&e.k?L`행복 +6 · ${wa(callName(e.k.name))} 관계 ↑ · 함께 가는 사람을 골라요`:L`행복 +5 · 오래 살던 곳을 둘러봐요 · 함께 가는 사람을 골라요`},cd:2,cost:e=>Math.max(usd2ppp(C(),2500)+med()*.02,med()*.06*TRIP_ABR_K)*tripMult(e),opts:()=>visitTripWith(),ok:visitTripOK,lock:()=>abroadLock(2),run:e=>visitTripRun(e)},{id:"broker",n:L`탈북 브로커 수소문하기`,d:L`위험 · 줄이 닿으면 다음 해에 떠날 기회`,cd:2,cost:()=>med()*.1,ok:()=>brokerOK(),run:()=>brokerSeek()},{id:"checkup",n:L`종합검진·운동 PT`,d:()=>L`건강 +${Math.round(6*fitK(S.age))} · 만성질환 위험 ↓ · 암을 일찍 찾기도 해요`,cd:1,cost:()=>med()*.08,ok:()=>S.age>=25,run:()=>{S.flags.healthy=
-S.age+3,eff({hl:6*fitK(S.age)});const e=ncdCheckup(!0),n=(S.age>=65?L`종합검진을 받고 개인 트레이너와 운동을 시작했습니다. 젊을 때만큼 몸이 빨리 달라지지는 않지만, 꾸준히 하니 확실히 가벼워졌습니다.`:L`종합검진을 받고 개인 트레이너와 운동을 시작했습니다.`)+e;return S.flags.chkF?n:(S.flags.chkF=1,{t:n,f:CHK_F()})}},{id:"assess",n:()=>ddAssessK()==="adhd"?L`ADHD 검사 받아 보기`:L`발달 평가 받아 보기`,d:()=>S.urban?L`어릴 때부터 느낀 어려움에 이름이 있는지 알아봐요`:L`도시의 병원까지 다녀와요 · 어릴 때부터 느낀 어려움에 이름이 있는지 알아봐요`,cd:1,cost:ddAssessCost,ok:()=>!!ddAssessK(),run:ddAssess},{id:"checkauto",set:"checkAuto",sn:()=>L`종합검진·운동 PT`,ev:()=>(S.flags.checkAuto&&!S.flags.checkSkip&&S.flags.shop_checkup>=S.age-1?L`해마다 · 마지막으로 ${S.flags.shop_checkup}세에 했어요`:L`해마다`)+autoSkipTag("checkAu\
+S.age+3,eff({hl:6*fitK(S.age)});const e=ncdCheckup(!0),n=(S.age>=65?L`종합검진을 받고 개인 트레이너와 운동을 시작했습니다. 젊을 때만큼 몸이 빨리 달라지지는 않지만, 꾸준히 하니 확실히 가벼워졌습니다.`:L`종합검진을 받고 개인 트레이너와 운동을 시작했습니다.`)+e;return S.flags.chkF?n:(S.flags.chkF=1,{t:n,f:CHK_F()})}},
+  // Своя добавка: бросить курить и лечиться от алкоголя можно по своему желанию, а не только когда придёт вопрос.
+  // Исход и шансы те же, что у ответов DEC.quit и DEC.alcquit.
+  {
+    id: "quitsmoke",
+    n: L`금연할까?`,
+    d: "",
+    cd: 1,
+    cost: () => 0,
+    ok: () => !!S.smoker && S.age >= 16 && !rohCamp(),
+    run: () => ((S.flags.last_quit = S.age), DEC.quit.apply("try")),
+  },
+  {
+    id: "quitdrink",
+    n: L`술을 끊을까?`,
+    d: "",
+    cd: 1,
+    cost: () => incomeAt(C(), 0.5) * 0.08,
+    ok: () => !!S.alc && S.age >= 18 && !rohCamp(),
+    // Цену списывает и магазин, и сам ответ: одну возвращаем.
+    run: (e, t) => (
+      (S.flags.last_alcquit = S.age),
+      (S.money += t),
+      DEC.alcquit.apply("help")
+    ),
+  },
+{id:"assess",n:()=>ddAssessK()==="adhd"?L`ADHD 검사 받아 보기`:L`발달 평가 받아 보기`,d:()=>S.urban?L`어릴 때부터 느낀 어려움에 이름이 있는지 알아봐요`:L`도시의 병원까지 다녀와요 · 어릴 때부터 느낀 어려움에 이름이 있는지 알아봐요`,cd:1,cost:ddAssessCost,ok:()=>!!ddAssessK(),run:ddAssess},{id:"checkauto",set:"checkAuto",sn:()=>L`종합검진·운동 PT`,ev:()=>(S.flags.checkAuto&&!S.flags.checkSkip&&S.flags.shop_checkup>=S.age-1?L`해마다 · 마지막으로 ${S.flags.shop_checkup}세에 했어요`:L`해마다`)+autoSkipTag("checkAu\
 to","checkSkip"),n:()=>S.flags.checkAuto?L`종합검진·운동 PT 매년 하기 그만두기`:L`종합검진·운동 PT 매년 하기`,d:()=>S.flags.checkAuto&&!S.flags.checkSkip?L`지금은 해마다 알아서 하고 있어요`:L`모아 둔 돈이 비용의 세 배를 넘는 해마다 알아서 해요 · 해마다 약 ${wonStr(med()*.08)}`,cd:0,cost:()=>0,ok:()=>S.age>=25,run:()=>(S.flags.checkAuto=S.flags.checkAuto?0:1,auHand("checkAuto"),S.flags.checkAuto?L`이제 해마다 종합검진을 받고 운동을 이어 가기로 했습니다.`+autoSkipNow("checkSkip",med()*.08):L`해마다 하던 종합검진과 운동 PT를 그만두기로 했습니다.`)},{id:"willwrite",n:()=>S.will?L`유언장 고쳐 쓰기`:L`유언장 쓰기`,d:L`남길 재산을 누구에게 어떻게 나눌지 정해요 · 곧 카드가 와요`,cd:2,cost:()=>0,ok:willOK,run:()=>(queue(Math.max(S.t,Math.min(S.t<.95?.97:.999,S.t+(S.t<.95?.04:.005))),"dec","will",{ask:1}),L`유언장을 쓰려고 차분히 생각을 정리하기 시작했습니다.`)},
 {id:"lottostop",n:L`복권 끊기`,d:L`매주 사던 복권을 그만 사요`,cd:0,cost:()=>0,ok:()=>S.flags.lotto!=null,run:()=>(S.flags.lotto=null,S.flags.lottoQuit=S.age,L`매주 사던 복권을 끊었습니다.`)},{id:"hobpause",n:()=>S.flags.hobPause!=null?L`취미 다시 하기`:L`취미 잠시 쉬기`,d:()=>S.flags.hobPause!=null?L`취미에 다시 돈을 쓰고 예전처럼 즐겨요 · 한 해 약 ${wonStr(hobCostY())}`:L`취미에 드는 돈을 멈추고 돈 들지 않는 만큼만 해요 · 한 해 약 ${wonStr(hobCostY())}을 아끼지만 취미로 얻는 행복·건강·관계는 줄어요`,cd:0,cost:()=>0,ok:()=>S.age>=18&&S.hobbies.length>0&&(S.flags.hobPause!=null||hobTight()),run:()=>S.flags.hobPause!=null?(S.flags.hobPause=null,L`취미를 다시 예전처럼 즐기기로 했습니다.`):(S.flags.hobPause=S.age,L`형편이 나아질 때까지 취미에 드는 돈을 줄이고, 돈 들지 않는 만큼만 하기로 했습니다.`)},{id:"remitstop",n:L`고향 송금 그만 보내기`,
 d:L`가족이 어렵다는 소식이 올 때마다 수입의 20%를 보내던 것을 그만둬요`,cd:0,cost:()=>0,ok:()=>!!(S.flags.way&&S.flags.way.remit==="send"),run:()=>(S.flags.way.remit="no",S.flags.wayCan&&delete S.flags.wayCan.remit,L`이제 고향에 돈을 보내지 않기로 했습니다.`)},{id:"remitagain",n:L`고향 송금 다시 보내기`,d:L`가족이 어렵다는 소식이 오면 다시 수입의 20%를 보내요`,cd:0,cost:()=>0,ok:()=>!!(S.flags.way&&S.flags.way.remit==="no")&&!!S.mig&&S.cur!==S.born&&S.income>0&&S.flags.remitLeft!==!1&&!famCame()&&(S.flags.parCame==null&&(S.fam.mom.alive&&S.flags.careHome!=="mom"||S.fam.dad.alive&&!S.fam.dad.absent&&S.flags.careHome!=="dad")||sibN()>0&&S.age<70),run:()=>(S.flags.way.remit="send",S.flags.wayCan&&delete S.flags.wayCan.remit,L`가족이 어렵다는 소식이 오면 다시 고향에 돈을 보내기로 했습니다.`)},{id:"hschagain",n:L`고향 장학금 다시 보내기`,d:()=>L`그만두었던 장학금을 다시 해마다 보내요 · 한 해 약 ${wonStr(

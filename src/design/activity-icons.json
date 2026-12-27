@@ -41,7 +41,7 @@
   "diet": { "usual": "usual", "good": "good", "out": "out" },
   "action": {
     "dinner": "dinner", "party": "party", "parbring": "parhome", "trip": "trip", "abroad": "abroad", "hometrip": "hometrip",
-    "visittrip": "hometrip", "broker": "gohome", "checkup": "check", "assess": "check", "willwrite": "will", "hobpause": "hobpause",
+    "visittrip": "hometrip", "broker": "gohome", "checkup": "check", "quitsmoke": "health", "quitdrink": "mind", "assess": "check", "willwrite": "will", "hobpause": "hobpause",
     "course": "cert", "course@c": "cert", "course@tech": "tech", "course@food": "food", "course@care": "care",
     "course@office": "office", "course@fly": "fly", "course@flyc": "fly", "course@lang": "lang",
     "jobhunt": "jobhunt", "bizplan": "biz", "runprep": "run", "dreamjob": "dream", "workback": "jobhunt", "workagain": "again",

@@ -42,10 +42,14 @@ test('каждое дело движка стоит ровно на одной �
   const a = await live('acts-tabs', 'RUS');
   eachYear(a, age => {
     if (age % 3) return;
-    const shop = a.view(T => (T.shopCan() ? T.shopItems().map(x => x.id) : []));
-    const shown = ['people', 'money'].flatMap(tab => a.view(T => spendView(T, tab))?.items.map(x => x.id) ?? []);
-    const cards = [...new Set((a.view(actsView)?.acts ?? []).map(x => x.id).filter(x => x !== 'diet'))];
+    // Варианты считаем по одному: поездки делятся между «Занятиями» и «Людьми» по спутнику.
+    const keys = it => (it.opts ?? it.options)?.length ? (it.opts ?? it.options).map(o => o.id ?? o.key) : [it.id];
+    const shop = a.view(T => (T.shopCan() ? T.shopItems().flatMap(keys) : []));
+    const shown = ['people', 'money'].flatMap(tab => a.view(T => spendView(T, tab))?.items.flatMap(keys) ?? []);
+    const acts = (a.view(actsView)?.acts ?? []).filter(x => x.id !== 'diet');
+    const cards = [...acts.map(x => x.key), ...(acts.some(x => x.pause) ? ['hobpause'] : [])];
     assert.deepEqual([...shown, ...cards].sort(), [...shop].sort());
+    assert.ok(acts.every(x => !/^(trip|abroad|hometrip|visittrip)@(?!solo$)/.test(x.key)), 'поездка с людьми на «Занятиях»');
     for (const x of shop) assert.ok(['people', 'money', 'activities'].includes(spendTabOf(x)));
   });
 });
@@ -67,6 +71,7 @@ test('карты названы, у каждой есть картинка, а �
         assert.ok(icon, `нет картинки: ${x.key}`);
       }
       for (const k of v.now) assert.ok(v.acts.find(x => x.key === k)?.avail, k);
+      for (const x of v.acts) if (x.group === 'move') assert.ok(x.label === x.key && !x.look, `переезд подписан как поездка: ${x.key}`);
     });
   }
 });
@@ -94,4 +99,31 @@ test('показанные последствия совпадают с тем, 
 test('у каждой нарисованной иконки есть файл', () => {
   const files = fs.readdirSync(new URL('../src/design/activity-icons/', import.meta.url)).map(f => f.replace(/\.webp$/, ''));
   assert.deepEqual(files.sort(), [...icons.drawn].sort());
+});
+
+test('бросить курить и лечиться от алкоголя можно по своему желанию', async () => {
+  const a = await live('acts-quit', 'RUS');
+  let smoke = 0, drink = 0, checked = false;
+  eachYear(a, age => {
+    const S = a.host.top.S;
+    if (age === 30) {
+      assert.ok(!(a.view(actsView)?.acts ?? []).some(x => x.id === 'quitsmoke' && !S.smoker), 'карта у некурящего');
+      S.smoker = true; S.alc = { since: 26, y: 4 }; S.money = Math.max(S.money, 1e6);
+      checked = true;
+    }
+    if (age < 30 || age > 60) return;
+    for (const key of ['quitsmoke', 'quitdrink']) {
+      const act = a.view(actsView)?.acts.find(x => x.key === key);
+      if (!act?.avail) continue;
+      assert.equal(act.suit, 'health');
+      const money = S.money, price = key === 'quitdrink' ? a.host.top.incomeAt(a.host.top.C(), 0.5) * 0.08 : 0;
+      assert.ok(a.buy(id(), key), key);
+      assert.ok(a.getSnapshot().lastSpend.entries.length);
+      if (S.money > 0) assert.ok(Math.abs(money - S.money - price) < 1, `${key}: списано ${money - S.money}, цена ${price}`);
+      a.dismissLastSpend();
+      assert.equal(a.view(actsView).acts.some(x => x.key === key && x.avail), false, 'вторая попытка в том же году');
+      if (key === 'quitsmoke') smoke++; else drink++;
+    }
+  });
+  assert.ok(checked && smoke > 0 && drink > 0, `${checked} ${smoke} ${drink}`);
 });
