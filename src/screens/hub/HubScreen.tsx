@@ -22,7 +22,7 @@ import { SoftButton } from '../../ui/components';
 import { Frame, useFrame } from '../../ui/frame/Frame';
 import { CtaButton, CtaCost, Say, Since } from '../../ui/frame/parts';
 import { GameIcon } from '../../ui/gameIcons';
-import { MetaBar, NoEnergyLine } from '../../ui/meta/Meta';
+import { MetaBar } from '../../ui/meta/Meta';
 import { planetBus, usePlanetEvents } from '../../ui/planet/bus';
 import { useBack } from '../../flow/useBack';
 import { gestureId } from '../../adapters/useGame';
@@ -34,7 +34,7 @@ import type { ScreenProps } from '../registry';
 import { NewLifeGuard, useBeBorn } from '../start/newLife';
 import { RewardFlights, RewardsPopup, useLifeReward } from './Rewards';
 import { fmtInt, useContinueLife } from '../start/shared';
-import { extrasOf, layHub, layHubCountry } from '../layouts';
+import { extrasOf, hubNav, layHub, layHubCountry } from '../layouts';
 import { capFirst } from '../start/shared';
 import './hub.css';
 
@@ -96,7 +96,6 @@ export function HubScreen({ nav, active }: ScreenProps) {
   const busy = born.busy;
   const onContinue = useContinueLife(nav);
   const countUp = useCountUpProgress(reduced);
-  const waitId = useId();
   const ready = snap.status === 'ready';
   const resume = snap.resume;
   const meta = born.meta;
@@ -104,6 +103,7 @@ export function HubScreen({ nav, active }: ScreenProps) {
   const inert = reward.modal || undefined;
   const extras = extrasOf(snap);
   const lay = layHub(frame, extras);
+  const navBox = hubNav(frame);
   // Пойманные на планете лица: плашка валюты вздрагивает, когда монета долетела.
   const [caught, setCaught] = useState({ coin: 0, gem: 0 });
   usePlanetEvents((type, payload) => {
@@ -165,15 +165,14 @@ export function HubScreen({ nav, active }: ScreenProps) {
             <div className="hub__cta" style={{ top: lay.cta }}>
               <CtaButton
                 label={t('hub.bornNew')}
-                cost={born.cost != null ? <CtaCost n={born.cost} ad={extras.noEnergy} /> : undefined}
+                cost={born.cost != null ? <CtaCost n={born.cost} ad={extras.byAd} /> : undefined}
                 onClick={reward.pending ? reward.openNow : () => born.request()}
                 disabled={!ready || busy || leaving || !born.canStart}
                 aria-busy={busy || undefined}
-                aria-describedby={extras.noEnergy ? waitId : undefined}
+                aria-label={`${t('hub.bornNew')} ${extras.byAd ? t('hub.meta.byAd') : t('hub.meta.cost', { n: born.cost ?? 1 })}`}
               />
             </div>
             <div className="below hub__below" style={{ top: lay.below }}>
-              {extras.noEnergy && <NoEnergyLine id={waitId} nextRefillAt={meta?.nextRefillAt ?? null} />}
               {extras.resume && resume && (
                 <SoftButton className="continue-btn" onClick={onContinue} disabled={!ready || busy || leaving}>
                   <span className="continue-btn__main">
@@ -226,12 +225,12 @@ export function HubScreen({ nav, active }: ScreenProps) {
             cost={<span className="side-btn__ad hub-country__ad" aria-hidden="true"><svg width="9" height="9" viewBox="0 0 10 10"><path d="M2 1l7 4-7 4Z" fill="#2f5a17" /></svg>{t('roll.ad')}</span>}
           />
           <p className="hub-country__wait" role="status" style={{ top: page.cta + 76 }}>
-            {bornIn ? t('roll.waitComps') : away && !born.canStart ? t('hub.meta.noEnergy') : ''}
+            {bornIn ? t('roll.waitComps') : ''}
           </p>
         </div>
 
-        <nav className="hub__nav" style={{ height: 124 + frame.bottom }} aria-label={t('hub.menu')} inert={inert}>
-          <div className="hub__tabs" style={{ bottom: 42 + frame.bottom }} role="tablist" aria-label={t('hub.menu')}>
+        <nav className="hub__nav" style={{ height: navBox.height }} aria-label={t('hub.menu')} inert={inert}>
+          <div className="hub__tabs" style={{ bottom: navBox.band - 2 }} role="tablist" aria-label={t('hub.menu')}>
             {TABS.map(x => {
               const on = x.key === tab;
               return (
@@ -262,7 +261,7 @@ export function HubScreen({ nav, active }: ScreenProps) {
               );
             })}
           </div>
-          <div className="hub__band" style={{ background: open.color, height: 44 + frame.bottom }} aria-hidden="true" />
+          <div className="hub__band" style={{ background: open.color, height: navBox.band }} aria-hidden="true" />
         </nav>
         {reward.shown && (
           <RewardsPopup key={reward.shown.lifeId} reward={reward.shown} closing={reward.closing} ready={reward.ready} onClaim={reward.claim} sources={reward.sources} />

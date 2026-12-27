@@ -55,10 +55,10 @@ const round = (n: number) => Math.round(n * 2) / 2;
  * Необязательные части экранов, от которых зависит раскладка: кнопка «Continue …»
  * и строка ожидания энергии под основной кнопкой, пояснение на экране языка.
  */
-export type Extras = { resume?: boolean; noEnergy?: boolean; langNote?: boolean };
-const belowHeight = (b: Extras) => (b.resume ? 54 : 0) + (b.noEnergy ? 40 : 0);
+export type Extras = { resume?: boolean; /** Энергии нет: язычок кнопки показывает рекламу. */ byAd?: boolean; langNote?: boolean };
+const belowHeight = (b: Extras) => (b.resume ? 54 : 0);
 
-type SnapLike = { lifePhase: string; resume: unknown; pastLives: { length: number }; meta: { canStartLife: boolean } | null };
+type SnapLike = { lifePhase: string; resume: unknown; pastLives: { length: number }; meta: { lifeByAd: boolean } | null };
 let lastExtras: Extras = {};
 /**
  * Необязательные части по снимку игры. Пока новая жизнь только что начата
@@ -66,8 +66,8 @@ let lastExtras: Extras = {};
  */
 export function extrasOf(snap: SnapLike): Extras {
   if (snap.lifePhase === 'birth') return lastExtras;
-  const next: Extras = { resume: !!snap.resume, noEnergy: !!snap.meta && !snap.meta.canStartLife, langNote: snap.pastLives.length > 0 || !!snap.resume };
-  if (next.resume !== lastExtras.resume || next.noEnergy !== lastExtras.noEnergy || next.langNote !== lastExtras.langNote) lastExtras = next;
+  const next: Extras = { resume: !!snap.resume, byAd: !!snap.meta?.lifeByAd, langNote: snap.pastLives.length > 0 || !!snap.resume };
+  if (next.resume !== lastExtras.resume || next.byAd !== lastExtras.byAd || next.langNote !== lastExtras.langNote) lastExtras = next;
   return lastExtras;
 }
 
@@ -98,8 +98,14 @@ export function layStart(f: FrameBox, extras: Extras = {}) {
   };
 }
 
-/** Высота нижнего меню хаба: вкладки-папки над полосой. */
-export const HUB_NAV_H = 124;
+/**
+ * Нижнее меню хаба: вкладки-папки (80) над тонкой полосой цвета открытой вкладки. Полоса узкая на любом
+ * экране; там, где внизу системная черта (безопасная зона), чуть выше — вкладки не ложатся на черту.
+ */
+export function hubNav(f: FrameBox) {
+  const band = f.bottom > 0 ? Math.min(20, 8 + f.bottom) : 8;
+  return { band, height: 80 + band };
+}
 
 /** «9 · Hub»: шестерёнка и плашки, планета 280, облачко, счётчики, Be Born!, меню (HubCute). */
 export function layHub(f: FrameBox, extras: Extras = {}) {
@@ -116,7 +122,7 @@ export function layHub(f: FrameBox, extras: Extras = {}) {
     { size: 96 }, // кнопка 70 и язычок с ценой 26
     { size: belowHeight(extras) },
     { size: 22, min: 10, max: Infinity, tier: 0 },
-    { size: HUB_NAV_H + f.bottom },
+    { size: hubNav(f).height },
   ];
   // Если места не хватает даже с самой маленькой планетой, облачко уступает место.
   let say = true;
@@ -131,7 +137,7 @@ export function layHub(f: FrameBox, extras: Extras = {}) {
     below: round(p.at[10]!),
     /** Верх области вкладок Lives / Shop (под плашками) и её низ (над меню). */
     panelTop: round(p.at[2]! + 8),
-    panelBottom: HUB_NAV_H + f.bottom - 46,
+    panelBottom: hubNav(f).height - 46,
   };
 }
 

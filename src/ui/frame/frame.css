@@ -33,9 +33,9 @@
 .cta__text { display: block; overflow: visible; }
 /* Язычок с ценой: выходит из-под нижнего края кнопки по центру и нажимается вместе с ней. */
 .cta__cost {
-  position: absolute; left: 50%; top: 100%; width: 112px; height: 26px; margin: 2px 0 0 -56px; display: flex; align-items: center; justify-content: center; gap: 3px;
+  position: absolute; left: 50%; top: 100%; width: 112px; height: 26px; margin: 2px 0 0 -56px; display: flex; align-items: center; justify-content: center; gap: 7px;
   border: 2px solid var(--color-line); border-top: none; border-radius: 0 0 14px 14px; background: var(--color-card);
-  font-size: 17px; font-weight: 700; line-height: 1; color: var(--color-ink);
+  font-size: 18px; font-weight: 700; line-height: 1; color: var(--color-ink);
 }
 
 /* Облачко под планетой (хвост вверх) и счётчики «с открытия игры» — общие для старта и хаба. */

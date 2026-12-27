@@ -32,7 +32,7 @@
     "rgb": 1,
     "duration": 20,
     "easing": 2,
-    "fontSize": 6
+    "fontSize": 5
   },
   "src/screens/hub/rewards.css": {
     "hex": 0,

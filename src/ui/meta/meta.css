@@ -4,11 +4,11 @@
 .meta-bar { display: flex; gap: 8px; min-width: 0; }
 .meta-slot { position: relative; flex: 1 1 0; min-width: 0; height: 26px; margin-left: 13px; }
 .meta-pill {
-  height: 26px; margin: 0; padding: 0 5px 0 21px; min-width: 0;
+  height: 26px; margin: 0; padding: 0 1px 0 19px; min-width: 0;
   display: flex; align-items: center; justify-content: center;
   border: 2px solid var(--color-line); border-radius: 8px; background: var(--color-life-track);
 }
-.meta-pill__value { font-size: var(--font-size-small); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.meta-pill__value { font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .meta-pill__icon { position: absolute; left: -13px; top: -3px; pointer-events: none; }
 .meta-pill__icon--bolt { left: -12px; top: -1.5px; }
 .meta-plus { position: absolute; left: 3px; top: 13px; overflow: visible; pointer-events: none; }
@@ -28,12 +28,11 @@
 }
 @container (max-width: 359px) {
   .meta-bar { gap: 6px; }
-  .meta-pill { padding: 0 3px 0 19px; }
 }
 
 /* Цена новой жизни внутри кнопки */
 .meta-cost {
-  flex: none; display: inline-flex; align-items: center; gap: 2px; height: 30px; padding: 0 10px 0 5px;
+  flex: none; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 7px 0 10px;
   border: 2px solid var(--color-line); border-radius: 15px; background: var(--color-card);
   color: var(--color-ink); font-size: var(--font-size-lead); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
 }
@@ -42,11 +41,4 @@
 @container (max-width: 359px) {
   .chunky.meta-born { padding: 0 14px; gap: 10px; }
   .meta-born .chunky__label { font-size: var(--font-size-title); }
-}
-
-/* «Next energy in mm:ss» под недоступной кнопкой */
-.meta-wait {
-  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; margin: 0; padding: 4px 12px;
-  border: 2px solid var(--color-line); border-radius: 12px; background: var(--color-card);
-  font-size: var(--font-size-small); font-weight: 700; line-height: var(--line-height-body); color: var(--color-ink); font-variant-numeric: tabular-nums;
 }

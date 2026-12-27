@@ -276,6 +276,21 @@ test('Skip to the end, награда за жизнь и Claim (мета-сло�
   console.log(`skipToEnd: ${ms} ms, age ${snap.ended.age}`);
 });
 
+test('энергия кончилась: жизнь начинается за рекламу, энергия не уходит в минус', async () => {
+  const a = await adapterWith(null, 'adapter-ad');
+  const { max } = a.getSnapshot().meta;
+  for (let i = 0; i < max; i++) {
+    assert.equal(a.getSnapshot().meta.lifeByAd, false);
+    assert.equal(await a.startLife(id(), a.getSnapshot().lifeSeq), true);
+    await waitFor(() => a.getSnapshot().companionsReady, 'сопутствующие жизни готовы');
+  }
+  assert.equal(a.getSnapshot().meta.energy, 0);
+  assert.equal(a.getSnapshot().meta.lifeByAd, true);
+  assert.equal(await a.startLife(id(), a.getSnapshot().lifeSeq), true);
+  assert.equal(a.getSnapshot().meta.energy, 0);
+  assert.equal(a.getSnapshot().lifeSeq, max + 1);
+});
+
 test('переброс рождения: новая жизнь без энергии; страну можно задать', async () => {
   const a = await adapterWith(null, 'adapter-reroll');
   assert.equal(await a.rerollLife(id(), 0), false, 'перебрасывать нечего: рождения ещё нет');

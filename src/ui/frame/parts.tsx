@@ -5,6 +5,7 @@ import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
 import { t, formatNumber } from '../../i18n';
 import { usePlanetCounts } from '../planet/bus';
 import { GameIcon } from '../gameIcons';
+import { AdGlyph } from '../meta/metaIcons';
 import { BabyGlyph, SkullGlyph } from '../planet/glyphs';
 import { fitAll, fitCount, fitSize, useFontsReady, type Field } from './fit';
 import logo from './logo/logo.svg';
@@ -41,13 +42,13 @@ export function CtaCost({ n, ad = false }: { n: number; ad?: boolean }) {
     <span className="cta__cost" aria-hidden="true">
       {ad ? (
         <>
-          <svg width="21" height="17" viewBox="0 0 21 17"><rect x="1" y="1" width="19" height="15" rx="4" fill="#ff6b5e" stroke="#2b1f1a" strokeWidth="1.8" /><path d="M8.4 5.2v6.6l5.4-3.3Z" fill="#ffffff" stroke="#ffffff" strokeWidth="1.4" strokeLinejoin="round" /></svg>
+          <AdGlyph />
           <span>{t('roll.ad')}</span>
         </>
       ) : (
         <>
           <span>{n}</span>
-          <GameIcon name="energy" size={20} />
+          <GameIcon name="energy" size={16} />
         </>
       )}
     </span>

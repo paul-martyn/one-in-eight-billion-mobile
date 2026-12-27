@@ -1,7 +1,7 @@
 /* «9 · Hub between lives» (HubCute холста, версия «как старт») в кадре 393 × H.
    Сверху шестерёнка 46 и плашки валют (src/ui/meta), под экраном — общая планета 280,
    облачко, счётчики, «Be Born!» 196 × 70 с ценой, меню из трёх вкладок-папок над
-   полосой цвета открытой вкладки (80 + 44). Места по высоте считает layHub. */
+   тонкой полосой цвета открытой вкладки (hubNav). Места по высоте считает layHub. */
 .hub {
   color: var(--color-ink);
   /* Появление (hubArrive): сверху вниз, затем счётчики и меню, кнопка последней. */
@@ -25,7 +25,6 @@
 .hub__gear img { display: block; overflow: visible; }
 .hub__gear:active:not(:disabled) { transform: translateY(2px) scale(0.96); }
 .hub__meta { position: absolute; left: 70px; right: 16px; top: 10px; }
-.hub__meta .meta-pill__value { font-size: 13px; }
 .hub__meta .meta-refill { top: 29px; font-size: 12px; line-height: 14px; }
 
 /* Середина: облачко и счётчики «съезжаются» к планете, кнопка появляется последней */

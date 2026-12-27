@@ -1,16 +1,18 @@
 // Мета-слой мобильной версии в стиле HubCute: плашки энергии, долларов и
-// кристаллов, цена новой жизни, кнопка «Be Born!» с ценой и строка ожидания
-// энергии. Все значения — snapshot.meta (src/adapters/meta.ts); компоненты
+// кристаллов, цена новой жизни и кнопка «Be Born!» с ценой. Все значения — snapshot.meta (src/adapters/meta.ts); компоненты
 // ничего не пересчитывают, кроме показа обратного отсчёта и «набегания» чисел.
 // Счётчик целиком — кнопка: открывает магазин (onShop).
 import type { ButtonHTMLAttributes } from 'react';
 import type { MetaView } from '../../adapters/meta';
 import { t, formatNumber } from '../../i18n';
-import { BanknotesBig, BoltBig, BoltSmall, GemBig, PlusGlyph } from './metaIcons';
+import { AdGlyph, BanknotesBig, BoltBig, BoltSmall, GemBig, PlusGlyph } from './metaIcons';
+import { fitCount, type Field } from '../frame/fit';
 import { fmtCountdown, useSecondsLeft } from './useMeta';
 import './meta.css';
 
 const NUM = { format: formatNumber };
+/** Число счётчика: место между иконкой и правым краем плашки; длинное число мельче. */
+const VALUE_FIT: Field = [57, 18, 10];
 
 /** Нажатие на счётчик целиком (иконка, плюс, плашка) — туда, где его пополняют. Кнопка лежит поверх, рисунок под ней. */
 function GetMore({ label, onPress }: { label: string; onPress: () => void }) {
@@ -37,7 +39,7 @@ export function EnergyPill({ meta, progress = 1, onShop }: { meta: MetaView; pro
         aria-valuenow={meta.energy}
         aria-valuetext={t('hub.meta.energyValue', { n: meta.energy, max: meta.max })}
       >
-        <span className="k-os meta-pill__value" aria-hidden="true">{shown}/{meta.max}</span>
+        <span className="k-os meta-pill__value" aria-hidden="true" style={{ fontSize: fitCount(`${meta.energy}/${meta.max}`, VALUE_FIT) }}>{shown}/{meta.max}</span>
       </div>
       <BoltBig />
       <GetMore label={t('hub.meta.getEnergy')} onPress={onShop} />
@@ -58,7 +60,7 @@ export function CurrencyPill({ kind, value, progress = 1, shown, pop = false, bu
     <div className={`meta-slot${pop ? ' meta-slot--pop' : bump ? (bump % 2 ? ' meta-slot--bump-a' : ' meta-slot--bump-b') : ''}`} data-meta-slot={kind}>
       <p className="meta-pill">
         <span className="sr-only">{t(kind === 'dollars' ? 'hub.meta.dollarsValue' : 'hub.meta.gemsValue', { n: exact })}</span>
-        <span className="k-os meta-pill__value" aria-hidden="true">{display}</span>
+        <span className="k-os meta-pill__value" aria-hidden="true" style={{ fontSize: fitCount(exact, VALUE_FIT) }}>{display}</span>
       </p>
       {kind === 'dollars' ? <BanknotesBig /> : <GemBig />}
       <GetMore label={t(kind === 'dollars' ? 'hub.meta.getDollars' : 'hub.meta.getGems')} onPress={onShop} />
@@ -87,13 +89,13 @@ export function MetaBar({ meta, progress = 1, counts = null, pop = false, bump, 
 /** Формат чисел мета-слоя (как в плашках). */
 export const fmtMeta = (n: number) => NUM.format(n);
 
-/** Цена новой жизни: молния и число (для читалки — «costs n energy»). */
-export function CostBadge({ cost }: { cost: number }) {
+/** Цена новой жизни: число и молния, без энергии — реклама (для читалки — словами). */
+export function CostBadge({ cost, ad = false }: { cost: number; ad?: boolean }) {
   return (
     <span className="meta-cost">
-      <BoltSmall />
-      <span aria-hidden="true">{cost}</span>
-      <span className="sr-only">{t('hub.meta.cost', { n: cost })}</span>
+      <span aria-hidden="true">{ad ? t('roll.ad') : cost}</span>
+      {ad ? <AdGlyph /> : <BoltSmall />}
+      <span className="sr-only">{ad ? t('hub.meta.byAd') : t('hub.meta.cost', { n: cost })}</span>
     </span>
   );
 }
@@ -105,16 +107,5 @@ export function BornButton({ label, cost, className = '', ...rest }: ButtonHTMLA
       <span className="k-o chunky__label">{label}</span>
       {cost != null && <CostBadge cost={cost} />}
     </button>
-  );
-}
-
-/** Строка под недоступной кнопкой: когда появится следующая энергия. */
-export function NoEnergyLine({ nextRefillAt, id, className = '' }: { nextRefillAt: number | null; id?: string; className?: string }) {
-  const left = useSecondsLeft(nextRefillAt);
-  return (
-    <p className={`meta-wait ${className}`} id={id}>
-      <BoltSmall size={16} />
-      <span>{left == null ? t('hub.meta.noEnergy') : t('hub.meta.nextEnergy', { time: fmtCountdown(left) })}</span>
-    </p>
   );
 }

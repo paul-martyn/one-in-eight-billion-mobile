@@ -41,7 +41,7 @@ export function useBeBorn(nav: Nav, active: boolean, onStarted: (iso?: string) =
     if (!active || busy) return;
     wanted.current = typeof iso === 'string' ? iso : undefined;
     const s = adapter.getSnapshot();
-    if (s.status !== 'ready' || !s.meta?.canStartLife) return;
+    if (s.status !== 'ready' || !s.meta) return;
     if (s.resume) { setGuardOpen(true); return; }
     void begin();
   }, [active, busy, adapter, begin]);
@@ -50,7 +50,8 @@ export function useBeBorn(nav: Nav, active: boolean, onStarted: (iso?: string) =
     open: guardOpen && active,
     resume: snap.resume,
     cost: meta?.lifeCost ?? null,
-    canStart: !!meta?.canStartLife && !busy,
+    ad: !!meta?.lifeByAd,
+    canStart: !!meta && !busy,
     onKeep: () => { setGuardOpen(false); onContinue(); },
     onNew: () => { setGuardOpen(false); void begin(); },
     onClose: closeGuard,
@@ -61,15 +62,15 @@ export function useBeBorn(nav: Nav, active: boolean, onStarted: (iso?: string) =
     request,
     guard,
     meta,
-    /** Хватает ли энергии (кнопка недоступна, если нет). */
-    canStart: !!meta?.canStartLife,
+    /** Мета-слой загружен. Энергия не ограничивает: без неё жизнь начинается за рекламу. */
+    canStart: !!meta,
     cost: meta?.lifeCost ?? null,
   };
 }
 
 /** Окно подтверждения: начатая жизнь остановится и уйдёт в непрожитые. */
-export function NewLifeGuard({ open, resume, cost, canStart, onKeep, onNew, onClose }: {
-  open: boolean; resume: ResumeVM; cost: number | null; canStart: boolean; onKeep: () => void; onNew: () => void; onClose: () => void;
+export function NewLifeGuard({ open, resume, cost, ad, canStart, onKeep, onNew, onClose }: {
+  open: boolean; resume: ResumeVM; cost: number | null; ad: boolean; canStart: boolean; onKeep: () => void; onNew: () => void; onClose: () => void;
 }) {
   const textId = useId();
   // Escape закрывает окно через общий «Назад» в Popup (onClose).
@@ -89,7 +90,7 @@ export function NewLifeGuard({ open, resume, cost, canStart, onKeep, onNew, onCl
             <ChunkyButton tone="green" className="nlg__keep" onClick={onKeep} aria-describedby={textId}>{t('hub.guard.keep')}</ChunkyButton>
             <button type="button" className="soft-btn nlg__new" onClick={onNew} disabled={!canStart}>
               <span>{t('hub.guard.new')}</span>
-              {cost != null && <CostBadge cost={cost} />}
+              {cost != null && <CostBadge cost={cost} ad={ad} />}
             </button>
           </div>
         </div>
