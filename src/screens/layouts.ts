@@ -109,13 +109,11 @@ export function hubNav(f: FrameBox) {
 
 /** «9 · Hub»: шестерёнка и плашки, планета 280, облачко, счётчики, Be Born!, меню (HubCute). */
 export function layHub(f: FrameBox, extras: Extras = {}) {
-  const parts = (say: boolean): Part[] => [
+  const p = stack(f.H, [
     { size: 46, min: Math.max(10, f.top + 6), max: 60, tier: 0 },
     { size: 46 },
     { size: 16, min: 10, max: 24, tier: 0 },
     { size: 280, min: 196, tier: 2 },
-    { size: say ? -14 : 0 },
-    { size: say ? 89 : 0 },
     { size: 18, min: 8, max: 24, tier: 1 },
     { size: 106 },
     { size: 34, min: 12, max: 60, tier: 0 },
@@ -123,18 +121,13 @@ export function layHub(f: FrameBox, extras: Extras = {}) {
     { size: belowHeight(extras) },
     { size: 22, min: 10, max: Infinity, tier: 0 },
     { size: hubNav(f).height },
-  ];
-  // Если места не хватает даже с самой маленькой планетой, облачко уступает место.
-  let say = true;
-  let p = stack(f.H, parts(true));
-  if (p.short > 0) { say = false; p = stack(f.H, parts(false)); }
+  ]);
   return {
     bar: round(p.at[1]!),
     planet: { cx: CX, cy: round(p.at[3]! + p.size[3]! / 2), size: round(p.size[3]!) } as Place,
-    say: say ? round(p.at[5]!) : null,
-    since: round(p.at[7]!),
-    cta: round(p.at[9]!),
-    below: round(p.at[10]!),
+    since: round(p.at[5]!),
+    cta: round(p.at[7]!),
+    below: round(p.at[8]!),
     /** Верх области вкладок Lives / Shop (под плашками) и её низ (над меню). */
     panelTop: round(p.at[2]! + 8),
     panelBottom: hubNav(f).height - 46,

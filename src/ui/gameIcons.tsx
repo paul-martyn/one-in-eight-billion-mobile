@@ -8,15 +8,19 @@ import settings from '../design/game-icons/settings.webp';
 import shop from '../design/game-icons/shop.webp';
 import world from '../design/game-icons/world.webp';
 
+import { MINI, MINI_BABIES, MINI_MAX } from './miniIcons';
+
 const FILES = { dollars, energy, gems, lives, settings, shop, world };
 export type GameIconName = keyof typeof FILES;
 
-/** Декоративная картинка: подпись даёт разметка вокруг. */
+const mini: Partial<Record<GameIconName, string>> = { dollars: MINI.dollars, energy: MINI.energy, gems: MINI.gems };
+
+/** Декоративная картинка: подпись даёт разметка вокруг. Мелкая берёт мини-версию, если она есть. */
 export function GameIcon({ name, size, className = '' }: { name: GameIconName; size: number; className?: string }) {
-  return <img className={`game-icon ${className}`} src={FILES[name]} width={size} height={size} alt="" aria-hidden="true" draggable={false} />;
+  return <img className={`game-icon ${className}`} src={(size <= MINI_MAX && mini[name]) || FILES[name]} width={size} height={size} alt="" aria-hidden="true" draggable={false} />;
 }
 
 /** Загрузить все иконки заранее, чтобы хаб появился уже с ними. */
 export function warmGameIcons(): void {
-  for (const url of Object.values(FILES)) new Image().src = url;
+  for (const url of [...Object.values(FILES), ...Object.values(MINI), ...MINI_BABIES]) new Image().src = url;
 }

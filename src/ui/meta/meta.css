@@ -11,9 +11,10 @@
 .meta-pill__value { font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .meta-pill__icon { position: absolute; left: -13px; top: -3px; pointer-events: none; }
 .meta-pill__icon--bolt { left: -12px; top: -1.5px; }
+/* Значок и плюс пружинят вместе вокруг своей середины. */
+.meta-icon { position: absolute; left: 0; top: 0; width: 20px; height: 26px; transform-origin: 3px 13px; pointer-events: none; }
 .meta-plus { position: absolute; left: 3px; top: 13px; overflow: visible; pointer-events: none; }
 .meta-more { position: absolute; left: -13px; right: 0; top: -9px; height: 44px; padding: 0; border: none; border-radius: 9px; background: none; }
-.meta-more:active { background: var(--color-white); opacity: 0.25; }
 /* Зачисление награды: плашка подпрыгивает (HubCute kh-pop 0.4 s). */
 .meta-slot--pop { animation: meta-pop var(--duration-medium) ease-out; }
 /* Пойманное на планете лицо: плашка вздрагивает (HubCute kh-bump 0,32 с); два имени — чтобы анимация играла заново. */

@@ -41,13 +41,11 @@
 .dc-globe__land { will-change: transform; animation: dc-land calc(var(--duration-milestone) * 7.5) linear infinite; }
 @keyframes dc-land { to { transform: translateX(-36px); } }
 .dc-globe__bang {
-  position: absolute; right: 3px; top: -3px; transform: rotate(12deg); transform-origin: 40% 96%;
-  animation: dc-bang var(--duration-milestone) var(--ease-sine-in-out) infinite alternate;
+  position: absolute; right: 3px; top: -3px; transform-origin: 40% 96%;
   transition: transform var(--duration-state), opacity var(--duration-state);
 }
-/* Наклейка на краю Земли плавно качается всё время, пока справку не открыли. */
-@keyframes dc-bang { from { transform: rotate(0deg); } to { transform: rotate(24deg); } }
-.dc-globe.is-seen .dc-globe__bang { animation: none; transform: scale(0); opacity: 0; }
+/* Наклейка на краю Земли качается (ui/bang.css), пока справку не открыли. */
+.dc-globe.is-seen .dc-globe__bang { transform: scale(0); opacity: 0; }
 .dc-veil { position: absolute; inset: 0; z-index: 10; background: var(--color-dec-shade); animation: dc-fade var(--duration-state) both; }
 .dc .dc-globe--lift { position: absolute; margin: 0; animation: dc-lift var(--duration-state) var(--ease-spring) both; }
 @keyframes dc-lift { to { transform: scale(1.14); } }

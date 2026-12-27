@@ -312,7 +312,7 @@ test('переброс рождения: новая жизнь без энерг
   const other = here === 'JPN' ? 'BRA' : 'JPN';
   assert.equal(await a.startLife(id(), a.getSnapshot().lifeSeq, { iso: other }), true);
   assert.equal(a.view(rollVM).iso, other, 'родились в выбранной стране');
-  assert.equal(a.getSnapshot().meta.energy, energy - 1, 'рождение в выбранной стране стоит энергии');
+  assert.equal(a.getSnapshot().meta.energy, energy, 'рождение в выбранной стране — за рекламу, энергия не тратится');
   assert.ok(typeof first === 'string' && first.length === 3);
   const replay = a.exportReplay();
   assert.deepEqual(replay.commands[0].args, [other], 'страна записана в журнал команд');

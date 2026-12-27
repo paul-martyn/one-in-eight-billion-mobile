@@ -1,13 +1,13 @@
 // «9 · Hub between lives» (HubCute холста, версия «как старт»): шестерёнка-значок и
 // плашки энергии / долларов / кристаллов (snapshot.meta) сверху, под экраном — общая
 // планета (PlanetStage; лица на ней можно ловить: доллар, «счастливое» — кристалл),
-// облачко, счётчики от самой планеты, «Be Born!» 196 × 70 с ценой на уголке,
+// подсказка за кнопкой «?», счётчики от самой планеты, «Be Born!» 196 × 70 с ценой в язычке,
 // продолжение сохранённой жизни и нижнее меню Shop / World / Lives (вкладки-папки).
 // Экран нарисован в кадре 393 × H; места по высоте считает layHub.
 // Тап по стране на планете показывает её карточку; «!» на карточке приближает планету к стране,
 // и поверх открывается страница страны (HubCountry холста): та же сводка, что на рулетке,
-// «Назад» к планете и «Be born here» — жизнь в этой стране (1 энергия; в макете — за рекламу,
-// пока рекламы нет — без неё). Хаб на это время уходит в стороны.
+// «Назад» к планете и «Be born here» — жизнь в этой стране за рекламу (пока рекламы нет — без
+// неё). Пока страна выбрана, «Be Born!» хаба делает то же и называет её. Хаб на это время уходит в стороны.
 // «Be Born!»: при сохранённой жизни — подтверждение, затем команда startLife,
 // затем уход интерфейса (hubLeave), затем рулетка.
 // После прожитой жизни — окно наград «A life lived» и Claim (./Rewards.tsx), бейдж
@@ -20,7 +20,7 @@ import { META_RULES } from '../../adapters/meta';
 import type { PastLifeVM } from '../../adapters/viewModels';
 import { SoftButton } from '../../ui/components';
 import { Frame, useFrame } from '../../ui/frame/Frame';
-import { CtaButton, CtaCost, Say, Since } from '../../ui/frame/parts';
+import { CtaButton, CtaCost, Since } from '../../ui/frame/parts';
 import { GameIcon } from '../../ui/gameIcons';
 import { MetaBar } from '../../ui/meta/Meta';
 import { planetBus, usePlanetEvents } from '../../ui/planet/bus';
@@ -29,6 +29,7 @@ import { gestureId } from '../../adapters/useGame';
 import type { Land } from '../roll/luck';
 import { Summary } from '../roll/Summary';
 import { useCountUpProgress } from '../../ui/meta/useMeta';
+import { useTapBounce } from '../../ui/tapBounce';
 import { useReducedMotion } from '../../ui/motionPrefs';
 import type { ScreenProps } from '../registry';
 import { NewLifeGuard, useBeBorn } from '../start/newLife';
@@ -36,6 +37,7 @@ import { RewardFlights, RewardsPopup, useLifeReward } from './Rewards';
 import { fmtInt, useContinueLife } from '../start/shared';
 import { extrasOf, hubNav, layHub, layHubCountry } from '../layouts';
 import { capFirst } from '../start/shared';
+import { PlanetHint } from './PlanetHint';
 import './hub.css';
 
 type HubTab = 'shop' | 'world' | 'lives';
@@ -43,6 +45,8 @@ const A = spec.sequences.hubArrive;
 const L = spec.sequences.hubLeave;
 /** Макет прячет интерфейс на первые 50 мс, затем запускает появление (HubCute SHOW_MS). */
 const SHOW_MS = 50;
+/** Нырок к стране длится 680 мс (planetCore); дольше этого рождение его не ждёт. */
+const DIVE_WAIT_MS = 1500;
 const bezier = (k: keyof typeof spec.easing) => `cubic-bezier(${(spec.easing[k] as number[]).join(',')})`;
 const ROOT_VARS = {
   '--hub-arrive': bezier('arrive'),
@@ -76,6 +80,7 @@ export function HubScreen({ nav, active }: ScreenProps) {
   const adapter = useAdapter();
   const reduced = useReducedMotion();
   const uid = useId();
+  const gear = useTapBounce();
   const [tab, setTab] = useState<HubTab>('world');
   const [shown, setShown] = useState(reduced);
   const [leaving, setLeaving] = useState(false);
@@ -87,7 +92,8 @@ export function HubScreen({ nav, active }: ScreenProps) {
   const [bornIn, setBornIn] = useState<string | null>(null);
   const onStarted = useCallback((iso?: string) => {
     // Страна выбрана на планете: планета уже у неё, рулетка не нужна — дальше сразу рождение.
-    if (iso) { setBornIn(iso); return; }
+    // Нажали на главной кнопке, а не на странице страны: планета сначала приближается к ней.
+    if (iso) { setBornIn(iso); planetBus.emit('cmd', 'dive'); return; }
     if (reduced) { nav.go({ id: 'roll' }); return; }
     setLeaving(true);
     leaveTimer.current = setTimeout(() => nav.go({ id: 'roll' }), L.navigateAfterMs);
@@ -118,13 +124,26 @@ export function HubScreen({ nav, active }: ScreenProps) {
     else if (type === 'dive' && payload === 'out') setCountry(null);
   }, active);
   const away = !!country;
+  // Страна, выбранная на планете (подсвечена): «Родиться!» относится к ней, пока выбор не снят.
+  const [picked, setPicked] = useState<Land | null>(null);
+  usePlanetEvents((type, payload) => { if (type === 'pick') setPicked((payload as Land | null) ?? null); }, active);
+  const pickedName = picked ? capFirst(picked.short) : '';
+  const byAd = !!picked || extras.byAd;
   const toPlanet = () => { if (country && !bornIn) planetBus.emit('cmd', 'undive'); };
   useBack(() => { if (!country) return false; toPlanet(); }, { layer: 'screen', enabled: active && !!country });
+  // Свидетельство ждёт, пока планета долетит до страны (и не ждёт вечно, если она не полетела).
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    if (!bornIn) return;
+    const id = setTimeout(() => setWaited(true), DIVE_WAIT_MS);
+    return () => clearTimeout(id);
+  }, [bornIn]);
+  const near = !!country?.shown || waited;
   // «Be born here»: жизнь уже начата в этой стране; когда досчитаны четыре жизни той же секунды — свидетельство.
   useEffect(() => {
-    if (!bornIn || !active || snap.lifePhase !== 'birth' || !snap.companionsReady) return;
+    if (!bornIn || !near || !active || snap.lifePhase !== 'birth' || !snap.companionsReady) return;
     if (adapter.revealCertificate(gestureId())) nav.go({ id: 'certificate', filled: false }, 'birth');
-  }, [bornIn, active, snap.lifePhase, snap.companionsReady, adapter, nav]);
+  }, [bornIn, near, active, snap.lifePhase, snap.companionsReady, adapter, nav]);
   const page = layHubCountry(frame, extras);
   const countryName = country ? capFirst(country.land.short) : '';
   const nameSize = Math.max(28, Math.min(52, Math.floor(330 / Math.max(1, [...countryName].length * 0.58))));
@@ -152,24 +171,25 @@ export function HubScreen({ nav, active }: ScreenProps) {
     <main className="pscreen over-planet hub" style={ROOT_VARS} data-shown={(shown && !leaving && !away) || undefined} data-leaving={leaving || undefined} data-country={away ? (country!.shown ? 'shown' : 'in') : undefined}>
       <Frame ref={rootRef}>
         <header className="hub__top" style={{ top: lay.bar }} inert={inert}>
-          <button type="button" className="hub__gear" onClick={onSettings} disabled={leaving} aria-label={t('hub.settingsOpen')}>
-            <GameIcon name="settings" size={34} />
+          <button type="button" className="hub__gear" onPointerDown={gear.onPointerDown} onClick={onSettings} disabled={leaving} aria-label={t('hub.settingsOpen')}>
+            <GameIcon name="settings" size={34} className={gear.className} />
           </button>
           {meta && <MetaBar className="hub__meta" meta={meta} progress={countUp} counts={reward.counts} pop={reward.landed} bump={caught} onShop={() => pick('shop')} />}
         </header>
 
         {tab === 'world' && (
           <section key="world" className="hub__world" role="tabpanel" id={panelId('world')} aria-labelledby={tabId('world')} inert={inert}>
-            {lay.say != null && <Say className="hub__mid" width={304} style={{ top: lay.say }} line={t('start.bubble1')} accent={t('hub.bubble2')} />}
+            <PlanetHint planet={lay.planet} active={active && !away && !leaving && !busy} />
             <Since className="hub__mid" style={{ top: lay.since }} />
             <div className="hub__cta" style={{ top: lay.cta }}>
               <CtaButton
                 label={t('hub.bornNew')}
-                cost={born.cost != null ? <CtaCost n={born.cost} ad={extras.byAd} /> : undefined}
-                onClick={reward.pending ? reward.openNow : () => born.request()}
-                disabled={!ready || busy || leaving || !born.canStart}
+                sub={pickedName || undefined}
+                cost={born.cost != null ? <CtaCost n={born.cost} ad={byAd} /> : undefined}
+                onClick={reward.pending ? reward.openNow : () => born.request(picked?.iso)}
+                disabled={!ready || busy || leaving || !!bornIn || !born.canStart}
                 aria-busy={busy || undefined}
-                aria-label={`${t('hub.bornNew')} ${extras.byAd ? t('hub.meta.byAd') : t('hub.meta.cost', { n: born.cost ?? 1 })}`}
+                aria-label={picked ? t('hub.bornIn', { country: picked.name }) : `${t('hub.bornNew')} ${extras.byAd ? t('hub.meta.byAd') : t('hub.meta.cost', { n: born.cost ?? 1 })}`}
               />
             </div>
             <div className="below hub__below" style={{ top: lay.below }}>
@@ -218,7 +238,7 @@ export function HubScreen({ nav, active }: ScreenProps) {
             className="hub-country__born"
             style={{ top: page.cta }}
             label={t('hub.country.born')}
-            aria-label={t('hub.country.bornLabel', { n: born.cost ?? 1 })}
+            aria-label={t('hub.country.bornLabel')}
             onClick={() => { if (country) born.request(country.land.iso); }}
             disabled={!ready || busy || !!bornIn || !born.canStart || !country?.land.iso}
             aria-busy={busy || !!bornIn || undefined}

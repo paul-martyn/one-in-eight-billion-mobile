@@ -25,11 +25,33 @@ export function CtaText({ children, field = CTA_FIT, width = 168 }: { children: 
   );
 }
 
-/** Основная кнопка макета. cost — язычок с ценой под кнопкой (Be Born! в хабе). Красная — опасное действие, только последним шагом в окне подтверждения (дизайн-код, 15 ноября 2026). */
-export function CtaButton({ label, tone = 'yellow', cost, className = '', children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; tone?: 'yellow' | 'green' | 'red'; cost?: ReactNode }) {
+const SUB_FIT: Field = [168, 17, 11];
+
+/** Две строки в той же кнопке: действие и к чему оно относится («Родиться!» и страна). */
+function CtaTextTwo({ label, sub }: { label: string; sub: string }) {
+  useFontsReady();
+  const row = (text: string, y: number, size: number, outline: number) => {
+    const common = { x: 84, textAnchor: 'middle' as const, dominantBaseline: 'central' as const, fontSize: size, fontWeight: 700, stroke: '#5a3418', strokeWidth: outline, strokeLinejoin: 'round' as const };
+    return (
+      <>
+        <text {...common} y={y + 1.5} fill="#5a3418">{text}</text>
+        <text {...common} y={y} fill="#ffffff" paintOrder="stroke">{text}</text>
+      </>
+    );
+  };
+  return (
+    <svg className="cta__text cta__text--two" width="168" height="52" viewBox="0 0 168 52" aria-hidden="true">
+      {row(label, 15, fitSize(label, [160, 23, 15]), 3)}
+      {row(sub, 38, fitSize(sub, SUB_FIT), 3)}
+    </svg>
+  );
+}
+
+/** Основная кнопка макета. sub — вторая строка надписи. cost — язычок с ценой под кнопкой (Be Born! в хабе). Красная — опасное действие, только последним шагом в окне подтверждения (дизайн-код, 15 ноября 2026). */
+export function CtaButton({ label, tone = 'yellow', sub, cost, className = '', children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; tone?: 'yellow' | 'green' | 'red'; sub?: string; cost?: ReactNode }) {
   return (
     <button type="button" className={`cta ${tone === 'green' ? 'cta--green' : tone === 'red' ? 'cta--red' : ''} ${className}`} aria-label={label} {...rest}>
-      <CtaText>{label}</CtaText>
+      {sub ? <CtaTextTwo key={sub} label={label} sub={sub} /> : <CtaText>{label}</CtaText>}
       {cost}
       {children}
     </button>

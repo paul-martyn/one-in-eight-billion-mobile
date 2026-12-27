@@ -37,6 +37,12 @@
     "!important": 1,
     "filter / backdrop-filter": 1
   },
+  "src/screens/hub/hint.css": {
+    "keyframes": 2,
+    "box-shadow": 2,
+    "calc / clamp / min / max": 1,
+    "z-index": 2
+  },
   "src/screens/hub/hub.css": {
     "grid": 4,
     "keyframes": 4,
@@ -45,7 +51,7 @@
     "vh / vw / cq / em / rem": 3,
     "z-index": 6,
     "attribute selector": 19,
-    "structural pseudo-class": 5,
+    "structural pseudo-class": 4,
     "sibling combinator": 1,
     "!important": 1
   },
@@ -73,7 +79,7 @@
   "src/screens/life/decision/decision.css": {
     "grid": 8,
     "pseudo-element": 5,
-    "keyframes": 31,
+    "keyframes": 28,
     "box-shadow": 1,
     "clip-path / mask": 2,
     "gradient": 5,
@@ -213,20 +219,18 @@
     "vh / vw / cq / em / rem": 1,
     "attribute selector": 1
   },
+  "src/ui/bang.css": {
+    "keyframes": 2
+  },
   "src/ui/frame/frame.css": {
-    "keyframes": 2,
-    "box-shadow": 6,
+    "keyframes": 8,
+    "box-shadow": 5,
     "attribute selector": 4,
     "structural pseudo-class": 2,
     "filter / backdrop-filter": 3
   },
   "src/ui/meta/meta.css": {
-    "grid": 2,
-    "pseudo-element": 1,
     "keyframes": 6,
-    "box-shadow": 1,
-    "attribute selector": 1,
-    "filter / backdrop-filter": 1,
     "@media / @container / @supports": 2
   },
   "src/ui/people/people.css": {
@@ -236,7 +240,6 @@
     "structural pseudo-class": 5
   },
   "src/ui/planet/planet.css": {
-    "keyframes": 2,
     "filter / backdrop-filter": 1
   },
   "src/ui/ui.css": {

@@ -36,10 +36,13 @@
   "hub.guard.keep": "Keep living",
   "hub.guard.new": "Be born anew",
   "hub.guard.close": "Close",
-  "hub.bubble2": "Tap a country to be born there!",
+  "hub.hint.open": "Hint: how to choose a country",
+  "hub.hint.line": "Tap a country to find out more about it.",
+  "hub.hint.accent": "Then you can be born right there!",
   "hub.country.label": "Be born in",
   "hub.country.born": "Be born here",
-  "hub.country.bornLabel": "Be born here, for an ad (costs {n} energy)",
+  "hub.country.bornLabel": "Be born here (watch an ad)",
+  "hub.bornIn": "Be born in this country: {country} (watch an ad)",
   "hub.country.back": "Back to the planet",
   "hub.country.status": "{country}. Be born here, or go back to the planet."
 }

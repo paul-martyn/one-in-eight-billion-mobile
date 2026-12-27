@@ -36,10 +36,13 @@
   "hub.guard.keep": "Weiterleben",
   "hub.guard.new": "Neu geboren werden",
   "hub.guard.close": "Schließen",
-  "hub.bubble2": "Tippe ein Land an, um dort geboren zu werden!",
+  "hub.hint.open": "Tipp: So wählst du ein Land",
+  "hub.hint.line": "Tippe ein Land an, um mehr darüber zu erfahren.",
+  "hub.hint.accent": "Danach kannst du genau dort geboren werden!",
   "hub.country.label": "Geburtsland",
   "hub.country.born": "Hier geboren werden",
-  "hub.country.bornLabel": "Hier geboren werden – für Werbung (kostet {n} Energie)",
+  "hub.country.bornLabel": "Hier geboren werden (für eine Werbung)",
+  "hub.bornIn": "Geboren werden: {country} (für eine Werbung)",
   "hub.country.back": "Zurück zum Planeten",
   "hub.country.status": "{country}. Werde hier geboren oder geh zurück zum Planeten."
 }

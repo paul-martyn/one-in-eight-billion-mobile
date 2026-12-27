@@ -50,7 +50,7 @@ export function useBeBorn(nav: Nav, active: boolean, onStarted: (iso?: string) =
     open: guardOpen && active,
     resume: snap.resume,
     cost: meta?.lifeCost ?? null,
-    ad: !!meta?.lifeByAd,
+    ad: !!meta?.lifeByAd || !!wanted.current,
     canStart: !!meta && !busy,
     onKeep: () => { setGuardOpen(false); onContinue(); },
     onNew: () => { setGuardOpen(false); void begin(); },

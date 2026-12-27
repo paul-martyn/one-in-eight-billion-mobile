@@ -5,17 +5,8 @@
 // Данные (META, SHAPES, CODE, POOLS) пишет tools/planet/gen-planet-data.mjs из границ Natural
 // Earth 1:110m и таблицы стран движка. Вся случайность здесь декоративная (Math.random браузера).
 import { META, SHAPES, CODE, POOLS } from './planetData.js';
-import BABY_1 from '../../design/faces/baby-1.webp';
-import BABY_2 from '../../design/faces/baby-2.webp';
-import BABY_3 from '../../design/faces/baby-3.webp';
-import BABY_4 from '../../design/faces/baby-4.webp';
-import BABY_5 from '../../design/faces/baby-5.webp';
-import SKULL from '../../design/faces/skull.webp';
-
-// Five skin tones: a birth picks one at random.
-var BABIES = [BABY_1, BABY_2, BABY_3, BABY_4, BABY_5];
-import COIN_URL from '../../design/game-icons/dollars.webp';
-import GEM_URL from '../../design/game-icons/gems.webp';
+// Лица и валюта на планете мелкие (18–26 px), поэтому здесь мини-версии. Five skin tones: a birth picks one at random.
+import { MINI, MINI_BABIES } from '../miniIcons';
 
 // The old dots' land mask is not carried over: the game uses the even grid only.
 var LAND = '';
@@ -451,7 +442,7 @@ class Component extends DCLogic {
     this.nextD = 0.6;
     this.lastBubble = 0;
     this.bornPending = this.mode() === 'roll' && (this.props.born === true || this.props.born === 'true');
-    this.icons = { born: BABIES.map(urlImage), died: [urlImage(SKULL)], coin: urlImage(COIN_URL), gem: urlImage(GEM_URL) };
+    this.icons = { born: MINI_BABIES.map(urlImage), died: [urlImage(MINI.skull)], coin: urlImage(MINI.dollars), gem: urlImage(MINI.gems) };
     var self = this, bus = this.props.bus;
     if (bus && typeof bus.on === 'function') this.unsub = bus.on(function (type, p) { if (type === 'cmd') self.command(p); });
     this.last = performance.now();
@@ -569,7 +560,7 @@ class Component extends DCLogic {
   tipInfo(ci) {
     var co = this.W.countries[ci];
     return {
-      on: true, name: co.name, size: Math.min(16, Math.floor(118 / Math.max(1, co.name.length * 0.55))) + 'px',
+      on: true, name: co.name, size: Math.min(16, Math.floor(134 / Math.max(1, co.name.length * 0.55))) + 'px',
       born: abbr(co.born * 1000 / 365, true), died: abbr(co.died * 1000 / 365, true)
     };
   }
@@ -904,7 +895,7 @@ class Component extends DCLogic {
     var co = this.W.countries[ci];
     var ev = {
       kind: kind, ci: ci, sl: src.sl[j], cl: src.cl[j], so: src.so[j], co: src.co[j], t: 0,
-      lucky: LUCKY_N > 0 && Math.random() < 1 / LUCKY_N, tone: (Math.random() * BABIES.length) | 0,
+      lucky: LUCKY_N > 0 && Math.random() < 1 / LUCKY_N, tone: (Math.random() * MINI_BABIES.length) | 0,
       name: rnd(co.pool), age: 92 - Math.floor(Math.random() * Math.random() * 60)
     };
     this.events.push(ev);
@@ -1407,7 +1398,7 @@ class Component extends DCLogic {
         if (s) {
           a = clamp01((s.z - 0.1) / 0.25) * clamp01((now - sel.t0 - 120) / 220);
           x = Math.max(6, Math.min(G.w - TIP_W - 6, s.x - TIP_W / 2));
-          y = Math.max(4, s.y - TIP_H - TIP_TAIL - 4);
+          y = Math.max(12, s.y - TIP_H - TIP_TAIL - 4);
           tx = Math.round(s.x - x);
         }
       }

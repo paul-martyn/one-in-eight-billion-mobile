@@ -2,24 +2,26 @@
 // кристаллов, цена новой жизни и кнопка «Be Born!» с ценой. Все значения — snapshot.meta (src/adapters/meta.ts); компоненты
 // ничего не пересчитывают, кроме показа обратного отсчёта и «набегания» чисел.
 // Счётчик целиком — кнопка: открывает магазин (onShop).
-import type { ButtonHTMLAttributes } from 'react';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import type { MetaView } from '../../adapters/meta';
 import { t, formatNumber } from '../../i18n';
 import { AdGlyph, BanknotesBig, BoltBig, BoltSmall, GemBig, PlusGlyph } from './metaIcons';
 import { fitCount, type Field } from '../frame/fit';
 import { fmtCountdown, useSecondsLeft } from './useMeta';
+import { useTapBounce } from '../tapBounce';
 import './meta.css';
 
 const NUM = { format: formatNumber };
 /** Число счётчика: место между иконкой и правым краем плашки; длинное число мельче. */
 const VALUE_FIT: Field = [57, 18, 10];
 
-/** Нажатие на счётчик целиком (иконка, плюс, плашка) — туда, где его пополняют. Кнопка лежит поверх, рисунок под ней. */
-function GetMore({ label, onPress }: { label: string; onPress: () => void }) {
+/** Значок с плюсом и кнопка на весь счётчик (иконка, плюс, плашка) — туда, где его пополняют. При нажатии пружинит только значок. */
+function GetMore({ label, onPress, children }: { label: string; onPress: () => void; children: ReactNode }) {
+  const tap = useTapBounce();
   return (
     <>
-      <PlusGlyph />
-      <button type="button" className="meta-more" aria-label={label} onClick={onPress} />
+      <span className={`meta-icon ${tap.className}`}>{children}<PlusGlyph /></span>
+      <button type="button" className="meta-more" aria-label={label} onPointerDown={tap.onPointerDown} onClick={onPress} />
     </>
   );
 }
@@ -41,8 +43,7 @@ export function EnergyPill({ meta, progress = 1, onShop }: { meta: MetaView; pro
       >
         <span className="k-os meta-pill__value" aria-hidden="true" style={{ fontSize: fitCount(`${meta.energy}/${meta.max}`, VALUE_FIT) }}>{shown}/{meta.max}</span>
       </div>
-      <BoltBig />
-      <GetMore label={t('hub.meta.getEnergy')} onPress={onShop} />
+      <GetMore label={t('hub.meta.getEnergy')} onPress={onShop}><BoltBig /></GetMore>
       {left != null && <span className="meta-refill">{t('hub.meta.refill', { time: fmtCountdown(left) })}</span>}
     </div>
   );
@@ -62,8 +63,7 @@ export function CurrencyPill({ kind, value, progress = 1, shown, pop = false, bu
         <span className="sr-only">{t(kind === 'dollars' ? 'hub.meta.dollarsValue' : 'hub.meta.gemsValue', { n: exact })}</span>
         <span className="k-os meta-pill__value" aria-hidden="true" style={{ fontSize: fitCount(exact, VALUE_FIT) }}>{display}</span>
       </p>
-      {kind === 'dollars' ? <BanknotesBig /> : <GemBig />}
-      <GetMore label={t(kind === 'dollars' ? 'hub.meta.getDollars' : 'hub.meta.getGems')} onPress={onShop} />
+      <GetMore label={t(kind === 'dollars' ? 'hub.meta.getDollars' : 'hub.meta.getGems')} onPress={onShop}>{kind === 'dollars' ? <BanknotesBig /> : <GemBig />}</GetMore>
     </div>
   );
 }

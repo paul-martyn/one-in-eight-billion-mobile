@@ -36,10 +36,13 @@
   "hub.guard.keep": "Seguir viviendo",
   "hub.guard.new": "Volver a nacer",
   "hub.guard.close": "Cerrar",
-  "hub.bubble2": "¡Toca un país para nacer allí!",
+  "hub.hint.open": "Pista: cómo elegir un país",
+  "hub.hint.line": "Toca un país para saber más sobre él.",
+  "hub.hint.accent": "¡Después podrás nacer justo allí!",
   "hub.country.label": "País de nacimiento",
   "hub.country.born": "Nacer aquí",
-  "hub.country.bornLabel": "Nacer aquí, por un anuncio (cuesta {n} de energía)",
+  "hub.country.bornLabel": "Nacer aquí (viendo un anuncio)",
+  "hub.bornIn": "Nacer: {country} (viendo un anuncio)",
   "hub.country.back": "Volver al planeta",
   "hub.country.status": "{country}. Nace aquí o vuelve al planeta."
 }

@@ -166,7 +166,7 @@ export class GameAdapter {
 
   /**
    * Новая жизнь. expectLifeSeq защищает от двойного нажатия.
-   * opts.iso — родиться в выбранной стране («Be born here», переброс ребёнка);
+   * opts.iso — родиться в выбранной стране («Be born here», переброс ребёнка): за рекламу, энергия не тратится;
    * opts.free — без энергии: переброс уже начатого рождения (мета-слой: первые
    * перебросы бесплатны, дальше — за рекламу; пока рекламы нет, тоже бесплатно).
    */
@@ -177,8 +177,8 @@ export class GameAdapter {
     // Переброс возможен только из начатого рождения.
     if (opts.free && T.S?.phase !== 'birth') return false;
     if (!opts.free && !this.meta) return false;
-    // Новая жизнь стоит энергии, без неё — рекламы (мобильная мета-экономика).
-    const paid = opts.free ? null : this.meta!.payLife(host.now());
+    // Новая жизнь стоит энергии, без неё или в выбранной стране — рекламы (мобильная мета-экономика).
+    const paid = opts.free ? null : this.meta!.payLife(host.now(), !!opts.iso);
     try {
       if (cmd.startNeedsEra(T)) await new Promise<void>((resolve, reject) => T.eraLoad().then(resolve, reject));
       this.certNo = null;

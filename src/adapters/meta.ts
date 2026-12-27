@@ -56,14 +56,14 @@ export class MetaEconomy {
   }
 
   /**
-   * Оплатить новую жизнь: энергией, а когда её не хватает — рекламой.
+   * Оплатить новую жизнь: энергией, а когда её не хватает или страна выбрана на планете (ad) — рекламой.
    * Показа рекламы в игре ещё нет, поэтому «за рекламу» пока значит «бесплатно» (как переброс на рулетке).
    */
-  payLife(now: number): 'energy' | 'ad' {
+  payLife(now: number, ad = false): 'energy' | 'ad' {
     this.settle(now);
     const s = this.state;
     s.lives += 1;
-    if (s.energy < META_RULES.lifeCost) { this.save(); return 'ad'; }
+    if (ad || s.energy < META_RULES.lifeCost) { this.save(); return 'ad'; }
     s.energy -= META_RULES.lifeCost;
     if (s.refillFrom == null && s.energy < META_RULES.maxEnergy) s.refillFrom = now;
     this.save();
