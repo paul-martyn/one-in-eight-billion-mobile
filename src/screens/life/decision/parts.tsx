@@ -6,7 +6,7 @@ import { useBack } from '../../../flow/useBack';
 import { FactLine } from '../parts/FactLine';
 import { AnswerChips } from '../parts/StatChips';
 import { BangSticker } from '../../../ui/BangSticker';
-import { GlobeArt, NoteGlyph } from './art';
+import { GlobeArt, MiniGlobe, NoteGlyph } from './art';
 
 export type Question = { id: string; title: string; body: string; note: string; fact: string; famLine: string };
 
@@ -94,7 +94,7 @@ export function WorldHint({ fact, from, onClose }: { fact: string; from: HTMLEle
       {lift ? <span className="dc-globe dc-globe--lift is-seen" style={{ left: lift.x, top: lift.y }} aria-hidden="true"><GlobeArt /></span> : null}
       <div ref={ref} className="dc-hint" role="dialog" aria-modal="true" aria-label={t('life.dec.world')} tabIndex={-1}>
         <b className="dc-hint__title">{t('life.dec.world')}</b>
-        <FactLine text={fact} />
+        <FactLine text={fact} icon={<MiniGlobe />} />
         <svg className="dc-hint__tail" width="34" height="18" viewBox="0 0 40 18" preserveAspectRatio="none" aria-hidden="true">
           <path d="M2 18V15C11 15 14 3.5 20 3.5S29 15 38 15V18Z" fill="var(--color-paper)" />
           <path d="M1 15C11 15 14 3.5 20 3.5S29 15 39 15" fill="none" stroke="var(--color-line)" strokeWidth="2" />
