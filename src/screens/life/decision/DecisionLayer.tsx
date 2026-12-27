@@ -22,8 +22,8 @@ import { Thought } from './Thought';
 import './decision.css';
 
 const DEC_ARM_MS = 900;
-/** Уход экрана после выбора (decision.css, dc-uncover); карточка к этому времени уже улетела, и половины фона расходятся. */
-const LEAVE_MS = 400, LEAVE_DUO_MS = 460;
+/** Уход экрана после выбора (decision.css, dc-uncover); карточка к этому времени уже почти улетела, и половины фона расходятся. */
+const LEAVE_MS = 400, LEAVE_DUO_MS = 400;
 /** Вход закончен: класс is-entering снимается, и анимации появления больше не повторяются. */
 const ENTER_MS = 1900;
 

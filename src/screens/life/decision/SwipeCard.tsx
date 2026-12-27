@@ -21,6 +21,8 @@ const FLICK_WAY = 36, FLICK_SPEED = 0.4;
 const NUDGE_AFTER = 3000, NUDGE_RETRY = 1000, NUDGE_MS = 1900, NUDGE_WAY = 40;
 /** Полёт карточки: после пальца — с ходу, после нажатия — с мягким разгоном, чтобы было видно, какой ответ выбран. */
 const FLIGHT = { drag: { ms: 220, easing: 'cubic-bezier(0.4, 0, 0.8, 0.7)' }, tap: { ms: 320, easing: 'cubic-bezier(0.6, 0, 0.8, 0.6)' } };
+/** Доля полёта, после которой выбор применяется и фон начинает расходиться: движения идут внахлёст, без остановки. */
+const PART_AT = 0.75;
 /** Наибольший видимый рост героя и воздух над головой. */
 const HERO_MAX = 205, HERO_AIR = 44;
 /** Ниже этого картинке тесно: шрифт ситуации уменьшается. */
@@ -125,7 +127,7 @@ export function SwipeCard({ root, answers, look, reduced, ready, busy, onChoose,
     return () => { clearTimeout(id); sway.current.forEach(a => a.cancel()); };
   }, [reduced, slide, busy, root]);
 
-  /** Решено: карточка улетает к ответу, и только потом выбор применяется, а фон расходится (decision.css, is-tossed). */
+  /** Решено: карточка улетает к ответу, и в конце её полёта выбор применяется, а фон расходится (decision.css, is-tossed). */
   const toss = (n: Side, way: 'drag' | 'tap') => {
     const s = area.current, c = card.current;
     if (!s || !c || gone.current || !ready()) return slide(0);
@@ -141,7 +143,7 @@ export function SwipeCard({ root, answers, look, reduced, ready, busy, onChoose,
     if (reduced) { done(); return; }
     const { ms, easing } = FLIGHT[way];
     c.animate([{ transform: from }, { transform: `translate(${n * 430}px, -20px) rotate(${n * 20}deg)` }], { duration: ms, easing, fill: 'forwards' });
-    flight.current = window.setTimeout(done, ms);
+    flight.current = window.setTimeout(done, ms * PART_AT);
   };
   useEffect(() => () => clearTimeout(flight.current), []);
 

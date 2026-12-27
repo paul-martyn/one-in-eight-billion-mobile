@@ -191,12 +191,13 @@
 .dc-duo[data-arm=''] .dc-why .is-release { opacity: 0; }
 .dc-duo[data-drag] :is(.dc-card, .dc-side, .dc-why p, .dc-halves i) { transition: none; }
 /* Ответ выбран: карточка улетает (SwipeCard, toss), фон остаётся из двух половин. Потом выбор применяется, подпись гаснет,
-   и половины расходятся, как шторы, открывая «Жизнь». */
+   и половины расходятся, как шторы, открывая «Жизнь»: трогаются мягко, распахиваются рывком и
+   тормозят у краёв. Карточка в это время ещё долетает. */
 .is-tossed .dc-halves { --l: 0; --r: 0; }
 .is-tossed .dc-why .is-release { opacity: 0; }
 .dc-layer.is-parting { background: none; }
 .is-parting .dc-low { opacity: 0; transition: opacity var(--duration-fast); }
-.is-parting .dc-halves i { transition: transform var(--duration-choice) var(--ease-settle-in); }
+.is-parting .dc-halves i { transition: transform var(--duration-medium) var(--ease-curtain); }
 .is-parting .dc-halves .is-l { transform: translateX(-101%); }
 .is-parting .dc-halves .is-r { transform: translateX(101%); }
 
