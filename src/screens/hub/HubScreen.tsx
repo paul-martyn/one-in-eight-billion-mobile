@@ -155,7 +155,7 @@ export function HubScreen({ nav, active }: ScreenProps) {
           <button type="button" className="hub__gear" onClick={onSettings} disabled={leaving} aria-label={t('hub.settingsOpen')}>
             <GameIcon name="settings" size={40} />
           </button>
-          {meta && <MetaBar className="hub__meta" meta={meta} progress={countUp} counts={reward.counts} pop={reward.landed} bump={caught} />}
+          {meta && <MetaBar className="hub__meta" meta={meta} progress={countUp} counts={reward.counts} pop={reward.landed} bump={caught} onShop={() => pick('shop')} />}
         </header>
 
         {tab === 'world' && (

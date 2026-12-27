@@ -27,8 +27,6 @@
   "hub.meta.getEnergy": "Conseguir energía",
   "hub.meta.getDollars": "Conseguir dólares",
   "hub.meta.getGems": "Conseguir gemas",
-  "hub.meta.notYet": "Aún no disponible",
-  "hub.meta.plusLabel": "{action}. {note}",
   "hub.meta.cost": "(cuesta {n} de energía)",
   "hub.meta.nextEnergy": "Más energía en {time}",
   "hub.meta.noEnergy": "Sin energía",

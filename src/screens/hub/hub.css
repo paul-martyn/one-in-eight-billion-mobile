@@ -19,14 +19,14 @@
 }
 .hub[data-shown] .hub__top { opacity: 1; transform: none; }
 .hub__gear {
-  position: absolute; left: 8px; top: 0; width: 46px; height: 46px; padding: 0; border: none; background: none;
+  position: absolute; left: 4px; top: 0; width: 46px; height: 46px; padding: 0; border: none; background: none;
   display: flex; align-items: center; justify-content: center; transition: transform 140ms var(--ease-screen);
 }
 .hub__gear img { display: block; overflow: visible; }
 .hub__gear:active:not(:disabled) { transform: translateY(2px) scale(0.96); }
-.hub__meta { position: absolute; left: 60px; right: 10px; top: 8px; }
+.hub__meta { position: absolute; left: 70px; right: 10px; top: 8px; }
 .hub__meta .meta-pill__value { font-size: 14px; }
-.hub__meta .meta-refill { left: 12px; right: -12px; top: 31px; font-size: 12px; line-height: 14px; }
+.hub__meta .meta-refill { top: 33px; font-size: 12px; line-height: 14px; }
 
 /* Середина: облачко и счётчики «съезжаются» к планете, кнопка появляется последней */
 .hub__mid {

@@ -2,7 +2,7 @@
 // кристаллов, цена новой жизни, кнопка «Be Born!» с ценой и строка ожидания
 // энергии. Все значения — snapshot.meta (src/adapters/meta.ts); компоненты
 // ничего не пересчитывают, кроме показа обратного отсчёта и «набегания» чисел.
-// Кнопки «+» видны, но недоступны: покупок в этой версии нет.
+// Счётчик целиком — кнопка: открывает магазин (onShop).
 import type { ButtonHTMLAttributes } from 'react';
 import type { MetaView } from '../../adapters/meta';
 import { t, formatNumber } from '../../i18n';
@@ -12,18 +12,18 @@ import './meta.css';
 
 const NUM = { format: formatNumber };
 
-/** «+» у плашки: показан по макету, но покупок нет (aria-disabled, подсказка). */
-function PlusButton({ label }: { label: string }) {
-  const note = t('hub.meta.notYet');
+/** Нажатие на счётчик целиком (иконка, плюс, плашка) — туда, где его пополняют. Кнопка лежит поверх, рисунок под ней. */
+function GetMore({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <button type="button" className="meta-plus" aria-disabled="true" aria-label={t('hub.meta.plusLabel', { action: label, note })} title={note}>
+    <>
       <PlusGlyph />
-    </button>
+      <button type="button" className="meta-more" aria-label={label} onClick={onPress} />
+    </>
   );
 }
 
 /** Энергия «n/max» (role=meter) и «+1 in mm:ss», пока она восстанавливается. */
-export function EnergyPill({ meta, progress = 1 }: { meta: MetaView; progress?: number }) {
+export function EnergyPill({ meta, progress = 1, onShop }: { meta: MetaView; progress?: number; onShop: () => void }) {
   const left = useSecondsLeft(meta.nextRefillAt);
   const shown = Math.round(meta.energy * progress);
   return (
@@ -40,7 +40,7 @@ export function EnergyPill({ meta, progress = 1 }: { meta: MetaView; progress?: 
         <span className="k-os meta-pill__value" aria-hidden="true">{shown}/{meta.max}</span>
       </div>
       <BoltBig />
-      <PlusButton label={t('hub.meta.getEnergy')} />
+      <GetMore label={t('hub.meta.getEnergy')} onPress={onShop} />
       {left != null && <span className="meta-refill">{t('hub.meta.refill', { time: fmtCountdown(left) })}</span>}
     </div>
   );
@@ -51,7 +51,7 @@ export function EnergyPill({ meta, progress = 1 }: { meta: MetaView; progress?: 
  * shown — показываемое число во время «досчёта» после Claim (читалке всегда
  * говорится точное значение снимка); pop — плашка подпрыгивает при зачислении.
  */
-export function CurrencyPill({ kind, value, progress = 1, shown, pop = false, bump = 0 }: { kind: 'dollars' | 'gems'; value: number; progress?: number; shown?: number; pop?: boolean; bump?: number }) {
+export function CurrencyPill({ kind, value, progress = 1, shown, pop = false, bump = 0, onShop }: { kind: 'dollars' | 'gems'; value: number; onShop: () => void; progress?: number; shown?: number; pop?: boolean; bump?: number }) {
   const display = NUM.format(Math.round(shown ?? value * progress));
   const exact = NUM.format(value);
   return (
@@ -61,7 +61,7 @@ export function CurrencyPill({ kind, value, progress = 1, shown, pop = false, bu
         <span className="k-os meta-pill__value" aria-hidden="true">{display}</span>
       </p>
       {kind === 'dollars' ? <BanknotesBig /> : <GemBig />}
-      <PlusButton label={t(kind === 'dollars' ? 'hub.meta.getDollars' : 'hub.meta.getGems')} />
+      <GetMore label={t(kind === 'dollars' ? 'hub.meta.getDollars' : 'hub.meta.getGems')} onPress={onShop} />
     </div>
   );
 }
@@ -72,14 +72,14 @@ export function CurrencyPill({ kind, value, progress = 1, shown, pop = false, bu
  * pop — обе валютные плашки подпрыгивают. Цель полёта — [data-meta-slot] .meta-pill.
  * bump — сколько лиц поймано на планете: плашка вздрагивает при каждом новом.
  */
-export function MetaBar({ meta, progress = 1, counts = null, pop = false, bump, className = '' }: {
-  meta: MetaView; progress?: number; counts?: { dollars: number; gems: number } | null; pop?: boolean; bump?: { coin: number; gem: number }; className?: string;
+export function MetaBar({ meta, progress = 1, counts = null, pop = false, bump, onShop, className = '' }: {
+  meta: MetaView; onShop: () => void; progress?: number; counts?: { dollars: number; gems: number } | null; pop?: boolean; bump?: { coin: number; gem: number }; className?: string;
 }) {
   return (
     <div className={`meta-bar ${className}`} role="group" aria-label={t('hub.meta.bar')}>
-      <EnergyPill meta={meta} progress={progress} />
-      <CurrencyPill kind="dollars" value={meta.dollars} progress={progress} shown={counts?.dollars} pop={pop} bump={bump?.coin} />
-      <CurrencyPill kind="gems" value={meta.gems} progress={progress} shown={counts?.gems} pop={pop} bump={bump?.gem} />
+      <EnergyPill meta={meta} progress={progress} onShop={onShop} />
+      <CurrencyPill kind="dollars" value={meta.dollars} progress={progress} shown={counts?.dollars} pop={pop} bump={bump?.coin} onShop={onShop} />
+      <CurrencyPill kind="gems" value={meta.gems} progress={progress} shown={counts?.gems} pop={pop} bump={bump?.gem} onShop={onShop} />
     </div>
   );
 }

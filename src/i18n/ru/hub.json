@@ -31,8 +31,6 @@
   "hub.meta.getEnergy": "Получить энергию",
   "hub.meta.getDollars": "Получить доллары",
   "hub.meta.getGems": "Получить кристаллы",
-  "hub.meta.notYet": "Пока недоступно",
-  "hub.meta.plusLabel": "{action}. {note}",
   "hub.meta.cost": "(нужно {n} энергии)",
   "hub.meta.nextEnergy": "Энергия через {time}",
   "hub.meta.noEnergy": "Нет энергии",

@@ -1,22 +1,19 @@
-/* Мета-слой (HubCute.dc.html): плашки 30 px на тёмной подложке #5b4636,
-   иконка 38 px поверх левого края, «+» 18 px (зона нажатия 44 px),
-   отсчёт «+1 in mm:ss» под энергией. На ширине < 360 плашки теснее. */
-.meta-bar { display: flex; gap: 14px; min-width: 0; }
+/* Мета-слой: плашки 30 px на тёмной подложке, иконка поверх левого края, у её нижнего левого
+   угла зелёный плюс; нажимается весь счётчик. Отсчёт «+1 in mm:ss» — по центру под энергией.
+   На ширине < 360 плашки теснее. */
+.meta-bar { display: flex; gap: 9px; min-width: 0; }
 .meta-slot { position: relative; flex: 1 1 0; min-width: 0; height: 30px; margin-left: 14px; }
 .meta-pill {
-  height: 30px; margin: 0; padding: 0 6px 0 30px; min-width: 0;
+  height: 30px; margin: 0; padding: 0 6px 0 24px; min-width: 0;
   display: flex; align-items: center; justify-content: center;
-  border: 2px solid var(--color-line); border-radius: 15px; background: var(--color-life-track);
+  border: 2px solid var(--color-line); border-radius: 9px; background: var(--color-life-track);
 }
 .meta-pill__value { font-size: var(--font-size-small); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.meta-pill__icon { position: absolute; left: -17px; top: -6px; pointer-events: none; }
-.meta-plus {
-  position: absolute; left: 9px; top: 12px; width: 18px; height: 18px; padding: 0;
-  display: grid; place-items: center;
-  border: 2px solid var(--color-line); border-radius: 9px; background: var(--color-cta-green); box-shadow: inset 0 -2px 0 rgba(90, 52, 24, 0.22);
-}
-.meta-plus::before { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; }
-.meta-plus[aria-disabled='true'] { cursor: not-allowed; filter: saturate(0.45); }
+.meta-pill__icon { position: absolute; left: -17px; top: -4px; pointer-events: none; }
+.meta-pill__icon--bolt { left: -15px; top: -2px; }
+.meta-plus { position: absolute; left: 1px; top: 16px; overflow: visible; pointer-events: none; }
+.meta-more { position: absolute; left: -17px; right: 0; top: -7px; height: 44px; padding: 0; border: none; border-radius: 9px; background: none; }
+.meta-more:active { background: var(--color-white); opacity: 0.25; }
 /* Зачисление награды: плашка подпрыгивает (HubCute kh-pop 0.4 s). */
 .meta-slot--pop { animation: meta-pop var(--duration-medium) ease-out; }
 /* Пойманное на планете лицо: плашка вздрагивает (HubCute kh-bump 0,32 с); два имени — чтобы анимация играла заново. */
@@ -26,16 +23,15 @@
 @keyframes meta-bump-b { 0% { transform: scale(1); } 40% { transform: scale(1.16); } 100% { transform: scale(1); } }
 @keyframes meta-pop { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 70% { transform: scale(0.95); } 100% { transform: scale(1); } }
 .meta-refill {
-  position: absolute; left: 22px; right: 0; top: 32px; text-align: center;
+  position: absolute; left: 50%; top: 34px; transform: translateX(-50%);
   font-size: var(--font-size-label); font-weight: 700; line-height: 16px; color: var(--color-muted); font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 @container (max-width: 359px) {
-  .meta-bar { gap: 9px; }
+  .meta-bar { gap: 7px; }
   .meta-slot { margin-left: 12px; }
-  .meta-pill { padding: 0 4px 0 24px; }
-  .meta-pill__icon { left: -14px; top: -3px; width: 33px; height: 33px; }
-  .meta-plus { left: 5px; }
-  .meta-refill { left: 10px; right: -6px; }
+  .meta-pill { padding: 0 4px 0 20px; }
+  .meta-pill__icon { left: -14px; top: -2px; width: 33px; height: 33px; }
+  .meta-pill__icon--bolt { left: -13px; top: 0; width: 30px; height: 30px; }
 }
 
 /* Цена новой жизни внутри кнопки */
