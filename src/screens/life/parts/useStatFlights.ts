@@ -1,5 +1,5 @@
 // Изменения показателей — одна логика для записей журнала и для решений. Прибавка летит из своей записи поштучно: «+5» —
-// пять значков, у каждого своя дуга; долетел значок — число выросло на единицу, и от него вверх уходит «+1». Потеря никуда
+// пять значков, каждый прыгает по-своему; долетел значок — число выросло на единицу, и от него вверх уходит «+1». Потеря никуда
 // не летит: «−4» со значком поднимается от числа, а само число плавно убывает. Значения уже посчитало ядро, здесь только
 // порядок показа: то, что ещё не показано (held), вычитается из видимого числа. После решения часы стоят, пока показ не
 // закончен (adapter.dismissLastChoice).
@@ -20,7 +20,7 @@ type Batch = { id: number; jobs: Job[] };
 /** Запись встала на место (Journal.shiftIn); после решения — ещё и вернулся экран жизни, а запись раскрылась. */
 const ENTRY_MS = 380, CHOICE_MS = 1000;
 /** Полёт, промежуток между значками одного показателя и весь их вылет, сдвиг между показателями, пауза в конце. */
-const FLY_MS = 720, GAP_MS = 150, SPREAD_MS = 1200, NEXT_MS = 200, REST_MS = 450;
+const FLY_MS = 640, GAP_MS = 150, SPREAD_MS = 1200, NEXT_MS = 200, REST_MS = 450;
 /** На перемотке записи идут чаще: значков столько же, но вылетают они кучнее. */
 const FAST_SPREAD_MS = 260, FAST_FLY_MS = 480;
 /** Больше значков не различить: дальше один значок несёт несколько единиц. */
@@ -134,9 +134,11 @@ function draw(nodes: Set<HTMLElement>, parent: HTMLElement, className: string, k
   nodes.add(el);
   return el;
 }
+/** Показатель проседает под упавшим значком и распрямляется. */
+const SQUASH: Keyframe[] = [{ transform: 'none' }, { transform: 'scale(1.16, 0.82)', offset: 0.25 }, { transform: 'scale(0.93, 1.1)', offset: 0.6 }, { transform: 'none' }];
 const drop = (nodes: Set<HTMLElement>, el: HTMLElement) => { nodes.delete(el); el.remove(); };
 
-/** Подпись поднимается от числа и гаснет; число подпрыгивает. Соседние «+1» чуть разведены, чтобы не слипались. */
+/** Подпись поднимается от числа и гаснет; число подпрыгивает, а от упавшего в него значка показатель пружинит. Соседние «+1» чуть разведены, чтобы не слипались. */
 function note(nodes: Set<HTMLElement>, box: HTMLElement | null, k: StatKey, d: number, still: boolean, i: number) {
   const stat = box?.querySelector<HTMLElement>(`[data-stat="${k}"]`);
   if (!stat) return;
@@ -148,6 +150,7 @@ function note(nodes: Set<HTMLElement>, box: HTMLElement | null, k: StatKey, d: n
     : el.animate([pose(0, 0.7, 0, 0), pose(-8, 1, 1, 0.18), pose(-28, 1, 1, 0.7), pose(-36, 0.9, 0, 1)], { duration: d > 0 ? GAIN_MS : LOSS_MS, easing: 'ease-out', fill: 'both' });
   run.onfinish = () => drop(nodes, el);
   if (!still) stat.querySelector('.lt-stat__n')?.animate([{ transform: 'none' }, { transform: 'scale(1.3)', offset: 0.35 }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
+  if (!still && d > 0) stat.querySelector('.lt-stat__art')?.animate(SQUASH, { duration: 300, easing: 'ease-out' });
 }
 
 /** Значок i вылетает из своей записи к показателю. */
@@ -155,7 +158,7 @@ function launch(nodes: Set<HTMLElement>, box: HTMLElement | null, job: Job, i: n
   const path = box && pathOf(box, job);
   if (!path) return;
   const el = draw(nodes, box, 'lt-flyer', job.k, SIZE, '');
-  const run = el.animate(arc(path.from, path.to, box.offsetWidth, i), { duration: fly, easing: 'cubic-bezier(0.55, 0, 0.45, 1)', fill: 'both' });
+  const run = el.animate(jump(path.from, path.to, box.offsetWidth, i), { duration: fly, fill: 'both' });
   run.onfinish = () => drop(nodes, el);
 }
 
@@ -174,24 +177,42 @@ function pathOf(box: HTMLElement, { abs, k }: Job): { from: Point; to: Point } |
   return { from: mid(from), to: mid(target.getBoundingClientRect()) };
 }
 
-/** Дуга Безье с равными шагами по длине: скорость на ней задаёт только кривая анимации. Изгиб у каждого значка свой. */
-function arc(a: Point, b: Point, width: number, i: number): Keyframe[] {
-  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
-  const bend = Math.min(130, len * 0.36) * [1, -0.55, 0.45, -1, 0.1, 0.75, -0.25][i % 7]!;
-  const c = { x: Math.max(SIZE, Math.min(width - SIZE, (a.x + b.x) / 2 - (dy / len) * bend)), y: (a.y + b.y) / 2 + (dx / len) * bend };
-  const points: (Point & { l: number })[] = [];
-  let l = 0;
-  for (let n = 0; n <= 24; n++) {
-    const s = n / 24, u = 1 - s;
-    const p = { x: u * u * a.x + 2 * u * s * c.x + s * s * b.x, y: u * u * a.y + 2 * u * s * c.y + s * s * b.y };
-    const q = points[n - 1];
-    if (q) l += Math.hypot(p.x - q.x, p.y - q.y);
-    points.push({ ...p, l });
-  }
-  return points.map(p => {
-    const o = l ? p.l / l : 1;
-    // Вырастает из значка в записи, у числа слегка сжимается.
-    const size = 0.64 + 0.56 * Math.min(1, o * 1.6) - 0.3 * Math.max(0, o - 0.75) * 4;
-    return { offset: o, transform: `translate(${p.x - SIZE / 2}px, ${p.y - SIZE / 2}px) scale(${size})`, opacity: Math.min(1, o * 12) };
-  });
+/** Доли прыжка: присел, взлетел выше показателя, упал в него. */
+const CROUCH = 0.17, TOP = 0.76, OVER = 30;
+/** В какую сторону и насколько уходит каждый следующий значок: прыжки рядом, но не один в один. */
+const SIDE = [26, -34, 48, -14, 38, -50, 10];
+
+/**
+ * Прыжок в показатель. Скорость задают сами кадры: взлёт резкий и гаснет к верхней точке, падение разгоняется; на
+ * старте значок сплющен, во взлёте вытянут.
+ */
+function jump(a: Point, b: Point, width: number, i: number): Keyframe[] {
+  const top = b.y - OVER, side = SIDE[i % SIDE.length]!;
+  const at = (o: number): Keyframe => {
+    let x = a.x, y = a.y, sx = 1, sy = 1, size = 0.7, turn = 0;
+    if (o <= CROUCH) {
+      const u = Math.sin((o / CROUCH) * (Math.PI / 2));
+      y += 5 * u; sx += 0.3 * u; sy -= 0.32 * u;
+    } else {
+      const all = (o - CROUCH) / (1 - CROUCH);
+      x = Math.max(SIZE, Math.min(width - SIZE, a.x + (b.x - a.x) * all + Math.sin(Math.PI * all) * side));
+      if (o <= TOP) {
+        const u = (o - CROUCH) / (TOP - CROUCH), left = (1 - u) ** 2.6, start = Math.max(0, 1 - u * 8);
+        y = a.y + 5 * start + (top - a.y) * (1 - left);
+        sx = 1 - 0.2 * left + 0.5 * start; sy = 1 + 0.3 * left - 0.62 * start;
+        size = 0.7 + 0.65 * Math.min(1, u * 1.8);
+      } else {
+        const u = (o - TOP) / (1 - TOP);
+        y = top + OVER * u * u;
+        sx = 1 - 0.12 * u; sy = 1 + 0.16 * u;
+        size = 1.35 - 0.5 * u * u;
+      }
+      turn = Math.sin(Math.PI * all) * Math.sign(side) * 22;
+    }
+    return {
+      offset: o, opacity: Math.min(1, o * 14),
+      transform: `translate(${x - SIZE / 2}px, ${y - SIZE / 2}px) rotate(${turn}deg) scale(${size * sx}, ${size * sy})`,
+    };
+  };
+  return Array.from({ length: 41 }, (_, n) => at(n / 40));
 }

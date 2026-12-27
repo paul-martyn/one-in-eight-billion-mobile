@@ -31,7 +31,7 @@
 }
 .lt-stat { position: relative; display: block; flex: none; width: 58px; height: 58px; }
 /* Рисунок 48 в месте 58: столько же занимал прежний силуэт со своими полями. */
-.lt-stat__art { position: absolute; left: 5px; top: 5px; width: 48px; height: 48px; display: block; }
+.lt-stat__art { position: absolute; left: 5px; top: 5px; width: 48px; height: 48px; display: block; transform-origin: 50% 100%; }
 .lt-stat__art img { display: block; }
 .lt-stat__n {
   position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center;
