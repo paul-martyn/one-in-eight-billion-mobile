@@ -5,6 +5,7 @@ import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
 import { t, formatNumber } from '../../i18n';
 import { usePlanetCounts } from '../planet/bus';
 import { GameIcon } from '../gameIcons';
+import { BabyGlyph, SkullGlyph } from '../planet/glyphs';
 import { fitAll, fitCount, fitSize, useFontsReady, type Field } from './fit';
 import logo from './logo/logo.svg';
 
@@ -84,7 +85,7 @@ function CountBox({ kind, n, size, word }: { kind: 'born' | 'died'; n: string; s
         <path d={BOX} fill="none" stroke={born ? '#e09aae' : '#ab97e6'} strokeWidth="2" strokeLinejoin="round" />
       </svg>
       <div className="since__top">
-        <GameIcon name={kind} size={born ? 40 : 38} />
+        {born ? <BabyGlyph size={40} /> : <SkullGlyph size={38} />}
         <b className="since__num" style={{ fontSize: size }}>{n}</b>
       </div>
       <span className={`since__word since__word--${kind}`} style={{ fontSize: fitSize(word, WORD_FIT) }}>{word}</span>

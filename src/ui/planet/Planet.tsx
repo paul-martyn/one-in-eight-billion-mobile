@@ -4,7 +4,7 @@
 // карточки. Случайность планеты декоративная и игровой RNG не расходует.
 import { useEffect, useReducer, useRef } from 'react';
 import { PlanetCore, type PlanetProps } from './planetCore.js';
-import { GameIcon } from '../gameIcons';
+import { BabyGlyph, SkullGlyph } from './glyphs';
 import './planet.css';
 
 export type PlanetLabels = {
@@ -73,8 +73,8 @@ export function Planet({ labels, canOpen = true, ...props }: PlanetProps & { lab
               )}
             </div>
             <p className="planet-tip__nums">
-              <span className="planet-tip__num"><GameIcon name="born" size={18} />{v.tip.born}</span>
-              <span className="planet-tip__num"><GameIcon name="died" size={16} />{v.tip.died}</span>
+              <span className="planet-tip__num"><BabyGlyph size={18} />{v.tip.born}</span>
+              <span className="planet-tip__num"><SkullGlyph size={16} />{v.tip.died}</span>
               <span className="planet-tip__unit">{labels.perDay}</span>
             </p>
           </div>
