@@ -10,7 +10,7 @@ import { GlobeArt, MiniGlobe, NoteGlyph } from './art';
 
 export type Question = { id: string; title: string; body: string; note: string; fact: string; famLine: string };
 
-/** Деньги — число с цветом по знаку, период светлее; доходность — бирюзовым; шанс — тремя точками. */
+/** Деньги: трата — цена без минуса, приход — с плюсом, цвет по знаку, период светлее; доходность — бирюзовым; шанс — тремя точками. */
 export function Value({ value }: { value: AnswerValue }) {
   if (value.type === 'chance') {
     return (
@@ -18,7 +18,7 @@ export function Value({ value }: { value: AnswerValue }) {
     );
   }
   if (value.type === 'percent') return <span className="dc-val is-percent"><b>{value.text}{'\u00a0%'}</b><i>{t('life.dec.perYear')}</i></span>;
-  const sign = value.dir > 0 ? '+' : value.dir < 0 ? '−' : '';
+  const sign = value.dir > 0 ? '+' : '';
   return (
     <span className={`dc-val${value.dir > 0 ? ' is-up' : value.dir < 0 ? ' is-down' : ''}`}>
       <b>{sign}{value.text}</b>

@@ -27,7 +27,7 @@ export type Card = {
   st: CardState;
   /** Надпись на кнопке. */
   go: string;
-  /** Плашка внизу карты и на кнопке. Дело ничего не стоит — плашки нет: «0 ₽» не пишем. */
+  /** Плашка внизу карты и на кнопке. Сумма — это цена, без минуса; хватает ли денег, говорит цвет. Дело ничего не стоит — плашки нет: «0 ₽» не пишем. */
   chip: { text: string; tone: 'pay' | 'debt' | 'term'; clock?: boolean; year?: boolean } | null;
   /** Сколько ждать (для карт, чьё место занято другим делом). */
   loop: boolean;
@@ -46,7 +46,7 @@ const isTrip = (a: ActVM) => a.suit === 'trip' && a.group !== 'move';
 
 function nameOf(a: ActVM, place: 'group' | 'alone' | 'now'): { name: string; short: string } {
   if (isTrip(a) && place === 'alone') return { name: t(`acts.n.${a.group}`), short: tOr(`acts.s.${a.group}`, t(`acts.n.${a.group}`)) };
-  const name = a.label === 'gear' ? a.name : whoName(a), short = tOr(`acts.s.${key(a.label)}`, name);
+  const name = a.label === 'gear' ? a.name : whoName(a), short = tOr(a.label === 'gear' ? `acts.s.gear.${a.hobby}` : `acts.s.${key(a.label)}`, name);
   if (isTrip(a) && place === 'now') {
     // В немецком существительные пишутся с прописной и внутри фразы.
     const who = getLocale() === 'de' ? name : name.charAt(0).toLocaleLowerCase() + name.slice(1);
@@ -65,12 +65,11 @@ export function cardOf(a: ActVM, view: ActsVM, sure: boolean, place: 'group' | '
   const diet = a.group === 'diet';
   const go = diet ? (a.on ? t('acts.current') : t('acts.choose')) : st === 'done' || st === 'wait' ? waitText(a) : st === 'lock' ? t(a.poor ? 'acts.poor' : 'acts.locked')
     : st === 'sure' ? t('acts.sure') : st === 'credit' ? t('acts.credit') : t('acts.do');
-  const pay = `−${a.price}`;
   const chip: Card['chip'] = st === 'wait' ? { text: termText(a), tone: 'term', clock: true }
     : !a.price ? null
-    : a.yearly ? { text: t('acts.perYear', { price: pay }), tone: 'pay', year: true }
+    : a.yearly ? { text: t('acts.perYear', { price: a.price }), tone: 'pay', year: true }
     : st === 'done' ? null
-    : { text: pay, tone: a.credit || a.poor ? 'debt' : 'pay' };
+    : { text: a.price, tone: a.credit || a.poor ? 'debt' : 'pay' };
   return {
     id: a.key, suit: a.suit, act: a, box: null, ...nameOf(a, place), desc: a.why && !a.poor ? a.why : descOf(a),
     icon: iconOf(a, view.iso), look: a.look, st, go, chip, loop: !!a.loop?.on,

@@ -43,13 +43,15 @@ function twoLines(s: string): string[] {
   const cut = gaps.reduce((a, b) => (Math.abs(b - s.length / 2) < Math.abs(a - s.length / 2) ? b : a));
   return [s.slice(0, cut), s.slice(cut + 1)];
 }
+const CHIP_MIN = 10;
 function Chip({ card, small = false, room }: { card: Card; small?: boolean; room: number }) {
   if (!card.chip) return null;
   const { text, tone, clock, year } = card.chip;
-  // На узкой карте знак валюты не помещается: он есть на кошельке и на раскрытой карте.
-  const p = small && tone !== 'term' && !year ? moneyParts(text) : null, word = p ? `${p.minus ? '−' : ''}${p.num}` : text;
+  const width = room - (small ? 6 : 14) - (clock && !small ? 13 : 0), weight = tone === 'term' ? 600 : 700;
+  // Знак валюты стоит всегда. Без него — только длинное слово вместо знака («triệu đồng»), которому на узкой карте нет места.
+  const tight = small && tone !== 'term' && !year && fitSize(text, [width, 13, 1], weight) < CHIP_MIN, word = tight ? moneyParts(text).num : text;
   return (
-    <span className={`ax-chip is-${tone}`} style={{ fontSize: fitSize(word, [room - (small ? 6 : 14) - (clock && !small ? 13 : 0), small ? 13 : 14, 10], tone === 'term' ? 600 : 700) }}>
+    <span className={`ax-chip is-${tone}`} style={{ fontSize: fitSize(word, [width, small ? 13 : 14, CHIP_MIN], weight) }}>
       {clock && !small ? <i className="ax-clock" /> : null}{word}
     </span>
   );
@@ -107,7 +109,7 @@ export function HandCard({ card: c, index, on, off, small, w, vis, over, shake, 
           <div className="ax-shut">
             <div className="ax-art"><Face card={c} /></div>
             <b className="ax-shut__name" style={{ fontSize: title.size }}>{title.text}</b>
-            <Chip card={c} small={small} room={w - 6} />
+            <Chip card={c} small={small} room={small ? Math.min(vis, w - over * 2) : w - 6} />
           </div>
         ) : c.act ? (
           <div className="ax-open" style={{ width: OPEN_W, '--ax-from': w / OPEN_W } as CSSProperties}>
