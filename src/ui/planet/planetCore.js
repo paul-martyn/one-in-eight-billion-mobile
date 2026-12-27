@@ -5,7 +5,15 @@
 // Данные (META, SHAPES, CODE, POOLS) пишет tools/planet/gen-planet-data.mjs из границ Natural
 // Earth 1:110m и таблицы стран движка. Вся случайность здесь декоративная (Math.random браузера).
 import { META, SHAPES, CODE, POOLS } from './planetData.js';
-import { BABY_SVGS, SKULL_SVG } from './planetIcons.js';
+import BABY_1 from '../../design/faces/baby-1.webp';
+import BABY_2 from '../../design/faces/baby-2.webp';
+import BABY_3 from '../../design/faces/baby-3.webp';
+import BABY_4 from '../../design/faces/baby-4.webp';
+import BABY_5 from '../../design/faces/baby-5.webp';
+import SKULL from '../../design/faces/skull.webp';
+
+// Five skin tones: a birth picks one at random.
+var BABIES = [BABY_1, BABY_2, BABY_3, BABY_4, BABY_5];
 import COIN_URL from '../../design/game-icons/dollars.webp';
 import GEM_URL from '../../design/game-icons/gems.webp';
 
@@ -264,9 +272,6 @@ function urlImage(url) {
   img.src = url;
   return img;
 }
-function svgImage(svg) {
-  return urlImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
-}
 
 // A speech bubble and its tail in one outline.
 function bubblePath(g, x, y, w, h, r, tipX, tipY) {
@@ -446,7 +451,7 @@ class Component extends DCLogic {
     this.nextD = 0.6;
     this.lastBubble = 0;
     this.bornPending = this.mode() === 'roll' && (this.props.born === true || this.props.born === 'true');
-    this.icons = { born: BABY_SVGS.map(svgImage), died: [svgImage(SKULL_SVG)], coin: urlImage(COIN_URL), gem: urlImage(GEM_URL) };
+    this.icons = { born: BABIES.map(urlImage), died: [urlImage(SKULL)], coin: urlImage(COIN_URL), gem: urlImage(GEM_URL) };
     var self = this, bus = this.props.bus;
     if (bus && typeof bus.on === 'function') this.unsub = bus.on(function (type, p) { if (type === 'cmd') self.command(p); });
     this.last = performance.now();
@@ -899,7 +904,7 @@ class Component extends DCLogic {
     var co = this.W.countries[ci];
     var ev = {
       kind: kind, ci: ci, sl: src.sl[j], cl: src.cl[j], so: src.so[j], co: src.co[j], t: 0,
-      lucky: LUCKY_N > 0 && Math.random() < 1 / LUCKY_N, tone: (Math.random() * BABY_SVGS.length) | 0,
+      lucky: LUCKY_N > 0 && Math.random() < 1 / LUCKY_N, tone: (Math.random() * BABIES.length) | 0,
       name: rnd(co.pool), age: 92 - Math.floor(Math.random() * Math.random() * 60)
     };
     this.events.push(ev);

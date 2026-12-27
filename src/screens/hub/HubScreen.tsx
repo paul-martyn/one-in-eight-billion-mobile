@@ -165,7 +165,7 @@ export function HubScreen({ nav, active }: ScreenProps) {
             <div className="hub__cta" style={{ top: lay.cta }}>
               <CtaButton
                 label={t('hub.bornNew')}
-                cost={born.cost != null ? <CtaCost n={born.cost} label={t('hub.meta.cost', { n: born.cost })} /> : undefined}
+                cost={born.cost != null ? <CtaCost n={born.cost} ad={extras.noEnergy} /> : undefined}
                 onClick={reward.pending ? reward.openNow : () => born.request()}
                 disabled={!ready || busy || leaving || !born.canStart}
                 aria-busy={busy || undefined}

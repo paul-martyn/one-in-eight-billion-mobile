@@ -113,7 +113,7 @@ export function layHub(f: FrameBox, extras: Extras = {}) {
     { size: 18, min: 8, max: 24, tier: 1 },
     { size: 106 },
     { size: 34, min: 12, max: 60, tier: 0 },
-    { size: 70 },
+    { size: 96 }, // кнопка 70 и язычок с ценой 26
     { size: belowHeight(extras) },
     { size: 22, min: 10, max: Infinity, tier: 0 },
     { size: HUB_NAV_H + f.bottom },

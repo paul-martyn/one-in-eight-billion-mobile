@@ -24,7 +24,7 @@ export function CtaText({ children, field = CTA_FIT, width = 168 }: { children: 
   );
 }
 
-/** Основная кнопка макета. cost — цена в энергии на уголке (Be Born! в хабе). Красная — опасное действие, только последним шагом в окне подтверждения (дизайн-код, 15 ноября 2026). */
+/** Основная кнопка макета. cost — язычок с ценой под кнопкой (Be Born! в хабе). Красная — опасное действие, только последним шагом в окне подтверждения (дизайн-код, 15 ноября 2026). */
 export function CtaButton({ label, tone = 'yellow', cost, className = '', children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; tone?: 'yellow' | 'green' | 'red'; cost?: ReactNode }) {
   return (
     <button type="button" className={`cta ${tone === 'green' ? 'cta--green' : tone === 'red' ? 'cta--red' : ''} ${className}`} aria-label={label} {...rest}>
@@ -35,13 +35,21 @@ export function CtaButton({ label, tone = 'yellow', cost, className = '', childr
   );
 }
 
-/** Цена в энергии на уголке кнопки: молния и число. */
-export function CtaCost({ n, label }: { n: number; label: string }) {
+/** Язычок под кнопкой: цена в энергии (число и молния); энергии нет — реклама. */
+export function CtaCost({ n, ad = false }: { n: number; ad?: boolean }) {
   return (
-    <span className="cta__cost">
-      <GameIcon name="energy" size={16} />
-      <span aria-hidden="true">{n}</span>
-      <span className="sr-only">{label}</span>
+    <span className="cta__cost" aria-hidden="true">
+      {ad ? (
+        <>
+          <svg width="21" height="17" viewBox="0 0 21 17"><rect x="1" y="1" width="19" height="15" rx="4" fill="#ff6b5e" stroke="#2b1f1a" strokeWidth="1.8" /><path d="M8.4 5.2v6.6l5.4-3.3Z" fill="#ffffff" stroke="#ffffff" strokeWidth="1.4" strokeLinejoin="round" /></svg>
+          <span>{t('roll.ad')}</span>
+        </>
+      ) : (
+        <>
+          <span>{n}</span>
+          <GameIcon name="energy" size={20} />
+        </>
+      )}
     </span>
   );
 }
