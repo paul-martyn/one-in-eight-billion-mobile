@@ -125,7 +125,6 @@
 }
 .ax-card.is-off .ax-card__in { filter: brightness(0.8) saturate(0.75); }
 .ax-card.is-ready .ax-card__in { box-shadow: 0 0 0 5px var(--color-cta-green), var(--ax-drop); }
-.ax-card.is-shaking .ax-card__in { animation: ax-shake var(--duration-medium); }
 
 /* Закрытая карта: сверху картинка на цвете раздела, под ней название и цена */
 .ax-shut { position: relative; display: flex; flex-direction: column; align-items: center; height: 100%; text-align: center; animation: ax-shut-in var(--duration-press) linear; }

@@ -30,7 +30,7 @@ export function Wallet({ value, spent = null, beat = 0, width = 79, className = 
     <span className={`wallet ${minus ? 'is-debt' : ''} ${className}`} role="img" aria-label={`${t('life.plate.money')}: ${value}`}>
       <span key={beat} className={`wallet__body ${beat ? 'is-hit' : ''}`} style={{ fontSize: fitSize(`${sum}${mark}`, [width - 3, 16, 12]) }}>
         <i className="wallet__clasp" />
-        {front ? <span className="wallet__sum">{minus ? '−' : ''}{cur}{num}</span> : <>{sum}{cur}</>}
+        <span className={`wallet__sum ${front ? 'is-front' : ''}`}>{front ? <>{minus ? '−' : ''}{cur}{num}</> : <>{sum}{cur}</>}</span>
       </span>
       {spent ? <em key={`s${beat}`} className="wallet__spent">−{spent}</em> : null}
     </span>

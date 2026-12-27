@@ -84,7 +84,6 @@ export type HandCardProps = {
   w: number;
   vis: number;
   over: number;
-  shake: boolean;
   ready: boolean;
   style: CSSProperties;
   fx: StatFx;
@@ -94,14 +93,14 @@ export type HandCardProps = {
   onPause(): void;
 };
 
-export function HandCard({ card: c, index, on, off, small, w, vis, over, shake, ready, style, fx, onDo, onToggle, onRepeat, onPause }: HandCardProps) {
+export function HandCard({ card: c, index, on, off, small, w, vis, over, ready, style, fx, onDo, onToggle, onRepeat, onPause }: HandCardProps) {
   const title = on ? null : titleOf(c, vis, small, w - over * 2);
   const onKey = (e: KeyboardEvent) => {
     if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault();
     onToggle(c);
   };
-  const cls = ['ax-card', `is-${c.suit}`, `st-${c.st}`, on && 'is-on', off && 'is-off', small && 'is-sm', c.box && 'is-box', shake && 'is-shaking', ready && 'is-ready'].filter(Boolean).join(' ');
+  const cls = ['ax-card', `is-${c.suit}`, `st-${c.st}`, on && 'is-on', off && 'is-off', small && 'is-sm', c.box && 'is-box', ready && 'is-ready'].filter(Boolean).join(' ');
   return (
     <div className={cls} data-id={c.id} data-i={index} role="button" tabIndex={index === undefined ? -1 : 0} aria-expanded={c.box ? undefined : on} aria-label={c.name} onKeyDown={onKey} style={style}>
       <div className="ax-card__in">
