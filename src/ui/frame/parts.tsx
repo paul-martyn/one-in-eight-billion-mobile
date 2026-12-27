@@ -60,7 +60,7 @@ export function CtaButton({ label, tone = 'yellow', sub, cost, className = '', c
 
 /**
  * Язычок под кнопкой — общий для всей игры: сколько стоит нажатие или сколько осталось. Выходит из-под
- * нижнего края и нажимается вместе с кнопкой. side — узкий, под квадратной боковой кнопкой.
+ * нижнего края и нажимается вместе с кнопкой. side — маленький, под квадратной боковой кнопкой: только цифра или только значок, без слов.
  */
 export function Tongue({ side = false, children }: { side?: boolean; children: ReactNode }) {
   return <span className={`tongue${side ? ' tongue--side' : ''}`} aria-hidden="true">{children}</span>;
