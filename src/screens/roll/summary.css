@@ -37,10 +37,7 @@
 .sum-item[data-on] .sum-glow { opacity: 1; transform: none; }
 .sum-grow { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 50% 70%; transition: transform 0.32s cubic-bezier(0.3, 1.6, 0.5, 1); }
 .sum-item[data-on] .sum-grow { transform: scale(1.16); }
-/* Заливка: цветная копия той же картинки, открытая снизу на долю шкалы */
-.sum-fill { position: absolute; left: 0; right: 0; bottom: 0; overflow: hidden; }
 .sum-grow img, .sum-tip__head img { display: block; flex: none; }
-.sum-fill img { position: absolute; left: 0; bottom: 0; }
 
 .sum-value { display: flex; align-items: center; justify-content: center; gap: 2px; height: 16px; margin-top: 7px; }
 .sum-value b { font-weight: 700; line-height: 16px; color: var(--color-ink-dark); white-space: nowrap; font-variant-numeric: tabular-nums; }

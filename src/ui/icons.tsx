@@ -48,12 +48,3 @@ export const STAT_ICON: Record<'hl' | 'h' | 'sm' | 'so', string> = {
 export const StatIcon = ({ k, size = 14 }: { k: keyof typeof STAT_ICON; size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d={STAT_ICON[k]} fill="#fff" stroke="#5a3418" strokeWidth="2.2" strokeLinejoin="round" /></svg>
 );
-
-/** Иконки стикер-меню. */
-export const TAB_ICON: Record<'people' | 'activities' | 'life' | 'money' | 'odds', ReactNode> = {
-  people: (<><path d="M8.5 11a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4ZM2.5 19.5c0-3.4 2.6-5.6 6-5.6s6 2.2 6 5.6Z" /><path d="M15.8 11a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4ZM14.6 19.5c0-2.2-.4-3.9-1.2-5 .8-.5 1.6-.7 2.6-.7 3 0 5.5 2 5.5 5.7Z" /></>),
-  activities: (<><path d="M6.8 2.5h4.1l2 6H8.8ZM17.2 2.5h-4.1l-2 6h4.1Z" /><circle cx="12" cy="15" r="6.2" /><path d="M12 11.9l1 1.9 2.1.3-1.5 1.4.4 2.1-2-1-2 1 .4-2.1-1.5-1.4 2.1-.3Z" className="fill-current" /></>),
-  life: (<><path d="M12 21.5V12.5" strokeWidth="2.2" /><path d="M12 12.5c0-4.4 3.3-7.2 7.6-7.2 0 4.4-3.3 7.2-7.6 7.2Z" /><path d="M12 15c0-3.4-2.6-5.6-6.4-5.6 0 3.4 2.6 5.6 6.4 5.6Z" /></>),
-  money: (<><rect x="2.5" y="6" width="19" height="12.5" rx="3" /><circle cx="12" cy="12.25" r="3" /></>),
-  odds: (<><rect x="3" y="11" width="4.6" height="9" rx="1.4" /><rect x="9.7" y="4" width="4.6" height="16" rx="1.4" /><rect x="16.4" y="8" width="4.6" height="12" rx="1.4" /></>),
-};

@@ -9,7 +9,7 @@
 /* Верхняя строка: показатели и кошелёк */
 .ax-stats { position: absolute; left: 12px; z-index: 50; display: flex; gap: 4px; pointer-events: none; }
 .ax-stat { position: relative; display: flex; align-items: center; justify-content: center; gap: 2px; width: 60px; height: 36px; border-radius: 18px; background: var(--color-act-glass); font-size: var(--font-size-body); font-weight: 700; font-variant-numeric: tabular-nums; }
-.ax-stat .ax-ic { width: 24px; height: 24px; }
+.ax-stat .ax-ic { width: 20px; height: 20px; }
 .ax-stat em {
   position: absolute; left: 50%; top: 100%; z-index: 2; margin: 2px 0 0 -18px; width: 36px; border: 1.5px solid var(--color-chip-up-line); border-radius: 8px;
   background: var(--color-chip-up-bg); color: var(--color-chip-up-ink); font-size: var(--font-size-small); font-style: normal; font-weight: 700; line-height: 20px; text-align: center; animation: ax-pop var(--duration-act-open) var(--ease-slam);
@@ -172,7 +172,7 @@
 .ax-open p { margin: 0; font-size: var(--font-size-small); line-height: 18px; font-weight: 500; color: var(--color-muted); text-wrap: pretty; }
 .ax-open .ax-fx { gap: 7px; margin: 0 0 9px; }
 .ax-open .ax-fx .sc-chip { gap: 5px; min-width: 58px; height: 30px; padding: 0 8px 0 9px; border-radius: 10px; font-size: var(--font-size-row); }
-.ax-open .ax-fx .sc-glyph { width: 19px; height: 19px; }
+.ax-open .ax-fx .sc-glyph { width: 17px; height: 17px; }
 .ax-open .ax-fx + p { padding-top: 9px; border-top: 1px dashed var(--color-act-line); }
 .ax .ax-rep { display: inline-flex; align-items: center; gap: 6px; height: 44px; font-size: var(--font-size-row); font-weight: 700; color: var(--color-focus); white-space: nowrap; }
 .ax-rep .ax-ic { width: 22px; height: 22px; transition: transform var(--duration-choice) var(--ease-screen); }
