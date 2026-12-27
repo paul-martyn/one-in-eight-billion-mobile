@@ -1,12 +1,15 @@
 // Планета: логика без React. Перенесена с холста дизайна (GlobeLive, tools/globe-live.logic.js)
 // 11 ноября 2026 почти дословно: проекция, точки суши, вспышки рождений и смертей, выбор страны,
 // бросок рождения, нырок в страну. Комментарии внутри — авторские, на английском.
+// Тело планеты рисует видеочип (planetGL.js), здесь — всё движение и то, что поверх.
 // Обёртка для React — Planet.tsx: она задаёт props, даёт canvas и рисует карточку страны.
 // Данные (META, SHAPES, CODE, POOLS) пишет tools/planet/gen-planet-data.mjs из границ Natural
 // Earth 1:110m и таблицы стран движка. Вся случайность здесь декоративная (Math.random браузера).
 import { META, SHAPES, CODE, POOLS } from './planetData.js';
 // Лица и валюта на планете мелкие (18–26 px), поэтому здесь мини-версии. Five skin tones: a birth picks one at random.
 import { MINI, MINI_BABIES } from '../miniIcons';
+import { hold } from '../../app/pace';
+import { makePlanetGL } from './planetGL.js';
 
 // The old dots' land mask is not carried over: the game uses the even grid only.
 var LAND = '';
@@ -24,14 +27,24 @@ var LX = -0.42, LY = 0.48, LZ = 0.77;
 var COL = {
   land: '#5bb54a', ocean: '#9fdcf5', shade: '#5cb3e0', night: 'rgba(90,52,24,0.14)', rim: '#7b4b2a',
   born: '#ff6f8a', died: '#8f73d9', pick: '#ffc93c', gold: '#ffc93c', line: '#7b4b2a', ring: '#fff3d6',
-  paper: '#fffaf0', ink: '#4a2c17', dark: '#5a3418'
+  nightInk: '#5a3418', paper: '#fffaf0', ink: '#4a2c17', dark: '#5a3418'
 };
 // Evenly spread points: a Fibonacci spiral over the whole sphere, the land ones kept.
 var FIB_N = 20000;
 var GOLD_DEG = 180 * (3 - Math.sqrt(5));
 var SPIN = 8;
-// The least time between frames of the calm planet: every second frame of a 60 Hz screen, 40 a second at 120 Hz.
-var CALM_MS = 24;
+// The least time between frames of the calm planet. On the video chip a frame costs next to nothing: 60 a second.
+// Drawn by the processor: every second frame of a 60 Hz screen, 40 a second at 120 Hz.
+var CALM_GL_MS = 12, CALM_MS = 24;
+// The planet has a clock of its own: when the page freezes for a moment, it goes on from where it was
+// instead of jumping ahead. STEP_MS is the most it moves on in a frame.
+var STEP_MS = 40;
+// How long (s) a thrown planet takes to calm down, and how long the return to its tilt takes to build up.
+var COAST = 0.42, RETURN = 0.6, TILT = 12;
+// The birth spin: getting up to speed (s), the least and the most of slowing down (s), its top speed.
+var RAMP = 0.45, SLOW_MIN = 2.4, SLOW_MAX = 6.5, SPIN_MAX = 1300;
+// The country's card: the pause before it shows, how long it comes in and goes away (s).
+var CARD_WAIT = 0.12, CARD_IN = 0.22, CARD_OUT = 0.14;
 // A flick faster than this (degrees a second) rolls the birth; on screen about 450 px a second.
 var FLICK = 200;
 // Zooming by hand (the wheel, a two-finger pinch) and two quick taps into a country are off
@@ -48,27 +61,21 @@ var HALO = [[0, 'rgba(255,255,255,0.95)'], [0.38, 'rgba(255,253,246,0.8)'], [0.6
 
 function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 function smooth(v, a, b) { var t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); }
-function inOut(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
 function outCubic(t) { return 1 - Math.pow(1 - t, 3); }
 function backOut(t) { var c = 1.9, u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; }
 function wrap(lon) { return ((lon + 180) % 360 + 360) % 360 - 180; }
 function rnd(list) { return list[(Math.random() * list.length) | 0]; }
-// CSS cubic-bezier(x1, y1, x2, y2) as a function of time.
-function bezier(x1, y1, x2, y2) {
-  var cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
-  return function (t) {
-    var u = t;
-    for (var i = 0; i < 8; i++) {
-      var x = ((ax * u + bx) * u + cx) * u - t, d = (3 * ax * u + 2 * bx) * u + cx;
-      if (Math.abs(x) < 1e-5 || !d) break;
-      u -= x / d;
-    }
-    u = clamp01(u);
-    return ((ay * u + by) * u + cy) * u;
+// From x0 moving at v0 to x1, at rest there after T seconds, with no jolt on the way: every move of the
+// planet starts at the speed the last one had. Returns the place u seconds in.
+function ease(x0, v0, x1, T) {
+  var d = x1 - x0;
+  return function (u) {
+    var t = clamp01(u / T), t3 = t * t * t;
+    return x0 + d * t3 * (10 - 15 * t + 6 * t * t) + v0 * T * (t - t3 * (6 - 8 * t + 3 * t * t));
   };
 }
-// The screens' own glide between places.
-var GLIDE = bezier(0.22, 1, 0.36, 1);
+// How much of the way to its goal something covers in dt, when tau is the time it takes to settle.
+function toward(dt, tau) { return 1 - Math.exp(-dt / tau); }
 
 // ---- borders ----
 function readRings(str) {
@@ -240,22 +247,28 @@ function unit(lat, lon) {
 
 // The country's dots up close: a hexagonal lattice on the plane that touches the planet at the
 // country's middle (so it looks even once we look straight down), kept where the country is.
-function fineSet(W, ci, spacing) {
+// Worked out in pieces (a call does `ms` of it, then returns null till it is all done), so that a big
+// country never stops the planet for a moment.
+function fineJob(W, ci, spacing) {
   var co = W.countries[ci], c = unit(co.clat, co.clon);
   var la = co.clat * D2R, lo = co.clon * D2R;
   var e = [-Math.sin(lo), Math.cos(lo), 0], nn = [-Math.sin(la) * Math.cos(lo), -Math.sin(la) * Math.sin(lo), Math.cos(la)];
-  var ext = Math.min(0.98, Math.sin(Math.min(1.45, co.angR + 0.12))), list = [], row = 0;
-  for (var v = -ext; v <= ext; v += spacing * 0.866, row++) {
-    for (var u = -ext + (row & 1 ? spacing / 2 : 0); u <= ext; u += spacing) {
-      var d2 = u * u + v * v;
-      if (d2 >= 0.995) continue;
-      var w = Math.sqrt(1 - d2);
-      var x = c[0] * w + e[0] * u + nn[0] * v, y = c[1] * w + e[1] * u + nn[1] * v, z = c[2] * w + e[2] * u + nn[2] * v;
-      var lat = Math.asin(z) / D2R, lon = Math.atan2(y, x) / D2R;
-      if (inCountry(W, ci, lon, lat)) list.push([lat, lon, ci]);
+  var ext = Math.min(0.98, Math.sin(Math.min(1.45, co.angR + 0.12))), list = [], row = 0, v = -ext;
+  return function (ms) {
+    var end = performance.now() + ms;
+    for (; v <= ext; v += spacing * 0.866, row++) {
+      if (performance.now() > end) return null;
+      for (var u = -ext + (row & 1 ? spacing / 2 : 0); u <= ext; u += spacing) {
+        var d2 = u * u + v * v;
+        if (d2 >= 0.995) continue;
+        var w = Math.sqrt(1 - d2);
+        var x = c[0] * w + e[0] * u + nn[0] * v, y = c[1] * w + e[1] * u + nn[1] * v, z = c[2] * w + e[2] * u + nn[2] * v;
+        var lat = Math.asin(z) / D2R, lon = Math.atan2(y, x) / D2R;
+        if (inCountry(W, ci, lon, lat)) list.push([lat, lon, ci]);
+      }
     }
-  }
-  return pointSet(list);
+    return pointSet(list);
+  };
 }
 
 function urlImage(url) {
@@ -429,7 +442,16 @@ class Component extends DCLogic {
     this.geo = this.target();
     this.lon = -40;
     this.lat = 12;
-    this.vel = 0;
+    // Speeds (degrees a second): along the equator; up and down, thrown by hand and coming back to the tilt.
+    this.vx = -SPIN;
+    this.fy = 0;
+    this.ry = 0;
+    this.vp = 0;
+    this.geoV = { cx: 0, cy: 0, s: 0 };
+    this.trail = [];
+    this.tipCi = -1;
+    this.tipA = 0;
+    this.dim = 0;
     this.zoom = 1;
     this.diveP = 0;
     this.phase = 'idle';
@@ -445,23 +467,43 @@ class Component extends DCLogic {
     this.icons = { born: MINI_BABIES.map(urlImage), died: [urlImage(MINI.skull)], coin: urlImage(MINI.dollars), gem: urlImage(MINI.gems) };
     var self = this, bus = this.props.bus;
     if (bus && typeof bus.on === 'function') this.unsub = bus.on(function (type, p) { if (type === 'cmd') self.command(p); });
-    this.last = performance.now();
-    // One clock for everything: the frame's own timestamp can lag behind the one taken in a handler.
-    // A frame redraws thousands of dots, so the idle spin runs at half the screen's rate; whatever follows the
-    // finger or flies (drag, fling, birth spin, dive, glide) keeps every frame. Asleep, it only looks in now and then.
-    this.loop = function () {
-      var now = performance.now();
-      if (self.props.asleep) { self.frame(now); self.raf = 0; self.nap = setTimeout(self.loop, 250); return; }
+    this.clock = this.last = performance.now();
+    this.real = this.clock;
+    // A frame of the idle spin comes at CALM_GL_MS / CALM_MS; whatever follows the finger or flies (drag, fling,
+    // birth spin, dive, glide) keeps every frame of the screen. Asleep, it only looks in now and then.
+    this.loop = function (ts) {
+      if (self.props.asleep) { self.frame(self.clock); self.raf = 0; self.nap = setTimeout(self.loop, 250); return; }
       self.raf = requestAnimationFrame(self.loop);
-      if (self.calm() && now - self.last < CALM_MS) return;
-      self.frame(now);
+      // The screen's own beat (not the moment the script got to run) keeps the steps even.
+      var gap = (ts || performance.now()) - self.real;
+      if (self.calm() && gap < (self.onChip() ? CALM_GL_MS : CALM_MS) && ts) return;
+      self.real += gap;
+      self.clock += Math.max(0, Math.min(STEP_MS, gap));
+      self.frame(self.clock);
     };
+    if (!this.props.asleep) this.arrive();
     this.raf = requestAnimationFrame(this.loop);
   }
+  // The planet comes on screen: it grows into its place and its spin settles, instead of just being there.
+  arrive() {
+    var to = this.target();
+    if (this.dive || this.bornPending) return;
+    this.geo = { cx: to.cx, cy: to.cy, s: to.s * 0.88 };
+    this.geoV = { cx: 0, cy: 0, s: to.s * 0.3 };
+    this.moveTo(to, 800);
+    this.vx = -70;
+    this.fy = this.ry = 0;
+  }
+  moveTo(to, ms) {
+    var from = this.geo, v = this.geoV, T = ms / 1000;
+    this.geoTw = { t0: this.clock, dur: ms, to: to, cx: ease(from.cx, v.cx, to.cx, T), cy: ease(from.cy, v.cy, to.cy, T), s: ease(from.s, v.s, to.s, T) };
+  }
+  // Is the planet's body drawn by the video chip?
+  onChip() { return !!this.gl && this.gl.ok; }
   // Nothing but the slow spin and the flashes is moving.
   calm() {
-    return this.phase === 'idle' && !this.dragging && !this.tween && !this.roll && !this.turn && !this.geoTw && !this.sel &&
-      !this.flyers.length && Math.abs(this.vel) < SPIN;
+    return this.phase === 'idle' && !this.dragging && !this.tween && !this.roll && !this.turn && !this.geoTw && !this.sel && !this.prep &&
+      !this.flyers.length && Math.abs(this.vx) < SPIN * 1.5 && Math.abs(this.fy) < 1;
   }
   componentWillUnmount() {
     cancelAnimationFrame(this.raf);
@@ -470,47 +512,48 @@ class Component extends DCLogic {
     clearTimeout(this.toastT);
     if (this.io) this.io.disconnect();
     if (this.unsub) this.unsub();
+    if (this.gl) { this.gl.free(); this.gl = undefined; }
   }
   componentDidUpdate(prev) {
     if (!this.W) return;
     this.applyNames();
-    var now = performance.now();
-    if (prev.asleep && !this.props.asleep && !this.raf && this.loop) { clearTimeout(this.nap); this.last = now; this.loop(); }
+    var now = this.clock, woke = prev.asleep && !this.props.asleep && !this.raf && this.loop;
     if (prev.grid !== this.props.grid) {
       if (this.sel) this.deselect(now);
       if (this.dive) this.dive.cap = this.capFor(this.dive.ci);
     }
     if (prev.mode !== this.props.mode) this.reset();
     if (prev.fate !== this.props.fate) this.fateUsed = false;
+    if (this.props.fate && (prev.fate !== this.props.fate || prev.diveR !== this.props.diveR || prev.size !== this.props.size)) this.prepare(findCountry(this.W, String(this.props.fate).split(',')[0]));
     if (prev.cmd !== this.props.cmd && this.props.cmd) this.command(String(this.props.cmd).split('#')[0]);
     if (prev.cx !== this.props.cx || prev.cy !== this.props.cy || prev.size !== this.props.size) {
       var to = this.target(), ms = this.num('moveMs', 750);
-      if (ms > 0) this.geoTw = { t0: now, dur: ms, from: Object.assign({}, this.geo), to: to };
-      else { this.geoTw = null; this.geo = to; }
+      if (ms > 0) this.moveTo(to, ms);
+      else { this.geoTw = null; this.geo = to; this.geoV = { cx: 0, cy: 0, s: 0 }; }
+    }
+    if (woke) {
+      clearTimeout(this.nap);
+      // Whatever was pulling back while nobody looked is over.
+      if (this.phase === 'undiving' && this.tween) { var tw = this.tween; this.tween = null; this.applyDive(tw.p1); tw.done(now); }
+      this.arrive();
+      this.real = performance.now();
+      this.loop();
     }
   }
 
   // ---- what the host asks for ----
   command(name) {
-    var now = performance.now();
+    var now = this.clock;
     if (name === 'dive' && this.sel && this.phase === 'idle') this.startDive(this.sel.ci, false, now);
     else if (name === 'undive' && this.phase === 'dived') this.undive(now);
     else if (name === 'spin' && this.mode() === 'roll' && (this.phase === 'idle' || this.phase === 'undiving')) {
-      // Spin! may come while a reroll is still pulling out: finish that at once and roll.
-      if (this.phase === 'undiving') this.finishTween(now);
+      // Spin! may come while a reroll is still pulling out: the spin starts and the pulling out goes on.
       this.startRoll(-(820 + Math.random() * 280), now);
     }
     else if (name === 'reset') this.reset();
     else if (name === 'reroll') this.reroll(now);
     else if (name === 'deselect') this.deselect(now, true);
     else if (name === 'hurry' && (this.phase === 'roll' || this.phase === 'landed' || this.phase === 'diving')) this.hurry(now);
-  }
-  finishTween(now) {
-    var tw = this.tween;
-    if (!tw) return;
-    this.tween = null;
-    this.applyDive(tw.p1);
-    tw.done(now);
   }
   // Another roll: one move back out to the whole planet that also turns it to where a roll starts
   // (upright, tilted as at rest), so it is ready for Spin! the moment it is out. Only the first
@@ -520,30 +563,33 @@ class Component extends DCLogic {
     this.roll = null;
     this.marker = null;
     this.pin = null;
-    this.tween = null;
     var d = this.dive;
-    if (d) { d.lon0 = this.lon; d.dLon = 0; d.lat0 = 12; }
-    this.undive(now, 560);
+    if (d) { d.lon0 = d.lon1 = this.lon; d.lat1 = this.lat; d.lat0 = this.phase === 'dived' ? TILT : this.lat; d.off = 0; }
+    this.undive(now, 700);
   }
   // A tap while the birth spins or dives in: the whole rest of it, quickly (the spin, the pause on
   // the country, the zoom), and the roll screen hears it ('hurry') to bring its summary up quickly.
   hurry(now) {
     var r = this.roll;
     if (!this.hurried) { this.hurried = true; this.tell('hurry', true); }
-    if (r && !r.zoomed) {
-      // Whole turns left are dropped (the same place, sooner); what is left plays out in 0.45 s.
-      var end = r.lon0 + r.D, left = end - this.lon, dir = left < 0 ? -1 : 1;
-      left = dir * (Math.abs(left) % 360);
-      r.lon0 = this.lon; r.D = left; r.lat0 = this.lat; r.t0 = now; r.T = 450;
-    } else if (this.phase === 'landed') this.diveAt = now;
-    else if (this.phase === 'diving' && this.tween) {
-      var tw = this.tween;
-      this.tween = { t0: now, dur: 260, p0: this.diveP, p1: tw.p1, done: tw.done };
-      if (r) { var e = r.lon0 + r.D; r.lon0 = this.lon; r.D = e - this.lon; r.lat0 = this.lat; r.t0 = now; r.T = 260; }
+    if (this.phase === 'landed') { this.diveAt = now; return; }
+    if (r) {
+      // Whole turns left are dropped (the same place, sooner), as many as the speed it has now allows.
+      var left = r.end - this.lon, dir = left < 0 ? -1 : 1, v = this.vx, T = 0.6;
+      if (!r.zoomed) {
+        left %= 360;
+        while (Math.abs(left) < Math.abs(v) * T / 3) left += dir * 360;
+      } else T = Math.max(0.05, Math.min(0.4, r.T / 1000 - (now - r.t0) / 1000));
+      r.end = this.lon + left;
+      r.lonAt = ease(this.lon, v, r.end, T);
+      r.latAt = ease(this.lat, this.fy + this.ry, r.lat1, T);
+      r.t0 = now; r.T = T * 1000;
+      if (r.zoomed && this.dive) this.dive.lon0 = this.dive.lon1 = r.end;
     }
+    if (this.phase === 'diving' && this.tween) this.animateDive(1, 380, this.tween.done, now);
   }
   reset() {
-    var now = performance.now();
+    var now = this.clock;
     this.fateUsed = false;
     this.roll = null;
     this.marker = null;
@@ -595,22 +641,25 @@ class Component extends DCLogic {
       var j = list[k], dotp = S.cl[j] * S.co[j] * t[0] + S.cl[j] * S.so[j] * t[1] + S.sl[j] * t[2];
       d[j] = Math.acos(Math.max(-1, Math.min(1, dotp)));
     }
-    this.sel = { ci: ci, t0: now, d: d };
+    // The country lit before goes out while the new one lights up.
+    if (this.sel && this.sel.ci !== ci) { this.old = this.sel; if (!this.old.out) this.old.out = now; }
+    this.sel = { ci: ci, t0: now, d: d, from: t };
     this.turnTo(ci, now);
-    this.setState({ tip: this.tipInfo(ci) });
+    this.prepare(ci);
     this.tell('pick', this.info(ci, null));
   }
   // The planet turns the country to the middle, a little low, so its card fits above it.
   turnTo(ci, now) {
     var co = this.W.countries[ci];
-    this.turn = { t0: now, dur: 550, lon0: this.lon, lat0: this.lat, lon1: this.lon + wrap(co.clon - this.lon), lat1: Math.max(-60, Math.min(60, co.clat + 10)) };
-    this.vel = 0;
+    this.turn = {
+      t0: now, dur: 700, lon: ease(this.lon, this.vx, this.lon + wrap(co.clon - this.lon), 0.7),
+      lat: ease(this.lat, this.fy + this.ry, Math.max(-60, Math.min(60, co.clat + 10)), 0.7)
+    };
   }
   deselect(now, silent) {
     if (!this.sel || this.sel.out) return;
     this.sel.out = now;
     this.turn = null;
-    this.setState({ tip: null });
     if (!silent) this.tell('pick', null);
   }
 
@@ -627,26 +676,43 @@ class Component extends DCLogic {
   // How close the dive goes on a country, and its close-up (fine dots, cap): worked out ahead for a
   // roll (when the spin starts), else on the spot.
   diveZoom(ci) {
-    var G = this.geom(), co = this.W.countries[ci];
+    var co = this.W.countries[ci];
     // `diveR`: the radius the country fits up close (150 px on the designs; less on a short phone).
-    return Math.max(1.5, Math.min(24, this.num('diveR', 150) / (G.R0 * Math.sin(Math.max(0.004, co.angR)))));
+    return Math.max(1.5, Math.min(24, this.num('diveR', 150) / (this.restR() * Math.sin(Math.max(0.004, co.angR)))));
+  }
+  // The planet's radius in the place it is bound for.
+  restR() { var s = this.target().s; return s / 2 - s * 0.06; }
+  closeUpKey(ci) { return ci + '|' + this.num('diveR', 150) + '|' + this.restR() + '|' + this.opt('grid', 'even'); }
+  // Works a country's close-up out ahead, a little every frame: once it is picked (or fated).
+  prepare(ci) {
+    if (ci < 0 || !this.W) return;
+    var key = this.closeUpKey(ci);
+    if ((this.near && this.near.key === key) || (this.prep && this.prep.key === key)) return;
+    this.prep = { ci: ci, key: key, job: fineJob(this.W, ci, FINE_PX / (this.restR() * this.diveZoom(ci))) };
+  }
+  prepareStep(ms) {
+    var pr = this.prep, fine = pr && pr.job(ms);
+    if (!fine) return;
+    this.prep = null;
+    this.near = { key: pr.key, Z: this.diveZoom(pr.ci), cap: this.capFor(pr.ci), fine: fine };
   }
   closeUp(ci) {
-    var G = this.geom(), Z = this.diveZoom(ci);
-    return { ci: ci, Z: Z, cap: this.capFor(ci), fine: fineSet(this.W, ci, FINE_PX / (G.R0 * Z)) };
+    this.prepare(ci);
+    if (this.prep) this.prepareStep(1e9);
+    return this.near;
   }
   prepareDive(ci, roll) {
     var co = this.W.countries[ci];
-    var near = roll && this.rollCloseUp && this.rollCloseUp.ci === ci ? this.rollCloseUp : this.closeUp(ci), Z = near.Z;
-    this.rollCloseUp = null;
+    var near = this.closeUp(ci), Z = near.Z;
     this.turn = null;
-    this.vel = 0;
     // `page: host` (the hub, 2026-11-04): the country looks as it does down on a roll (the land
     // colour) and the host screen shows its summary, so it hears the country as the roll's 'land'.
     var host = this.pageHost();
     this.dive = {
       ci: ci, Z: Z, roll: roll, color: roll || host ? COL.land : COL.pick, cap: near.cap, fine: near.fine,
-      lon0: this.lon, lat0: this.lat, dLon: wrap(co.clon - this.lon), lat1: co.clat
+      lon0: this.lon, lat0: this.lat, lon1: this.lon + wrap(co.clon - this.lon), lat1: co.clat,
+      // The turn it was in fades out under the dive (`off`: the speed it fades to).
+      vx: this.vx, vy: this.fy + this.ry, off: 0, mid: unit(co.clat, co.clon), lim: Math.cos(co.angR + 0.12)
     };
     if (!roll && host) this.tell('land', Object.assign(this.info(ci, null), { place: '' }));
   }
@@ -654,14 +720,14 @@ class Component extends DCLogic {
   pageHost() { return this.opt('page', 'own') === 'host'; }
   // p = 0 is the planet as it was, 1 the country up close; the turn comes first, the zoom after.
   applyDive(p) {
-    var d = this.dive, s = 1 - Math.pow(1 - Math.min(1, p * 1.5), 2);
+    var d = this.dive, s = 1 - Math.pow(1 - Math.max(0, Math.min(1, p * 1.5)), 2);
     this.diveP = p;
-    this.lon = d.lon0 + d.dLon * s;
+    this.lon = d.lon0 + (d.lon1 - d.lon0) * s;
     this.lat = d.lat0 + (d.lat1 - d.lat0) * s;
     this.zoom = Math.exp(Math.log(d.Z) * p);
   }
   animateDive(p1, dur, done, now) {
-    this.tween = { t0: now, dur: dur, p0: this.diveP, p1: p1, done: done };
+    this.tween = { t0: now, dur: dur, p: ease(this.diveP, this.vp, p1, dur / 1000), p1: p1, done: done };
   }
   startDive(ci, roll, now) {
     var self = this;
@@ -669,11 +735,13 @@ class Component extends DCLogic {
     this.phase = 'diving';
     this.tell('zoom', 'start');
     // A tap into a country from the hub (page: host) goes as briskly as a hurried roll.
-    this.animateDive(1, roll ? (this.hurried ? 480 : 1300) : this.pageHost() ? 680 : 900, function (t) { self.landDive(t); }, now);
+    this.animateDive(1, roll ? (this.hurried ? 480 : 1300) : this.pageHost() ? 700 : 900, function (t) { self.landDive(t); }, now);
   }
   // Down on the country: its page comes up (in the hub) and births and deaths there get names.
   landDive(t) {
     this.phase = 'dived';
+    // The pin drops and the host's page comes up now: heavy work waits for that too.
+    hold(900);
     if (this.dive.roll && this.marker) this.pin = { t0: t, lat: this.marker.lat, lon: this.marker.lon };
     this.seen = { born: 0, died: 0 };
     this.setState({ dived: true, page: this.dive.roll || this.pageHost() ? null : this.pageInfo(this.dive.ci), seen: this.seen, toast: '' });
@@ -683,14 +751,22 @@ class Component extends DCLogic {
     var self = this;
     if (!this.dive) { this.phase = 'idle'; this.zoom = 1; this.diveP = 0; if (after) after(); return; }
     this.phase = 'undiving';
+    // The host's screen changes along with the planet, not after it.
+    this.tell('dive', 'leave');
+    // With no card to come back to, the planet is already turning when it is out.
+    this.dive.vx = this.dive.vy = 0;
+    this.dive.off = this.sel && !this.sel.out && !this.sel.cardOff ? 0 : -SPIN;
     this.setState({ dived: false, page: null, toast: '' });
     this.animateDive(0, dur || 650, function () {
-      self.phase = 'idle';
       self.dive = null;
       self.pin = null;
       self.marker = null;
       self.zoom = 1;
+      self.diveP = 0;
       if (after) after();
+      // A new roll may have begun meanwhile: then nobody is told that the planet is idle.
+      if (self.roll) return;
+      self.phase = 'idle';
       self.tell('dive', 'out');
     }, now);
   }
@@ -754,10 +830,17 @@ class Component extends DCLogic {
     if (ci < 0) return;
     var co = this.W.countries[ci], dir = v < 0 ? -1 : 1;
     var d0 = dir > 0 ? ((co.clon - this.lon) % 360 + 360) % 360 : -(((this.lon - co.clon) % 360 + 360) % 360);
-    // Eased out, the spin starts at the flick's speed: T = 3·distance / speed. Whole turns are added
-    // until it lasts long enough to feel like a roll.
-    var D = d0, T = 3 * Math.abs(D) / Math.abs(v), k = 0;
-    while (T < 2.6 && k < 12) { k++; D = d0 + dir * 360 * k; T = 3 * Math.abs(D) / Math.abs(v); }
+    // From the speed it has now the planet gets up to V in RAMP seconds (a flick is there already), then slows
+    // down evenly: 3 · distance / speed. Whole turns are added until that lasts long enough to feel like a roll.
+    var v0 = this.vx, V = dir * Math.min(SPIN_MAX, Math.abs(v)), ramp = Math.abs(V - v0) > 60 ? RAMP : 0.12;
+    var D, D1, T2, k = -1;
+    do { k++; D = d0 + dir * 360 * k; D1 = (v0 + V) / 2 * ramp; T2 = 3 * (D - D1) / V; } while (T2 < SLOW_MIN && k < 14);
+    for (var n = 0; T2 > SLOW_MAX && n < 6; n++) { V = 3 * (D - D1) / SLOW_MAX; D1 = (v0 + V) / 2 * ramp; T2 = 3 * (D - D1) / V; }
+    var from = this.lon, T = ramp + T2, lonAt = function (u) {
+      if (u >= ramp) return from + D1 + (D - D1) * outCubic(clamp01((u - ramp) / T2));
+      var q = u / ramp;
+      return from + v0 * u + (V - v0) * ramp * q * q * q * (1 - q / 2);
+    };
     var city = null;
     co.cities.forEach(function (c) { if (fate[1] && c.n.toLowerCase() === fate[1].toLowerCase()) city = c; });
     // A free roll lands on one of the country's cities; a rigged one whose city the planet does not
@@ -768,11 +851,11 @@ class Component extends DCLogic {
       city = { n: '', lat: S.lat[j], lon: S.lon[j] };
     }
     this.deselect(now, true);
-    this.vel = 0;
     this.hurried = false;
-    // The close-up now, while the planet has not got going: none of it is left for the stop.
-    this.rollCloseUp = this.closeUp(ci);
-    this.roll = { t0: performance.now(), T: Math.min(6.5, T) * 1000, lon0: this.lon, D: D, lat0: this.lat, lat1: co.clat, ci: ci, city: city };
+    this.turn = null;
+    // The close-up is ready by now (`prepare`); if not, better here than at the stop.
+    this.closeUp(ci);
+    this.roll = { t0: now, T: T * 1000, lonAt: lonAt, latAt: ease(this.lat, this.fy + this.ry, co.clat, T), end: this.lon + D, lat1: co.clat, ci: ci, city: city };
     this.phase = 'roll';
     this.centerCi = -2;
     this.tell('roll', null);
@@ -782,9 +865,9 @@ class Component extends DCLogic {
   // planet the rest of the way), so stopping and zooming in are one move with no pause: in the last
   // quarter of a spin (1.1 s at most), in the last half of one hurried by a tap.
   rollStep(now) {
-    var r = this.roll, u = clamp01((now - r.t0) / r.T), ee = outCubic(u);
-    this.lon = r.lon0 + r.D * ee;
-    this.lat = r.lat0 + (r.lat1 - r.lat0) * ee;
+    var r = this.roll, u = clamp01((now - r.t0) / r.T);
+    this.lon = r.lonAt(u * r.T / 1000);
+    this.lat = r.latAt(u * r.T / 1000);
     // The country under the middle of the planet names itself as it passes.
     var under = classify(this.W, wrap(this.lon), this.lat);
     if (under !== this.centerCi) {
@@ -792,7 +875,8 @@ class Component extends DCLogic {
       if (under >= 0) this.tell('center', this.W.countries[under].short);
     }
     var lead = this.hurried ? r.T * 0.5 : Math.min(r.T * 0.25, 1100);
-    if (!r.zoomed && now >= r.t0 + r.T - lead) {
+    // (After a reroll the planet may still be pulling out: the dive waits for that.)
+    if (!r.zoomed && !this.dive && now >= r.t0 + r.T - lead) {
       r.zoomed = true;
       var label = this.placeLabel(r.ci, r.city);
       this.marker = { t0: now, lat: r.city.lat, lon: r.city.lon, label: label };
@@ -801,9 +885,9 @@ class Component extends DCLogic {
       this.startDive(r.ci, true, now);
       // The dive's own turn starts where the spin will stop (on the country), so it adds none.
       var d = this.dive;
-      d.lon0 = r.lon0 + r.D; d.lat0 = r.lat1; d.dLon = wrap(this.W.countries[r.ci].clon - d.lon0);
+      d.lon0 = d.lon1 = r.end; d.lat0 = r.lat1; d.vx = d.vy = 0;
     }
-    if (u >= 1) this.roll = null;
+    if (u >= 1 && r.zoomed) this.roll = null;
   }
 
   // ---- every frame ----
@@ -843,36 +927,54 @@ class Component extends DCLogic {
     this.update(now, dt);
     this.spawn(now, dt);
     this.draw(now, dt);
-    this.place(now);
+    this.place(now, dt);
+    // While something flies, heavy work elsewhere waits; the close-up is worked out between the moves.
+    if (this.geoTw || this.tween || this.roll || this.turn) hold(150);
+    else if (this.prep && !this.dragging) this.prepareStep(3);
   }
   update(now, dt) {
     if (this.geoTw) {
-      var gt = this.geoTw, gu = clamp01((now - gt.t0) / gt.dur), ge = GLIDE(gu);
-      this.geo = { cx: gt.from.cx + (gt.to.cx - gt.from.cx) * ge, cy: gt.from.cy + (gt.to.cy - gt.from.cy) * ge, s: gt.from.s + (gt.to.s - gt.from.s) * ge };
-      if (gu >= 1) this.geoTw = null;
+      var gt = this.geoTw, gu = Math.min(gt.dur, now - gt.t0), was = this.geo;
+      this.geo = { cx: gt.cx(gu / 1000), cy: gt.cy(gu / 1000), s: gt.s(gu / 1000) };
+      if (dt > 0) this.geoV = { cx: (this.geo.cx - was.cx) / dt, cy: (this.geo.cy - was.cy) / dt, s: (this.geo.s - was.s) / dt };
+      if (gu >= gt.dur) { this.geoTw = null; this.geo = gt.to; this.geoV = { cx: 0, cy: 0, s: 0 }; }
     }
+    var lon = this.lon, lat = this.lat, p = this.diveP, led = true, zooming = !!this.tween;
     if (this.tween) {
-      var tw = this.tween, t = clamp01((now - tw.t0) / tw.dur);
-      this.applyDive(tw.p0 + (tw.p1 - tw.p0) * inOut(t));
+      var tw = this.tween, t = Math.min(tw.dur, now - tw.t0), d = this.dive, k = toward(dt, 0.16);
+      d.vx += (d.off - d.vx) * k;
+      d.vy -= d.vy * k;
+      d.lon0 += d.vx * dt;
+      d.lat0 += d.vy * dt;
+      this.applyDive(tw.p(t / 1000));
       // The zoom has begun while the spin slows down: the spin still turns the planet till it ends.
       if (this.roll) this.rollStep(now);
-      if (t >= 1) { this.tween = null; tw.done(now); }
+      if (t >= tw.dur && this.tween === tw) { this.tween = null; this.applyDive(tw.p1); if (this.roll) this.rollStep(now); tw.done(now); }
     } else if (this.roll) {
       this.rollStep(now);
     } else if (this.phase === 'landed') {
       if (now >= this.diveAt) this.startDive(this.landCi, true, now);
     } else if (this.turn) {
-      var tn = this.turn, tu = clamp01((now - tn.t0) / tn.dur), te = outCubic(tu);
-      this.lon = tn.lon0 + (tn.lon1 - tn.lon0) * te;
-      this.lat = tn.lat0 + (tn.lat1 - tn.lat0) * te;
-      if (tu >= 1) this.turn = null;
+      var tn = this.turn, tu = Math.min(tn.dur, now - tn.t0);
+      this.lon = tn.lon(tu / 1000);
+      this.lat = tn.lat(tu / 1000);
+      if (tu >= tn.dur) this.turn = null;
     } else if (!this.dragging && this.phase === 'idle') {
-      // A picked country with its card open holds the planet still; otherwise it turns slowly and
-      // coasts after a fling.
+      // A picked country with its card open holds the planet still; otherwise it turns slowly. Either way it
+      // comes to that speed gently from the one it has: after a fling, a turn, a dive.
+      led = false;
       var held = this.sel && !this.sel.out && !this.sel.cardOff;
-      this.lon += ((held ? 0 : -SPIN) + this.vel) * dt;
-      this.vel *= Math.pow(0.04, dt);
-      if (!held) this.lat += (12 - this.lat) * Math.min(1, dt * 0.6);
+      this.vx += ((held ? 0 : -SPIN) - this.vx) * toward(dt, COAST);
+      this.fy -= this.fy * toward(dt, COAST);
+      this.ry += ((held ? 0 : (TILT - this.lat) * 0.6) - this.ry) * toward(dt, RETURN);
+      this.lon += this.vx * dt;
+      this.lat += (this.fy + this.ry) * dt;
+      if (Math.abs(this.lat) > 60) { this.lat = this.lat < 0 ? -60 : 60; this.fy = 0; }
+    }
+    // The speeds the next move starts from.
+    if (dt > 0) {
+      this.vp = zooming ? (this.diveP - p) / dt : 0;
+      if (led && !this.dragging) { this.vx = (this.lon - lon) / dt; this.fy = (this.lat - lat) / dt; this.ry = 0; }
     }
   }
 
@@ -973,15 +1075,18 @@ class Component extends DCLogic {
     g.clearRect(0, 0, G.w, G.h);
 
     // Down on a country the view may sit higher than the planet did (`dive-y`, px), to leave room.
-    var p = this.diveP, cx = G.cx, cy = G.cy + this.num('diveY', 0) * p, R0 = G.R0, R = R0 * this.zoom;
+    var p = clamp01(this.diveP), cx = G.cx, cy = G.cy + this.num('diveY', 0) * this.diveP, R0 = G.R0, R = R0 * this.zoom;
     var lam0 = this.lon * D2R, ph0 = this.lat * D2R;
     var V = this.view = { cx: cx, cy: cy, R: R, c0: Math.cos(lam0), s0: Math.sin(lam0), cp: Math.cos(ph0), sp: Math.sin(ph0) };
     var c0 = V.c0, s0 = V.s0, cp0 = V.cp, sp0 = V.sp;
     var clipR = R0 + (R + 12 - R0) * smooth(p, 0, 0.85);
 
+    // The planet's body: on the video chip when there is one (planetGL.js), else here.
+    var chip = this.chip(), hr = G.s * 1.643 / 2;
+
     // The warm halo, gone once we are down on the country.
-    if (p < 0.999) {
-      var hr = G.s * 1.643 / 2, hg = g.createRadialGradient(cx, cy, 0, cx, cy, hr);
+    if (!chip && p < 0.999) {
+      var hg = g.createRadialGradient(cx, cy, 0, cx, cy, hr);
       HALO.forEach(function (st) { hg.addColorStop(st[0], st[1]); });
       g.globalAlpha = 1 - p;
       g.fillStyle = hg;
@@ -995,7 +1100,7 @@ class Component extends DCLogic {
     g.clip();
 
     // The sea fades away as we dive: the country is left on the paper.
-    if (p < 0.999) {
+    if (!chip && p < 0.999) {
       var sea = g.createRadialGradient(cx + LX * R * 0.55, cy - LY * R * 0.55, R * 0.05, cx, cy, R * 1.02);
       sea.addColorStop(0, COL.ocean);
       sea.addColorStop(1, COL.shade);
@@ -1016,7 +1121,19 @@ class Component extends DCLogic {
       selA = sel.out ? 1 - (now - sel.out) / 260 : 1;
       if (selA <= 0) { this.sel = sel = null; selA = 0; }
     }
-    var others = new Path2D(), mine = new Path2D(), capped = new Path2D(), gold = new Path2D();
+    if (this.old && now - this.old.out >= 260) this.old = null;
+    // The lit country turns back to the land's colour as we dive into it.
+    var gold = dive && sel && sel.ci === dive.ci && dive.color === COL.land ? selA * (1 - smooth(p, 0, 0.5)) : dive && dive.color !== COL.land ? 1 : 0;
+    var fineA = dive ? smooth(p, 0.3, 0.85) : 0, fineR = dive ? FINE_PX * 0.36 * (0.55 + 0.45 * Math.min(1, this.zoom / dive.Z)) : 0;
+    if (chip) {
+      var lit = function (q, a) { return q && { s: [q.ci, (now - q.t0) / 1000, a], from: q.from }; };
+      chip.draw({
+        pw: pw, ph: ph, dpr: dpr, w: G.w, h: G.h, cx: cx, cy: cy, R: R, clipR: clipR, hr: hr, p: p, view: V, light: [LX, LY, LZ],
+        base: base, set: S, dive: dive, gold: gold, fineA: fineA, fineR: fineR,
+        sel: [lit(sel, selA), lit(this.old, this.old ? 1 - (now - this.old.out) / 260 : 0)]
+      });
+    } else {
+    var others = new Path2D(), mine = new Path2D(), capped = new Path2D(), golden = new Path2D();
     var W = G.w, H = G.h, M = 12;
     // Round dots (an ellipse costs six times a circle); the tiniest as squares, which look the same.
     var dot = function (path, X, Y, r) {
@@ -1037,7 +1154,7 @@ class Component extends DCLogic {
       if (dive && ci === dive.ci) dot(dive.cap[i] ? capped : mine, X, Y, r);
       else if (sel && ci === sel.ci) {
         var h = clamp01((selT - sel.d[i] * 0.8) / 0.25);
-        if (h >= 1) dot(gold, X, Y, r);
+        if (h >= 1) dot(golden, X, Y, r);
         else if (h <= 0) dot(others, X, Y, r);
         else waving.push([X, Y, r, h]);
       } else dot(others, X, Y, r);
@@ -1047,10 +1164,10 @@ class Component extends DCLogic {
     g.fill(others);
     if (sel) {
       // The tapped country: a wave of gold from the finger, each dot popping as it turns.
-      if (selA < 1) { g.globalAlpha = 1; g.fill(gold); }
+      if (selA < 1) { g.globalAlpha = 1; g.fill(golden); }
       g.globalAlpha = selA;
       g.fillStyle = COL.pick;
-      g.fill(gold);
+      g.fill(golden);
       for (var w = 0; w < waving.length; w++) {
         var q = waving[w], one = new Path2D();
         dot(one, q[0], q[1], q[2] * (1 + 0.8 * Math.sin(Math.PI * q[3])));
@@ -1069,10 +1186,8 @@ class Component extends DCLogic {
       g.globalAlpha = 1 - smooth(p, 0.2, 0.7);
       g.fill(capped);
       // Up close the country's dots split into finer ones.
-      var fa = smooth(p, 0.3, 0.85);
-      if (fa > 0) {
-        var F = dive.fine, fine = new Path2D(), grow = Math.min(1, this.zoom / dive.Z);
-        var fr = FINE_PX * 0.36 * (0.55 + 0.45 * grow);
+      if (fineA > 0) {
+        var F = dive.fine, fine = new Path2D();
         for (var f = 0; f < F.n; f++) {
           var fsl = F.sl[f], fcl = F.cl[f];
           var fcd = F.co[f] * c0 + F.so[f] * s0;
@@ -1082,15 +1197,22 @@ class Component extends DCLogic {
           var FX = cx + R * fx, FY = cy - R * fy;
           if (FX < -M || FX > W + M || FY < -M || FY > H + M) continue;
           var fl = fx * LX + fy * LY + fz * LZ;
-          dot(fine, FX, FY, fr * (0.6 + 0.6 * (fl > 0 ? fl : 0)));
+          dot(fine, FX, FY, fineR * (0.6 + 0.6 * (fl > 0 ? fl : 0)));
         }
-        g.globalAlpha = fa;
+        g.globalAlpha = fineA;
         g.fill(fine);
+      }
+      if (gold > 0 && dive.color === COL.land) {
+        g.fillStyle = COL.pick;
+        g.globalAlpha = gold;
+        g.fill(mine);
+        g.fill(capped);
       }
     }
     g.globalAlpha = 1;
+    }
 
-    if (p < 0.999) {
+    if (!chip && p < 0.999) {
       var sh = g.createRadialGradient(cx + LX * R * 0.7, cy - LY * R * 0.7, R * 0.2, cx, cy, R * 1.05);
       sh.addColorStop(0, 'rgba(0,0,0,0)');
       sh.addColorStop(1, COL.night);
@@ -1127,6 +1249,14 @@ class Component extends DCLogic {
     this.drawCatch(g, now);
   }
 
+  // The canvas on the video chip under this one, or null (no WebGL, or the phone took it away for a while).
+  chip() {
+    if (this.gl === undefined || (this.gl === null && this.glFrom !== this.glCanvas)) {
+      this.glFrom = this.glCanvas;
+      this.gl = this.glCanvas ? makePlanetGL(this.glCanvas, COL) : null;
+    }
+    return this.onChip() ? this.gl : null;
+  }
   outline(g, ci, V, alpha, width) {
     var rings = this.W.shapes[ci];
     g.save();
@@ -1297,8 +1427,8 @@ class Component extends DCLogic {
       var s = this.screenOf(b.ev);
       if (!s) continue;
       var a = Math.min(1, (1 - u) * life / 0.45) * clamp01((s.z - 0.08) / 0.2);
-      if (this.dive && b.ev.ci !== this.dive.ci) a = 0;
-      if (this.sel && !this.sel.out && !this.sel.cardOff) a *= 0.25;
+      if (this.dive && b.ev.ci !== this.dive.ci) a *= 1 - smooth(this.diveP, 0, 0.25);
+      a *= 1 - 0.75 * this.dim;
       if (a <= 0) continue;
       var pop = backOut(clamp01((now - b.t0) / 280));
       var img = b.ev.kind === 'born' ? this.icons.born[b.ev.tone] : this.icons.died[0];
@@ -1387,27 +1517,29 @@ class Component extends DCLogic {
   }
 
   // The country's card rides on the planet, its tail on the country's middle.
-  place(now) {
+  // It fades in and out; another country's card comes up once the last one has gone.
+  place(now, dt) {
+    var sel = this.sel, held = !!sel && !sel.out && !sel.cardOff, want = held && this.phase === 'idle' ? sel.ci : -1;
+    this.dim += ((held ? 1 : 0) - this.dim) * toward(dt, 0.09);
+    if (this.tipCi !== want) {
+      this.tipA = Math.max(0, this.tipA - dt / CARD_OUT);
+      if (!this.tipA) { this.tipCi = want; this.setState({ tip: want < 0 ? null : this.tipInfo(want) }); }
+    } else if (want >= 0 && now - sel.t0 > CARD_WAIT * 1000) this.tipA = Math.min(1, this.tipA + dt / CARD_IN);
     var el = this.tipEl;
-    if (el) {
-      var sel = this.sel, a = 0, x = 0, y = 0, tx = TIP_W / 2;
-      if (sel && !sel.out && !sel.cardOff && this.phase === 'idle' && this.view) {
-        var co = this.W.countries[sel.ci];
-        var s = this.screenOf({ sl: Math.sin(co.clat * D2R), cl: Math.cos(co.clat * D2R), so: Math.sin(co.clon * D2R), co: Math.cos(co.clon * D2R) });
-        var G = this.geom();
-        if (s) {
-          a = clamp01((s.z - 0.1) / 0.25) * clamp01((now - sel.t0 - 120) / 220);
-          x = Math.max(6, Math.min(G.w - TIP_W - 6, s.x - TIP_W / 2));
-          y = Math.max(12, s.y - TIP_H - TIP_TAIL - 4);
-          tx = Math.round(s.x - x);
-        }
-      }
-      el.style.opacity = a.toFixed(3);
-      el.style.visibility = a > 0.02 ? 'visible' : 'hidden';
-      el.style.transform = 'translate(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px) scale(' + (0.92 + 0.08 * a).toFixed(3) + ')';
-      el.style.transformOrigin = tx + 'px ' + (TIP_H + TIP_TAIL) + 'px';
-      if (this.tipPathEl && tx !== this.tipTx) { this.tipTx = tx; this.tipPathEl.setAttribute('d', tipPath(tx)); }
+    if (!el || this.tipCi < 0) return;
+    var co = this.W.countries[this.tipCi], G = this.geom(), a = 0, x = 0, y = 0, tx = TIP_W / 2;
+    var s = this.screenOf({ sl: Math.sin(co.clat * D2R), cl: Math.cos(co.clat * D2R), so: Math.sin(co.clon * D2R), co: Math.cos(co.clon * D2R) });
+    if (s) {
+      a = clamp01((s.z - 0.1) / 0.25) * this.tipA;
+      x = Math.max(6, Math.min(G.w - TIP_W - 6, s.x - TIP_W / 2));
+      y = Math.max(12, s.y - TIP_H - TIP_TAIL - 4);
+      tx = Math.round(s.x - x);
     }
+    el.style.opacity = a.toFixed(3);
+    el.style.visibility = a > 0.02 ? 'visible' : 'hidden';
+    el.style.transform = 'translate(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px) scale(' + (0.92 + 0.08 * a).toFixed(3) + ')';
+    el.style.transformOrigin = tx + 'px ' + (TIP_H + TIP_TAIL) + 'px';
+    if (this.tipPathEl && tx !== this.tipTx) { this.tipTx = tx; this.tipPathEl.setAttribute('d', tipPath(tx)); }
   }
 
   // ---- touch ----
@@ -1415,6 +1547,22 @@ class Component extends DCLogic {
     var r = this.canvas.getBoundingClientRect(), G = this.geom();
     var k = r.width ? G.w / r.width : 1;
     return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k };
+  }
+  // The hand's speed over its last tenth of a second (single touches come unevenly), or null if it rested.
+  handSpeed(t) {
+    var q = this.trail, z = q[q.length - 1];
+    if (!z || t - z.t > 90) return null;
+    for (var i = 0; i < q.length - 1; i++) if (z.t - q[i].t <= 100) break;
+    var dt = (z.t - q[i].t) / 1000;
+    return dt < 0.012 ? null : { x: (z.lon - q[i].lon) / dt, y: (z.lat - q[i].lat) / dt };
+  }
+  // The hand lets go: the planet flies on just as fast as it was led.
+  release(t) {
+    var v = this.handSpeed(t);
+    this.trail = [];
+    this.vx = v ? v.x : 0;
+    this.fy = v ? Math.max(-150, Math.min(150, v.y)) : 0;
+    this.ry = 0;
   }
   tap(pt, now) {
     var mode = this.mode(), last = this.lastTap;
@@ -1462,30 +1610,33 @@ class Component extends DCLogic {
               var over = self.phase === 'dived' || self.phase === 'zooming' || (V && Math.hypot(pt.x - V.cx, pt.y - V.cy) < G.R0);
               if (!over) return;
               e.preventDefault();
-              var now = performance.now();
+              var now = self.clock;
               if (self.phase !== 'zooming' && !self.beginZoom(pt, now)) return;
               // A wheel notch (100) goes a third of the way; a trackpad pinch comes as ctrl + wheel.
               var dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
               self.zoomBy(-dy * (e.ctrlKey ? 0.022 : 0.0034));
               clearTimeout(self.wheelEnd);
-              self.wheelEnd = setTimeout(function () { self.endZoom(performance.now()); }, 140);
+              self.wheelEnd = setTimeout(function () { self.endZoom(self.clock); }, 140);
             }, { passive: false });
           }
           self.canvas = el;
         },
+        setGL: function (el) { self.glCanvas = el; },
         setTip: function (el) { self.tipEl = el; self.tipTx = null; },
         setTipPath: function (el) { self.tipPathEl = el; self.tipTx = null; },
         setBack: function (el) { self.backEl = el; },
         down: function (e) {
           if (!self.W) return;
-          var pt = self.local(e), now = performance.now();
+          // `at`: the time of the touch itself; `now`: the planet's own clock.
+          var pt = self.local(e), now = self.clock, at = e.timeStamp;
           self.ptrs[e.pointerId] = pt;
           if (e.currentTarget && e.currentTarget.setPointerCapture) {
             try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
           }
           if (Object.keys(self.ptrs).length === 2) {
             // Two fingers: never a drag or a tap (and no pinch zoom any more, ZOOM_GESTURES).
-            self.dragging = false;
+            if (self.dragging) self.release(at);
+            self.dragging = self.pending = false;
             self.tapOK = false;
             var ids = Object.keys(self.ptrs), a = self.ptrs[ids[0]], b = self.ptrs[ids[1]];
             if (ZOOM_GESTURES && self.beginZoom({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, now)) self.pinch = pinchD();
@@ -1493,7 +1644,7 @@ class Component extends DCLogic {
           }
           self.tapOK = true;
           self.p0 = pt;
-          self.tDown = now;
+          self.tDown = at;
           self.moved = 0;
           // A tap anywhere while the birth spins (or dives in) hurries it along.
           if (self.phase === 'roll' || self.phase === 'landed' || self.phase === 'diving') { self.tapOK = false; self.hurry(now); return; }
@@ -1503,7 +1654,6 @@ class Component extends DCLogic {
           self.pending = true;
           self.px = pt.x;
           self.py = pt.y;
-          self.pt = now;
         },
         move: function (e) {
           if (!self.ptrs[e.pointerId]) return;
@@ -1521,11 +1671,10 @@ class Component extends DCLogic {
             // Now it is the player's hand on the planet (the screen may put its hint away).
             self.pending = false;
             self.dragging = true;
-            self.vel = 0;
             self.turn = null;
             self.px = pt.x;
             self.py = pt.y;
-            self.pt = performance.now();
+            self.trail = [{ t: e.timeStamp, lon: self.lon, lat: self.lat }];
             self.tell('touch', null);
             return;
           }
@@ -1533,18 +1682,17 @@ class Component extends DCLogic {
           // Turning the planet by hand puts the country's card away; the country stays lit.
           if (self.moved > 8 && self.sel && !self.sel.out) self.sel.cardOff = true;
           var G = self.geom(), R = G.R0 * (self.zoom || 1);
-          var now = performance.now(), dts = Math.max(0.008, (now - self.pt) / 1000);
           var dLon = -(pt.x - self.px) / R / D2R;
           self.lon += dLon;
           self.lat = Math.max(-60, Math.min(60, self.lat + (pt.y - self.py) / R / D2R));
-          self.vel = 0.5 * self.vel + 0.5 * dLon / dts;
+          self.trail.push({ t: e.timeStamp, lon: self.lon, lat: self.lat });
+          if (self.trail.length > 40) self.trail.shift();
           self.px = pt.x;
           self.py = pt.y;
-          self.pt = now;
         },
         up: function (e) {
           if (!self.ptrs[e.pointerId]) return;
-          var pt = self.local(e), now = performance.now();
+          var pt = self.local(e), now = self.clock, at = e.timeStamp;
           delete self.ptrs[e.pointerId];
           if (self.pinch) {
             if (Object.keys(self.ptrs).length < 2) { self.pinch = 0; self.endZoom(now); }
@@ -1553,15 +1701,16 @@ class Component extends DCLogic {
           var wasDrag = self.dragging;
           self.dragging = false;
           self.pending = false;
-          if (self.tapOK && !wasDrag && self.moved < 8 && now - self.tDown < 400) { self.tap(pt, now); return; }
+          if (self.tapOK && !wasDrag && self.moved < 8 && at - self.tDown < 400) { self.tap(pt, now); return; }
           if (!wasDrag) return;
-          if (now - self.pt > 90) self.vel = 0;
-          if (self.mode() === 'roll' && Math.abs(self.vel) >= FLICK) self.startRoll(self.vel, now);
+          self.release(at);
+          if (self.mode() === 'roll' && Math.abs(self.vx) >= FLICK) self.startRoll(self.vx, now);
         },
         cancel: function (e) {
           delete self.ptrs[e.pointerId];
-          self.dragging = false;
-          if (self.pinch && Object.keys(self.ptrs).length < 2) { self.pinch = 0; self.endZoom(performance.now()); }
+          if (self.dragging) self.release(e.timeStamp);
+          self.dragging = self.pending = false;
+          if (self.pinch && Object.keys(self.ptrs).length < 2) { self.pinch = 0; self.endZoom(self.clock); }
         },
         dive: function () { self.command('dive'); },
         back: function () { self.command('undive'); },
@@ -1585,6 +1734,7 @@ class Component extends DCLogic {
       h: h,
       label: mode === 'roll' ? 'The planet. Flick it to spin it and be born where it stops.' : 'The planet. Pink flashes are births, violet ones deaths; tap one to catch it. Tap a country to see its numbers.',
       setCanvas: this.handlers.setCanvas,
+      setGL: this.handlers.setGL,
       setTip: this.handlers.setTip,
       setTipPath: this.handlers.setTipPath,
       setBack: this.handlers.setBack,

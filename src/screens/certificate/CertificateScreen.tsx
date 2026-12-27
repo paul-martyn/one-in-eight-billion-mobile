@@ -36,8 +36,8 @@ const POP = `cubic-bezier(${(spec.easing.pop as number[]).join(',')})`;
 const GLIDE = `cubic-bezier(${(spec.easing.glide as number[]).join(',')})`;
 /** Рождение начинается, когда малыш и родители нарисованы, но не позже, мс. */
 const DRAWN_CAP_MS = 4000;
-/** Задержка начала рождения после перехода с рулетки (screen.birth). */
-const LEAD_MS = spec.screenTransitions.find(x => x.id === 'screen.birth')?.durationMs ?? 240;
+/** Рождение начинается, пока страна ещё гаснет (screen.birth): пустого экрана между ними нет. */
+const LEAD_MS = 40;
 
 /**
  * Сколько знаков помещает поле при полном кегле: [кегль, знаков, наименьший кегль] (Courier ≈ 0,6 em

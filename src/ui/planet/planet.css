@@ -1,7 +1,8 @@
 /* Планета и карточка страны (GlobeLive холста). Размеры — в единицах кадра 393.
    Место, прозрачность и масштаб карточки каждый кадр ставит planetCore.js. */
 .planet { position: relative; font-family: var(--font-display); }
-.planet__canvas { display: block; touch-action: none; cursor: grab; }
+.planet__body { position: absolute; left: 0; top: 0; pointer-events: none; }
+.planet__canvas { position: relative; display: block; touch-action: none; cursor: grab; }
 .glyph { display: block; flex: none; }
 
 .planet-tip { position: absolute; left: 0; top: 0; width: 176px; height: 72px; visibility: hidden; opacity: 0; pointer-events: none; text-align: left; }

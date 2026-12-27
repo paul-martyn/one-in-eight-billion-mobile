@@ -5,6 +5,7 @@
 // оригинала переносит сохранённую жизнь в непрожитые (199757-199760).
 // Команды вызываются только из обработчиков нажатий.
 import { useCallback, useId, useRef, useState } from 'react';
+import { hold } from '../../app/pace';
 import { useAdapter, useSnapshot } from '../../adapters/useGame';
 import type { ResumeVM } from '../../adapters/viewModels';
 import type { Nav } from '../../flow/FlowHost';
@@ -14,6 +15,9 @@ import { CostBadge } from '../../ui/meta/Meta';
 import { useMetaRefresh } from '../../ui/meta/useMeta';
 import { useContinueLife, useStartNewLife } from './shared';
 import './newLife.css';
+
+/** От нажатия до начала полёта планеты: хаб сначала уходит в стороны (hubLeave). */
+const LEAVE_MS = 1000;
 
 /**
  * Новая жизнь с ценой и подтверждением. onStarted вызывается после
@@ -33,6 +37,8 @@ export function useBeBorn(nav: Nav, active: boolean, onStarted: (iso?: string) =
   const wanted = useRef<string | undefined>(undefined);
   const begin = useCallback(async () => {
     const iso = wanted.current;
+    // Сейчас планета полетит: графика людей подождёт, пока она на месте.
+    hold(LEAVE_MS);
     if (await start(iso)) onStarted(iso);
   }, [start, onStarted]);
 

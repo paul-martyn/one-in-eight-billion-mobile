@@ -7,6 +7,7 @@
 //   фиксированной длины (1/60 с реального времени), поэтому исход не зависит
 //   от частоты кадров. Время идёт только когда интерфейс открыл экран жизни
 //   без перекрывающих окон и вкладка видима.
+import { holdLeft } from '../app/pace.ts';
 import type { CoreHost } from '../core/runtime';
 import { CoreEntropy } from '../core/entropy.ts';
 import * as cmd from './commands.ts';
@@ -721,9 +722,11 @@ export class GameAdapter {
     // Задачи core (ломтики сопутствующих жизней) выполняются между кадрами.
     const host = this.host;
     if (!host || host.timers.pending === 0) return;
+    const FRAME_GAP_MS = 14;
     const run = () => {
       try { host.drainTimers(); } catch (e) { this.fail(e); return; }
-      if (host.timers.pending > 0) setTimeout(run, 0);
+      // Ломтик занимает до 12 мс. Пока планета летит или крутится, между ломтиками остаётся место для кадра.
+      if (host.timers.pending > 0) setTimeout(run, holdLeft() > 0 ? FRAME_GAP_MS : 0);
     };
     setTimeout(run, 0);
   }

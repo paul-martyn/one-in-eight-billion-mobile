@@ -1,4 +1,4 @@
-// Планета (GlobeLive холста): холст и карточка страны. Вся логика — в
+// Планета (GlobeLive холста): два холста (тело планеты на видеочипе, поверх — вспышки, лица и касания) и карточка страны. Вся логика — в
 // planetCore.js (без React): проекция, точки суши, вспышки рождений и смертей,
 // выбор страны, бросок и нырок. Обёртка даёт ей холст, касания и перерисовку
 // карточки. Случайность планеты декоративная и игровой RNG не расходует.
@@ -40,6 +40,7 @@ export function Planet({ labels, canOpen = true, ...props }: PlanetProps & { lab
   const v = core.renderVals();
   return (
     <div className="planet" style={{ width: v.w, height: v.h }}>
+      <canvas ref={v.setGL} className="planet__body" aria-hidden="true" style={{ width: v.w, height: v.h }} />
       <canvas
         ref={v.setCanvas}
         className="planet__canvas"
