@@ -137,7 +137,11 @@
   --color-act-term-bg: #efe3c9;
   --color-act-term-ink: #6b4a2e;
   --color-act-off: #e9dcc0;
-  --color-act-credit: #ffb59f;
+  --color-act-credit: #ffb27d;
+  --color-act-poor: #f27d6c;
+  --color-act-poor-ink: #5e130a;
+  --color-act-poor-bg: #ffd9d0;
+  --color-act-poor-price: #8f1f10;
   --color-act-check: #4fa82e;
   --color-act-veil: rgba(122, 69, 28, 0.4);
   --color-act-glass: rgba(255, 255, 255, 0.8);

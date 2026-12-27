@@ -188,6 +188,9 @@
 .ax .ax-do:active { transform: scale(0.97); }
 .ax .ax-do.st-credit, .ax .ax-do.st-sure { background: var(--color-act-credit); }
 .ax .ax-do.st-lock, .ax .ax-do.st-done, .ax .ax-do.st-wait { background: var(--color-act-off); color: var(--color-act-term-ink); font-size: var(--font-size-row); }
+/* Не хватает денег: красная кнопка собрана так же, как зелёная: тёмный текст того же цвета и светлая цена. */
+.ax .ax-do.is-poor { background: var(--color-act-poor); color: var(--color-act-poor-ink); }
+.ax-do.is-poor .ax-chip { background: var(--color-act-poor-bg); color: var(--color-act-poor-price); }
 .ax .ax-do.is-plain { justify-content: center; padding: 0 8px; }
 .ax-do .ax-chip { height: 32px; padding: 0 9px; border-radius: 9px; line-height: 32px; }
 
