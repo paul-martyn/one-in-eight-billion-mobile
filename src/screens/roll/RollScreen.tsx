@@ -121,8 +121,8 @@ export function RollScreen({ nav, active }: ScreenProps) {
 
         <Summary land={land} shown={revealed} fast={fast} style={{ bottom: L.summaryBottom }} fallback={oneIn} />
 
-        <CtaButton className="rl-cta rl-spin" style={{ top: L.cta }} label={t('roll.spin')} aria-label={t('roll.spinLabel')} onClick={spin} disabled={!ready && !left} tabIndex={idle ? 0 : -1} />
-        <button type="button" className="side-btn rl-back" style={{ top: L.cta + 3 }} onClick={onBack} disabled={busy} aria-label={t('roll.back')} tabIndex={idle ? 0 : -1}>
+        <CtaButton className="rl-cta rl-first rl-spin" style={{ top: L.cta }} label={t('roll.spin')} aria-label={t('roll.spinLabel')} onClick={spin} disabled={!ready && !left} tabIndex={idle ? 0 : -1} />
+        <button type="button" className="side-btn rl-first rl-back" style={{ top: L.cta + 3 }} onClick={onBack} disabled={busy} aria-label={t('roll.back')} tabIndex={idle ? 0 : -1}>
           <GameIcon name="back" size={32} />
         </button>
         <CtaButton className="rl-cta rl-meet" style={{ top: L.cta }} label={t('roll.meet')} onClick={onMeet} disabled={!canMeet || busy} aria-busy={!canMeet || undefined} tabIndex={revealed ? 0 : -1} />
@@ -161,6 +161,8 @@ function moveHand(el: HTMLElement | null, c: number) {
  */
 function OrbitHint({ cx, cy, k, shown, hand, still }: { cx: number; cy: number; k: number; shown: boolean; hand: boolean; still: boolean }) {
   const root = useRef<HTMLDivElement | null>(null);
+  const [up, setUp] = useState(false); // первый кадр — скрыта, дальше проявляется переходом (roll.css)
+  useEffect(() => setUp(shown), [shown]);
   const on = useRef(shown);
   on.current = shown;
   const frame = useFrame();
@@ -199,7 +201,7 @@ function OrbitHint({ cx, cy, k, shown, hand, still }: { cx: number; cy: number; 
   }, [still, text, scale, fonts]);
 
   return (
-    <div ref={root} className="rl-orbit" aria-hidden="true" data-on={shown || undefined} style={{ transform: `translate(${cx}px, ${cy}px) scale(${k}) translate(-196.5px, -386px)` }}>
+    <div ref={root} className="rl-orbit" aria-hidden="true" data-on={up || undefined} style={{ transform: `translate(${cx}px, ${cy}px) scale(${k}) translate(-196.5px, -386px)` }}>
       <canvas className="rl-orbit__art" style={{ left: BOX.x, top: BOX.y, width: BOX.w, height: BOX.h }} />
       <div className="rl-hand-box" data-on={hand || undefined}>
         <div className="rl-hand">
