@@ -15,8 +15,7 @@ import { hasPlanet } from '../screens/layouts';
 import { FrameProvider, frameVars, useFrameBox } from '../ui/frame/Frame';
 import { useBasics, usePeopleDrawn, useWarmPeople } from '../ui/people/warm';
 import { logoSrc } from '../ui/frame/parts';
-import arrowUp from '../screens/life/parts/arrows/arrow-up.png';
-import arrowDown from '../screens/life/parts/arrows/arrow-down.png';
+import { MINI } from '../ui/miniIcons';
 import { PlanetStage } from './PlanetStage';
 
 /** Экран загрузки ждёт графику первого экрана, но не дольше, мс: шрифты и логотип; люди сохранённой жизни. */
@@ -81,7 +80,7 @@ export function FlowHost() {
   const frame = useFrameBox(hostRef, probeRef);
   const kind = reduced ? 'none' : visualKind(flow);
   useWarmPeople(frame.k);
-  const basics = useBasics([logoSrc, arrowUp, arrowDown], BASICS_CAP_MS);
+  const basics = useBasics([logoSrc, MINI.up, MINI.down], BASICS_CAP_MS);
   const people = usePeopleDrawn(PEOPLE_CAP_MS);
 
   const depth = useRef(0);

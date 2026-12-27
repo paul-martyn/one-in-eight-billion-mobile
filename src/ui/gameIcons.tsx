@@ -11,12 +11,12 @@ import shop from '../design/game-icons/shop.webp';
 import stats from '../design/game-icons/stats.webp';
 import world from '../design/game-icons/world.webp';
 
-import { MINI, MINI_BABIES, MINI_MAX } from './miniIcons';
+import { MINI, MINI_BABIES, MINI_MAX, MINI_STAT } from './miniIcons';
 
 const FILES = { dollars, energy, gems, lives, settings, shop, world, back, restart, stats };
 export type GameIconName = keyof typeof FILES;
 
-const mini: Partial<Record<GameIconName, string>> = { dollars: MINI.dollars, energy: MINI.energy, gems: MINI.gems };
+const mini: Partial<Record<GameIconName, string>> = { dollars: MINI.dollars, energy: MINI.energy, gems: MINI.gems, stats: MINI.stats };
 
 /** Декоративная картинка: подпись даёт разметка вокруг. Мелкая берёт мини-версию, если она есть. */
 export function GameIcon({ name, size, className = '' }: { name: GameIconName; size: number; className?: string }) {
@@ -25,5 +25,5 @@ export function GameIcon({ name, size, className = '' }: { name: GameIconName; s
 
 /** Загрузить все иконки заранее, чтобы хаб появился уже с ними. */
 export function warmGameIcons(): void {
-  for (const url of [...Object.values(FILES), ...Object.values(MINI), ...MINI_BABIES]) new Image().src = url;
+  for (const url of [...Object.values(FILES), ...Object.values(MINI), ...MINI_BABIES, ...Object.values(MINI_STAT)]) new Image().src = url;
 }

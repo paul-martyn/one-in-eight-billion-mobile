@@ -108,7 +108,7 @@ export function LifeScreen({ screen, nav, active }: ScreenProps) {
   useEffect(() => {
     if (asking && tab !== 'life') openTab('life');
   }, [asking, tab, openTab]);
-  // Начисление идёт на вкладке «Жизнь» (useAward) и само закрывает lastChoice; если показывать его негде — сразу.
+  // Начисление идёт на вкладке «Жизнь» (useStatFlights) и само закрывает lastChoice; если показывать его негде — сразу.
   const award = active && tab === 'life' && !dead && !skipping;
   useEffect(() => {
     if (snap.lastChoice && !award) adapter.dismissLastChoice();

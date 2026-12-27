@@ -79,14 +79,6 @@ export const CandleGlyph = () => (
     <path d="M10.4 13.4v3" stroke="#e4d2ab" strokeWidth="1.6" strokeLinecap="round" />
   </S>
 );
-/** Песочные часы окна «Skip to the end». */
-export const BigHourglassGlyph = () => (
-  <S w={46} h={46}>
-    <path d="M6 3h12M6 21h12" stroke="#7b4b2a" strokeWidth="2" strokeLinecap="round" />
-    <path d="M7 3.5v2.2c0 2.7 2 4.4 3.8 6.3-1.8 1.9-3.8 3.6-3.8 6.3v2.2h10v-2.2c0-2.7-2-4.4-3.8-6.3C15 10.1 17 8.4 17 5.7V3.5Z" fill="#fffaf0" stroke="#7b4b2a" strokeWidth="1.6" strokeLinejoin="round" />
-    <path d="M9.2 7.2h5.6c-.5 1.3-1.6 2.4-2.8 3.4-1.2-1-2.3-2.1-2.8-3.4ZM8.9 19.2c.4-1.8 1.7-3 3.1-4.1 1.4 1.1 2.7 2.3 3.1 4.1Z" fill="#ffc23d" />
-  </S>
-);
 /** Палец «подержи» с кольцами (подсказка окна смерти). */
 export const HoldGlyph = () => (
   <S w={30} h={32} vb="0 0 24 26">
