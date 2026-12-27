@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import { useAdapter } from '../../../adapters/useGame';
 import type { Snapshot } from '../../../adapters/gameAdapter';
 import type { StatKey } from '../../../ui/components';
-import { StatGlyph } from './StatChips';
+import { LifeIcon, STAT_ICON_NAME } from '../../../ui/lifeIcons';
 
 type PerStat<T> = Partial<Record<StatKey, T>>;
 /** Долетевшее изменение: id — номер прилёта. */
@@ -151,5 +151,5 @@ export function Flyer({ f }: { f: Flight }) {
     ];
     return () => runs.forEach(r => r.cancel());
   }, [f]);
-  return <span ref={ref} className="lt-flyer" aria-hidden="true"><StatGlyph k={f.k} size={SIZE} />{f.d < 0 ? <i /> : null}</span>;
+  return <span ref={ref} className="lt-flyer" aria-hidden="true"><LifeIcon name={STAT_ICON_NAME[f.k]} size={SIZE} />{f.d < 0 ? <i /> : null}</span>;
 }

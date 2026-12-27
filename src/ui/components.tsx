@@ -1,7 +1,8 @@
 // Общие элементы интерфейса в стиле макетов (Cute).
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowIcon, CloseIcon, PauseIcon, StatIcon, TAB_ICON } from './icons';
+import { ArrowIcon, CloseIcon, PauseIcon, StatIcon } from './icons';
+import { LifeIcon, type LifeIconName } from './lifeIcons';
 import tokens from '../design/tokens.json';
 import spec from '../design/motion.json';
 import { t } from '../i18n';
@@ -71,12 +72,12 @@ export function StatusPill({ children }: { children: ReactNode }) {
 }
 
 export type TabId = 'people' | 'activities' | 'life' | 'money' | 'odds';
-const STICKERS: { id: TabId; left: number; top: number; rot: number; color: string }[] = [
-  { id: 'people', left: 10, top: 24, rot: -6, color: tokens.section.people },
-  { id: 'activities', left: 85, top: 15, rot: 5, color: tokens.section.activities },
-  { id: 'life', left: 164, top: 26, rot: -3, color: tokens.section.life },
-  { id: 'money', left: 243, top: 16, rot: 6, color: tokens.section.money },
-  { id: 'odds', left: 319, top: 23, rot: -5, color: tokens.section.odds },
+const STICKERS: { id: TabId; icon: LifeIconName; left: number; top: number; rot: number; color: string }[] = [
+  { id: 'people', icon: 'people', left: 10, top: 24, rot: -6, color: tokens.section.people },
+  { id: 'activities', icon: 'activities', left: 85, top: 15, rot: 5, color: tokens.section.activities },
+  { id: 'life', icon: 'sprout', left: 164, top: 26, rot: -3, color: tokens.section.life },
+  { id: 'money', icon: 'wallet', left: 243, top: 16, rot: 6, color: tokens.section.money },
+  { id: 'odds', icon: 'stats', left: 319, top: 23, rot: -5, color: tokens.section.odds },
 ];
 const SPARKLE_FILL = (c: string) => [c, '#ffffff', '#ffd75a', c, '#ffffff', '#ffd75a'];
 
@@ -103,12 +104,12 @@ export function StickerBar({ active, labels, badges, onSelect }: { active: TabId
             <div key={s.id} className={`sticker ${s.id === 'activities' ? 'sticker--wide' : ''} ${on ? 'is-on' : ''}`} style={{ left: `${((s.left + 32) / 393) * 100}%`, top: s.top, transform: `translateX(-50%) rotate(${s.rot}deg) scale(${on ? 1.1 : 1})`, zIndex: on ? 3 : 1 }}>
               <button type="button" className="sticker__btn" aria-label={labels[s.id]} aria-current={on ? 'page' : undefined} onClick={() => onSelect(s.id)}>
                 <span className="sticker__face">
-                  <svg width="24" height="24" viewBox="0 0 24 24" className="sticker__icon" aria-hidden="true">{TAB_ICON[s.id]}</svg>
+                  <LifeIcon name={s.icon} size={34} />
                   <span className={`sticker__label ${s.id === 'activities' ? 'is-long' : ''}`}>{labels[s.id]}</span>
                 </span>
                 <span className="sticker__fill" style={{ background: s.color }}>
                   <span className="sticker__gloss" />
-                  <svg width="24" height="24" viewBox="0 0 24 24" className="sticker__icon sticker__icon--on" aria-hidden="true">{TAB_ICON[s.id]}</svg>
+                  <LifeIcon name={s.icon} size={34} />
                   <span className={`k-os sticker__label ${s.id === 'activities' ? 'is-long' : ''}`}>{labels[s.id]}</span>
                 </span>
               </button>

@@ -11,7 +11,7 @@ import { useAdapter, useYearProgress } from '../../../adapters/useGame';
 import type { LifeVM } from '../../../adapters/viewModels';
 import { useReducedMotion } from '../../../ui/motionPrefs';
 import { LifeBar } from './LifeBar';
-import { BigHourglassGlyph } from './lifeIcons';
+import { LifeIcon } from '../../../ui/lifeIcons';
 
 const AGE_READ_MS = 250;
 const readAge = (T: Top): number | null => (typeof T.S?.age === 'number' ? T.S.age : null);
@@ -63,7 +63,7 @@ export function SkipLayer({ life }: { life: LifeVM }) {
       transition={{ duration: 0.3 }}
     >
       <div className="lfs__card">
-        <span className="lfs__medal" aria-hidden="true"><span className="lfs__glass"><BigHourglassGlyph /></span></span>
+        <span className="lfs__medal" aria-hidden="true"><span className="lfs__glass"><LifeIcon name="hourglass" size={60} /></span></span>
         <h2 id={titleId} className="lfs__title">{t('death.skip.title')}</h2>
         <p className="lfs__who">{t('death.skip.who', { name: life.given, age })}</p>
         <div className="lfs__bar"><LifeBar age={age} le={life.lifeExpectancy} k={1} /></div>

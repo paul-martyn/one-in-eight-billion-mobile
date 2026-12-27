@@ -10,7 +10,8 @@ import { memo, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNo
 import { t } from '../../../i18n';
 import { gestureId, useAdapter } from '../../../adapters/useGame';
 import type { JournalEntryVM, LifeVM } from '../../../adapters/viewModels';
-import { FxArrows, FxChips, MoneyChip, STAT_PATH } from './StatChips';
+import { LifeIcon } from '../../../ui/lifeIcons';
+import { FxArrows, FxChips, MoneyChip } from './StatChips';
 
 const PAGE = 120;
 type Tab = 'journal' | 'focus';
@@ -36,12 +37,12 @@ export function Journal({ journal, offset, freshFrom, reduced, lifeSeq, over = f
       </div>
       <div className="lb__tabs" role="tablist" aria-label={t('life.tabs')}>
         <TabButton id={`${id}-j`} panel={`${id}-pj`} on={shown === 'journal'} onClick={() => setTab('journal')}>
-          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d={STAT_PATH.sm} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" /></svg>
+          <LifeIcon name="journal" size={26} />
           <span>{t('life.tab.journal')}</span>
         </TabButton>
         {!over && (
           <TabButton id={`${id}-f`} panel={`${id}-pf`} on={shown === 'focus'} onClick={() => setTab('focus')}>
-            {BRAIN}
+            <LifeIcon name="focus" size={26} />
             <span>{t('life.tab.focusNone')}</span>
           </TabButton>
         )}
@@ -49,14 +50,6 @@ export function Journal({ journal, offset, freshFrom, reduced, lifeSeq, over = f
     </section>
   );
 }
-
-/** Мозг схематично (холст 17.11): контур двух полушарий и средняя линия, в стиле книжки журнала. */
-const BRAIN = (
-  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round">
-    <path d="M12 5.2C10.9 3.6 8.4 3.5 7.3 5.2 5.2 5.1 3.9 7 4.6 8.9 3 10 2.9 12.6 4.4 13.7 3.8 15.9 5.3 18 7.5 17.9 8.4 19.9 10.9 20.3 12 18.7 13.1 20.3 15.6 19.9 16.5 17.9 18.7 18 20.2 15.9 19.6 13.7 21.1 12.6 21 10 19.4 8.9 20.1 7 18.8 5.1 16.7 5.2 15.6 3.5 13.1 3.6 12 5.2Z" />
-    <path d="M12 5.2V18.7" />
-  </svg>
-);
 
 function TabButton({ id, panel, on, onClick, children }: { id: string; panel: string; on: boolean; onClick: () => void; children: ReactNode }) {
   return (

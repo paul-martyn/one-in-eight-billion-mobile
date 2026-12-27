@@ -13,7 +13,8 @@ import type { StatKey } from '../../../ui/components';
 import { useReducedMotion } from '../../../ui/motionPrefs';
 import { useSharedCoreView } from '../../../ui/people/hooks';
 import { Household, type HouseholdMemberView } from '../../../ui/people/Household';
-import { SIL } from '../../birthOdds/oddsArt';
+import { IconGauge } from '../../../ui/IconGauge';
+import { STAT_GAUGE } from '../../../ui/lifeIcons';
 import { FastGlyph, PauseGlyph, PlayGlyph } from './lifeIcons';
 import type { AwardView, Landed } from './useAward';
 
@@ -50,9 +51,9 @@ function useTapGuard(ms = 350) {
 
 /** Изменения под показателями: id — номер появления. */
 export type StatFlash = Partial<Record<StatKey, { id: number; d: number }>>;
-/** Показатель оригинала → силуэт макета и сдвиг числа к середине силуэта. */
-const STATS: { key: StatKey; art: string; dy: number }[] = [
-  { key: 'hl', art: 'health', dy: -3 }, { key: 'h', art: 'joy', dy: 2 }, { key: 'sm', art: 'mind', dy: 1 }, { key: 'so', art: 'ties', dy: 5 },
+/** Порядок показателей и сдвиг числа к середине силуэта. */
+const STATS: { key: StatKey; dy: number }[] = [
+  { key: 'hl', dy: -3 }, { key: 'h', dy: 4 }, { key: 'sm', dy: 0 }, { key: 'so', dy: 18 },
 ];
 const SIZE = 58;
 
@@ -78,20 +79,15 @@ function useSmooth(value: number, reduced: boolean): number {
   return shown;
 }
 
-/** Показатель: силуэт заполняется по значению, число — внутри. value — без изменений, которые ещё летят. */
-function TopStat({ stat: { key, art, dy }, value, delta, hot, land }: {
+/** Показатель: иконка заполняется по значению, число — внутри. value — без изменений, которые ещё летят. */
+function TopStat({ stat: { key, dy }, value, delta, hot, land }: {
   stat: (typeof STATS)[number]; value: number; delta: { id: number | string; d: number } | null; hot: boolean; land: Landed | undefined;
 }) {
-  const a = SIL[art]!, s = SIZE / a.box, n = useSmooth(value, useReducedMotion());
+  const n = useSmooth(value, useReducedMotion());
   return (
     <span className={`lt-stat${hot ? ' is-hot' : ''}`} data-stat={key} role="meter" aria-label={t(`stat.${key}`)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value)}>
       <span key={land?.id ?? 0} className={`lt-stat__in${land ? (land.d > 0 ? ' is-gain' : ' is-loss') : ''}`}>
-        <span className="lt-stat__sil" aria-hidden="true" style={{ width: a.box, height: a.box, transform: `scale(${s})` }}>
-          <span dangerouslySetInnerHTML={{ __html: a.base }} />
-          <span className="lt-stat__fill" style={{ height: a.b0 + Math.max(0, Math.min(1, n / 100)) * a.span }}>
-            <span dangerouslySetInnerHTML={{ __html: a.fill }} />
-          </span>
-        </span>
+        <span className="lt-stat__art" aria-hidden="true"><IconGauge art={STAT_GAUGE[key]} size={SIZE} share={n / 100} /></span>
         <b className="lt-stat__n" aria-hidden="true" style={{ top: dy }}>{Math.round(n)}</b>
         {land ? <span className="lt-stat__ring" aria-hidden="true" /> : null}
       </span>
