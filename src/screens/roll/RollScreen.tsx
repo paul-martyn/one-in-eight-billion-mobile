@@ -6,7 +6,8 @@
 // переброс. Тап во время вращения ускоряет его.
 // Страна уже выбрана core (startLife) до открытия экрана: планета получает её как
 // «судьбу» (PlanetStage) и только показывает результат. Переброс — новая жизнь без
-// энергии (adapter.rerollLife). Планета общая, под экраном; экран слушает её шину.
+// энергии (adapter.rerollLife). «Назад», пока планету не крутили, отменяет рождение и возвращает
+// в меню вместе с энергией (adapter.cancelBirth). Планета общая, под экраном; экран слушает её шину.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../../i18n';
 import { gestureId, useAdapter, useSnapshot } from '../../adapters/useGame';
@@ -17,11 +18,13 @@ import { CtaButton } from '../../ui/frame/parts';
 import { useReducedMotion } from '../../ui/motionPrefs';
 import { usePeopleDrawn } from '../../ui/people/warm';
 import { planetBus, usePlanetEvents } from '../../ui/planet/bus';
+import { useBack } from '../../flow/useBack';
+import { GameIcon } from '../../ui/gameIcons';
 import { layRoll } from '../layouts';
 import type { ScreenProps } from '../registry';
 import { capFirst, fmtInt } from '../start/shared';
 import type { Land } from './luck';
-import { BOX, makeOrbit } from './orbitArt';
+import { BOX, CYCLE, makeOrbit, ORBIT_ANGLE, ORBIT_START, orbitSpeed } from './orbitArt';
 import { RerollButton } from './RerollButton';
 import { spendReroll } from './rerolls';
 import { Summary } from './Summary';
@@ -50,6 +53,7 @@ export function RollScreen({ nav, active }: ScreenProps) {
   const [touched, setTouched] = useState(false);
   const [fast, setFast] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [left, setLeft] = useState(false);
 
   usePlanetEvents((type, p) => {
     if (type === 'touch') setTouched(true);
@@ -72,6 +76,14 @@ export function RollScreen({ nav, active }: ScreenProps) {
   const ready = !!data && snap.status === 'ready';
 
   const spin = () => { if (active && ready && idle) planetBus.emit('cmd', 'spin'); };
+  // Главное меню — хаб, а до первой прожитой жизни — старт.
+  const onBack = () => {
+    if (!active || busy || left || !idle || !adapter.cancelBirth(gestureId())) return;
+    setLeft(true);
+    const s = adapter.getSnapshot();
+    nav.go({ id: s.resume || s.pastLives.length || s.meta?.pendingReward ? 'hub' : 'start' });
+  };
+  useBack(onBack, { enabled: active && idle && !left });
   const opening = useRef(false);
   const onMeet = () => {
     if (!active || busy || opening.current || !canMeet) return;
@@ -109,7 +121,10 @@ export function RollScreen({ nav, active }: ScreenProps) {
 
         <Summary land={land} shown={revealed} fast={fast} style={{ bottom: L.summaryBottom }} fallback={oneIn} />
 
-        <CtaButton className="rl-cta rl-spin" style={{ top: L.cta }} label={t('roll.spin')} aria-label={t('roll.spinLabel')} onClick={spin} disabled={!ready} tabIndex={idle ? 0 : -1} />
+        <CtaButton className="rl-cta rl-spin" style={{ top: L.cta }} label={t('roll.spin')} aria-label={t('roll.spinLabel')} onClick={spin} disabled={!ready && !left} tabIndex={idle ? 0 : -1} />
+        <button type="button" className="side-btn rl-back" style={{ top: L.cta + 3 }} onClick={onBack} disabled={busy} aria-label={t('roll.back')} tabIndex={idle ? 0 : -1}>
+          <GameIcon name="back" size={32} />
+        </button>
         <CtaButton className="rl-cta rl-meet" style={{ top: L.cta }} label={t('roll.meet')} onClick={onMeet} disabled={!canMeet || busy} aria-busy={!canMeet || undefined} tabIndex={revealed ? 0 : -1} />
         <RerollButton className="rl-again" style={{ top: L.cta + 3 }} onClick={reroll} disabled={busy} tabIndex={revealed ? 0 : -1} />
         <p className="rl-wait" role="status" style={{ top: L.cta + 102 }}>{revealed && !canMeet ? t('roll.waitComps') : ''}</p>
@@ -118,57 +133,70 @@ export function RollScreen({ nav, active }: ScreenProps) {
   );
 }
 
+/** Подсказка гаснет столько (roll.css), и всё это время продолжает вращаться — всё быстрее, до SPIN_AWAY рад/мс. */
+const HINT_OUT_MS = 320, SPIN_AWAY = 0.007;
+
+/** Палец-подсказка в момент c цикла: появляется слева на орбите, «нажимает» и быстро смахивает вправо. */
+function moveHand(el: HTMLElement | null, c: number) {
+  if (!el) return;
+  let u = 0.96, a = 0, tilt = 0, sc = 1;
+  if (c < 420) {
+    const q = c / 420; a = q; u = 0.04; sc = 1.12 - 0.22 * q; tilt = -4 - 6 * q;
+  } else if (c < 900) {
+    const q = (c - 420) / 480, e = q * q * (3 - 2 * q);
+    u = 0.04 + 0.92 * e; a = 1 - Math.max(0, (q - 0.55) / 0.45); sc = 0.9; tilt = -10 + 34 * e;
+  }
+  const v = 1 - u;
+  const x = v * v * 77.8 + 2 * v * u * 196.5 + u * u * 315.2;
+  const y = v * v * 446.3 + 2 * v * u * 478.1 + u * u * 446.3;
+  el.style.opacity = a.toFixed(3);
+  el.style.transform = `translate(${(x - 18).toFixed(1)}px, ${(y - 5.6).toFixed(1)}px) rotate(${tilt.toFixed(1)}deg) scale(${sc.toFixed(3)})`;
+}
+
 /**
- * Орбита вокруг планеты с надписью и пальцем-подсказкой (RollCute ANIM): палец входит
- * слева, быстро «смахивает» вправо, слова один раз объезжают планету (за ней их не
- * видно) и останавливаются спереди; затем снова. Цикл 4,4 с. Координаты — макета
- * (планета 368 с центром 196,5 × 386); группа сдвинута и сжата под место планеты.
- * Пунктир и слова рисует orbitArt.ts на холсте, палец двигается своим слоем.
+ * Орбита вокруг планеты с надписью и пальцем-подсказкой: палец «смахивает» орбиту, она делает круг,
+ * плавно замедляется и дальше медленно плывёт до следующего взмаха, не останавливаясь (orbitArt.ts).
+ * Когда бросок начался, она разгоняется вместе с планетой и гаснет. Координаты — макета (планета 368
+ * с центром 196,5 × 386); группа сдвинута и сжата под место планеты.
  */
 function OrbitHint({ cx, cy, k, shown, hand, still }: { cx: number; cy: number; k: number; shown: boolean; hand: boolean; still: boolean }) {
   const root = useRef<HTMLDivElement | null>(null);
+  const on = useRef(shown);
+  on.current = shown;
   const frame = useFrame();
   const fonts = useFontsReady();
   const text = t('roll.orbit');
   const scale = Math.max(2, Math.min(3, (window.devicePixelRatio || 1) * frame.k * k));
   useEffect(() => {
     const canvas = root.current?.querySelector('canvas');
-    // Гаснет подсказка там, где остановилась: холст не трогаем.
-    if (!canvas || !shown) return;
+    if (!canvas) return;
     const paint = makeOrbit(canvas, text, scale);
-    paint(0, 0);
+    paint(ORBIT_ANGLE);
     if (still) return;
     const handEl = root.current!.querySelector<HTMLElement>('.rl-hand');
-    let raf = 0, t0 = 0, drawn = 0;
+    let raf = 0, last = 0, clock = ORBIT_START, angle = ORBIT_ANGLE, speed = orbitSpeed(clock), gone = 0;
     const tick = (now: number) => {
-      t0 ||= now;
-      const c = (now - t0) % 4400;
-      let u = 0, a = 0, tilt = 0, sc = 1;
-      if (c < 420) {
-        // Палец появляется слева на орбите и «нажимает».
-        const q = c / 420; a = q; u = 0.04; sc = 1.12 - 0.22 * q; tilt = -4 - 6 * q;
-      } else if (c < 820) {
-        // Быстрый взмах вправо с наклоном, в конце палец исчезает.
-        const q = (c - 420) / 400, e = 1 - Math.pow(1 - q, 3);
-        u = 0.04 + 0.92 * e; a = 1 - Math.max(0, (q - 0.55) / 0.45); sc = 0.9; tilt = -10 + 34 * Math.sin(Math.min(1, q * 1.25) * Math.PI / 2);
-      } else { a = 0; u = 0.96; }
-      const v = 1 - u;
-      const x = v * v * 77.8 + 2 * v * u * 196.5 + u * u * 315.2;
-      const y = v * v * 446.3 + 2 * v * u * 478.1 + u * u * 446.3;
-      if (handEl) {
-        handEl.style.opacity = a.toFixed(3);
-        handEl.style.transform = `translate(${(x - 18).toFixed(1)}px, ${(y - 5.6).toFixed(1)}px) rotate(${tilt.toFixed(1)}deg) scale(${sc.toFixed(3)})`;
-      }
-      // Слова уезжают вслед за пальцем: один круг, сначала быстро, и останавливаются спереди (круг кончился там, где начался).
-      const tt = (c - 520) / 2900, p = tt <= 0 || tt >= 1 ? 0 : 1 - Math.pow(1 - tt, 3);
-      // Инерция: сразу после толчка буквы чуть расходятся и снова сходятся.
-      const spread = tt > 0 && tt < 0.36 ? Math.sin((Math.PI * tt) / 0.36) : 0;
-      if (p !== drawn) { drawn = p; paint(p, spread); }
       raf = requestAnimationFrame(tick);
+      const dt = last ? Math.min(40, now - last) : 0;
+      last = now;
+      if (!on.current) {
+        // Бросок начался: орбита разгоняется вслед за планетой, пока гаснет, и ждёт следующего раза.
+        if (gone >= HINT_OUT_MS) return;
+        gone += dt;
+        speed += (SPIN_AWAY - speed) * Math.min(1, dt / 160);
+        if (gone >= HINT_OUT_MS) { clock = ORBIT_START; angle = ORBIT_ANGLE; speed = orbitSpeed(clock); }
+      } else {
+        gone = 0;
+        clock = (clock + dt) % CYCLE;
+        speed += (orbitSpeed(clock) - speed) * Math.min(1, dt / 60);
+        moveHand(handEl, clock);
+      }
+      angle = (angle + speed * dt) % (Math.PI * 2);
+      paint(angle);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [shown, still, text, scale, fonts]);
+  }, [still, text, scale, fonts]);
 
   return (
     <div ref={root} className="rl-orbit" aria-hidden="true" data-on={shown || undefined} style={{ transform: `translate(${cx}px, ${cy}px) scale(${k}) translate(-196.5px, -386px)` }}>

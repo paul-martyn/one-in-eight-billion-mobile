@@ -15,7 +15,7 @@ import { Planet } from '../ui/planet/Planet';
 import { planetBus } from '../ui/planet/bus';
 import type { FlowState, ScreenId, TransitionKind } from './flow';
 
-export const GLIDE_MS = 750;
+export const GLIDE_MS = 600;
 
 export function PlanetStage({ flow, kind }: { flow: FlowState; kind: TransitionKind }) {
   const frame = useFrame();

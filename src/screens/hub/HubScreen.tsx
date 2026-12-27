@@ -9,7 +9,7 @@
 // «Назад» к планете и «Be born here» — жизнь в этой стране за рекламу (пока рекламы нет — без
 // неё). Пока страна выбрана, «Be Born!» хаба делает то же и называет её. Хаб на это время уходит в стороны.
 // «Be Born!»: при сохранённой жизни — подтверждение, затем команда startLife,
-// затем уход интерфейса (hubLeave), затем рулетка.
+// затем рулетка: интерфейс уходит (hubLeave), пока планета летит.
 // После прожитой жизни — окно наград «A life lived» и Claim (./Rewards.tsx), бейдж
 // новых жизней на вкладке Lives (snapshot.meta.unseenLives; открытие вкладки — seeLives).
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
@@ -88,7 +88,6 @@ export function HubScreen({ nav, active }: ScreenProps) {
   const [tab, setTab] = useState<HubTab>('world');
   const [shown, setShown] = useState(reduced);
   const [leaving, setLeaving] = useState(false);
-  const leaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const frame = useFrame();
   const livesRef = useRef<HTMLButtonElement | null>(null);
@@ -98,10 +97,10 @@ export function HubScreen({ nav, active }: ScreenProps) {
     // Страна выбрана на планете: планета уже у неё, рулетка не нужна — дальше сразу рождение.
     // Нажали на главной кнопке, а не на странице страны: планета сначала приближается к ней.
     if (iso) { setBornIn(iso); planetBus.emit('cmd', 'dive'); return; }
-    if (reduced) { nav.go({ id: 'roll' }); return; }
+    // Интерфейс расходится, а планета уже летит на рулетку: одно движение, без ожидания.
     setLeaving(true);
-    leaveTimer.current = setTimeout(() => nav.go({ id: 'roll' }), L.navigateAfterMs);
-  }, [reduced, nav]);
+    nav.go({ id: 'roll' });
+  }, [nav]);
   const born = useBeBorn(nav, active && !leaving, onStarted);
   const busy = born.busy;
   const onContinue = useContinueLife(nav);
@@ -162,7 +161,6 @@ export function HubScreen({ nav, active }: ScreenProps) {
     const id = setTimeout(() => setShown(true), SHOW_MS);
     return () => clearTimeout(id);
   }, [shown]);
-  useEffect(() => () => clearTimeout(leaveTimer.current), []);
 
   const onSettings = () => { if (active && !leaving && !busy) nav.go({ id: 'settings' }); };
   const pick = (k: HubTab) => {

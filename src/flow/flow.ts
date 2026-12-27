@@ -28,6 +28,9 @@ export type FlowState = {
   transition: TransitionKind;
   /** Растёт с каждым переходом; ключ для анимаций. */
   seq: number;
+  /** На каком переходе открылись текущий и уходящий экраны: ключи их слоёв. */
+  since: number;
+  leavingSince: number;
   /** Стек возврата для push/pop. */
   stack: Screen[];
 };
@@ -58,7 +61,7 @@ export function transitionMs(kind: TransitionKind): number {
   return motion.screenTransitions.find(t => t.id === id)?.durationMs ?? 380;
 }
 
-export const initialFlow: FlowState = { screen: { id: 'loading' }, leaving: null, transition: 'none', seq: 0, stack: [] };
+export const initialFlow: FlowState = { screen: { id: 'loading' }, leaving: null, transition: 'none', seq: 0, since: 0, leavingSince: 0, stack: [] };
 
 export function flowReducer(state: FlowState, action: FlowAction): FlowState {
   switch (action.type) {
@@ -67,12 +70,12 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
       const kind = action.kind ?? kindFor(state.screen, action.to);
       const stack = kind === 'push' ? [...state.stack, state.screen] : kind === 'pop' ? state.stack.slice(0, -1) : [];
       // Новый переход во время текущего: уходящий экран заменяется сразу.
-      return { screen: action.to, leaving: kind === 'none' ? null : state.screen, transition: kind, seq: state.seq + 1, stack };
+      return { screen: action.to, leaving: kind === 'none' ? null : state.screen, transition: kind, seq: state.seq + 1, since: state.seq + 1, leavingSince: state.since, stack };
     }
     case 'back': {
       const prev = state.stack[state.stack.length - 1];
       if (!prev) return state;
-      return { screen: prev, leaving: state.screen, transition: 'pop', seq: state.seq + 1, stack: state.stack.slice(0, -1) };
+      return { screen: prev, leaving: state.screen, transition: 'pop', seq: state.seq + 1, since: state.seq + 1, leavingSince: state.since, stack: state.stack.slice(0, -1) };
     }
     case 'settled':
       return action.seq === state.seq ? { ...state, leaving: null } : state;

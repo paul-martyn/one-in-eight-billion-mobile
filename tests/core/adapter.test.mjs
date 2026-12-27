@@ -233,6 +233,40 @@ test('снимок сразу отражает фазу рождения пос�
   assert.equal(a.getSnapshot().meta.energy, 4, 'новая жизнь стоит 1 энергии из 5');
 });
 
+test('«Назад» до броска: рождения как не было, сохранённая жизнь и энергия на месте', async () => {
+  const dump = st => JSON.stringify(Array.from({ length: st.length }, (_, i) => st.key(i)).filter(k => /save|unlived|one8b\.rolls/.test(k)).sort().map(k => [k, st.getItem(k)]));
+  const storage = memoryStorage();
+  const a = await adapterWith(storage, 'adapter-cancel');
+  await a.startLife(id(), 0);
+  await waitFor(() => a.getSnapshot().companionsReady, 'готово');
+  a.revealCertificate(id());
+  assert.equal(a.cancelBirth(id()), false, 'показанное рождение не отменить');
+  a.beginLife(id());
+  a.leaveLife(id());
+  const kept = a.getSnapshot().resume, stored = dump(storage);
+  assert.ok(kept);
+
+  await a.startLife(id(), a.getSnapshot().lifeSeq);
+  assert.equal(a.getSnapshot().meta.energy, 3);
+  assert.equal(a.cancelBirth(id()), true);
+  assert.equal(a.getSnapshot().meta.energy, 4);
+  assert.equal(a.getSnapshot().lifePhase, 'none');
+  assert.deepEqual(a.getSnapshot().resume, kept);
+  assert.equal(dump(storage), stored);
+
+  // После переброса одно рождение уже показано: плата не возвращается, жизнь — да.
+  await a.startLife(id(), a.getSnapshot().lifeSeq);
+  await a.rerollLife(id(), a.getSnapshot().lifeSeq);
+  assert.equal(a.cancelBirth(id()), true);
+  assert.equal(a.getSnapshot().meta.energy, 3);
+  assert.deepEqual(a.getSnapshot().resume, kept);
+
+  // Отменённое рождение не мешает следующему: его сопутствующие жизни досчитываются.
+  await a.startLife(id(), a.getSnapshot().lifeSeq);
+  await waitFor(() => a.getSnapshot().companionsReady, 'новое рождение готово');
+  assert.equal(a.revealCertificate(id()), true);
+});
+
 test('Skip to the end, награда за жизнь и Claim (мета-слой не меняет жизнь)', async () => {
   const { replayLife, stateHash } = await import('../../tools/harness/replay.mjs');
   const storage = memoryStorage();

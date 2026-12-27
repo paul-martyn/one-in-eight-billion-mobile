@@ -90,6 +90,8 @@ export class GameAdapter {
   private lastFrame = 0;
   private acc = 0;
   private certNo: string | null = null;
+  /** Плата за начатое рождение и записи до него (cancelBirth). */
+  private beforeBirth: { paid: 'energy' | 'ad' | null; stored: [string, unknown][] } | null = null;
   private journalCache = new WeakMap<object, JournalEntryVM>();
   private noticeSeq = 0;
   private lastPhase: LifePhase = 'none';
@@ -180,6 +182,8 @@ export class GameAdapter {
     if (!opts.free && !this.meta) return false;
     // Новая жизнь стоит энергии, без неё или в выбранной стране — рекламы (мобильная мета-экономика).
     const paid = opts.free ? null : this.meta!.payLife(host.now(), !!opts.iso);
+    // Что вернуть, если от рождения откажутся (cancelBirth). Переброс: первое рождение уже показано, плата не возвращается.
+    this.beforeBirth = paid ? { paid, stored: this.storedLives() } : this.beforeBirth && { ...this.beforeBirth, paid: null };
     try {
       if (cmd.startNeedsEra(T)) await new Promise<void>((resolve, reject) => T.eraLoad().then(resolve, reject));
       this.certNo = null;
@@ -198,6 +202,7 @@ export class GameAdapter {
       return true;
     } catch (error) {
       if (paid) this.meta?.refundLife(paid);
+      this.beforeBirth = null;
       this.fail(error);
       return false;
     }
@@ -218,6 +223,32 @@ export class GameAdapter {
       this.certNo = cmd.revealCertificate(T);
       this.publish({ certificate: this.buildCertificate() });
     });
+  }
+
+  /**
+   * «Назад» с рулетки, пока планету не крутили: рождения как не было. Возвращаются энергия (кроме переброса:
+   * одно рождение за неё уже показано) и сохранённая жизнь, которую это рождение заменило.
+   */
+  cancelBirth(id: string): boolean {
+    const T = this.need().top;
+    if (!this.accept(id) || !T.S || T.S.phase !== 'birth' || this.certNo) return false;
+    return this.guard(() => {
+      const before = this.beforeBirth;
+      this.beforeBirth = null;
+      T.S = null;
+      T.UI.compsOn = false;
+      if (before) for (const [key, value] of before.stored) { if (value == null) T.lsDel(key); else T.lsSet(key, value); }
+      else T.lsDel(T.SAVE_KEY);
+      if (before?.paid) this.meta?.refundLife(before.paid);
+      this.replay = null;
+      this.publish({ lifeSeq: this.snap.lifeSeq + 1, resume: this.read(resumeVM), pastLives: this.read(pastLives), lifePhase: 'none', life: null, certificate: null, companionsReady: false });
+    });
+  }
+
+  /** Записи, которые меняет начало новой жизни: сохранённая жизнь, «непрожитые», счёт бросков. */
+  private storedLives(): [string, unknown][] {
+    const T = this.need().top;
+    return [T.SAVE_KEY, T.UNLIVED_KEY, T.UNL_N_KEY, T.ROLL_KEY].map(key => [key, T.lsGet(key, null)]);
   }
 
   beginLife(id: string): boolean {
