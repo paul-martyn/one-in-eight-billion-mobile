@@ -1,5 +1,5 @@
 // Мини-версии иконок: меньше деталей, контур толще, объём как у больших, без блика. Правило — docs/activity-icons.md, «Мини-версии».
-// GameIcon и лица сами берут мини-версию, когда размер на экране не больше MINI_MAX.
+// GameIcon сам берёт мини-версию, когда размер на экране не больше MINI_MAX; лица и черепок стоят такими в любом размере.
 import ad from '../design/mini/ad.webp';
 import baby1 from '../design/mini/baby-1.webp';
 import baby2 from '../design/mini/baby-2.webp';

@@ -223,13 +223,12 @@
   },
   "src/ui/frame/frame.css": {
     "keyframes": 8,
-    "box-shadow": 3,
+    "box-shadow": 4,
     "attribute selector": 4,
     "structural pseudo-class": 2,
     "filter / backdrop-filter": 3
   },
   "src/ui/meta/meta.css": {
-    "keyframes": 6,
     "@media / @container / @supports": 2
   },
   "src/ui/people/people.css": {

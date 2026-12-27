@@ -28,6 +28,7 @@ import { useBack } from '../../flow/useBack';
 import { gestureId } from '../../adapters/useGame';
 import type { Land } from '../roll/luck';
 import { Summary } from '../roll/Summary';
+import { CatchFlights } from './CatchFlights';
 import { useCountUpProgress } from '../../ui/meta/useMeta';
 import { useTapBounce } from '../../ui/tapBounce';
 import { useReducedMotion } from '../../ui/motionPrefs';
@@ -110,7 +111,7 @@ export function HubScreen({ nav, active }: ScreenProps) {
   const extras = extrasOf(snap);
   const lay = layHub(frame, extras);
   const navBox = hubNav(frame);
-  // Пойманные на планете лица: плашка валюты вздрагивает, когда монета долетела.
+  // Пойманные на планете лица: значок валюты пружинит, когда награда долетела.
   const [caught, setCaught] = useState({ coin: 0, gem: 0 });
   usePlanetEvents((type, payload) => {
     if (type === 'catch' && (payload === 'coin' || payload === 'gem')) setCaught(c => ({ ...c, [payload]: c[payload] + 1 }));
@@ -283,6 +284,7 @@ export function HubScreen({ nav, active }: ScreenProps) {
         {reward.shown && (
           <RewardsPopup key={reward.shown.lifeId} reward={reward.shown} closing={reward.closing} ready={reward.ready} onClaim={reward.claim} sources={reward.sources} />
         )}
+        <CatchFlights rootRef={rootRef} active={active && !away} />
         {reward.flying && <RewardFlights key={reward.flying.key} run={reward.flying} />}
         <p className="sr-only" role="status">{reward.said}</p>
       </Frame>

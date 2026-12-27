@@ -13,6 +13,9 @@ export type PlanetBus = {
   emit(type: string, payload?: unknown): void;
 };
 
+/** Событие «fly»: награда за пойманное лицо полетела к счётчику. x, y — доли холста, ms — время полёта. */
+export type CatchFlight = { reward: 'coin' | 'gem'; x: number; y: number; ms: number };
+
 export type PlanetMode = 'free' | 'hub' | 'roll';
 
 export type PlanetProps = {
@@ -36,9 +39,6 @@ export type PlanetProps = {
   diveR?: number;
   /** host — страницу страны рисует экран, а не планета. */
   page?: 'own' | 'host';
-  /** Куда летят пойманные монета и кристалл: «x,y». */
-  coinAt?: string;
-  gemAt?: string;
   bus?: PlanetBus;
   cmd?: string;
   born?: boolean;

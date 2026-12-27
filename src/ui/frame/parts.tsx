@@ -60,10 +60,10 @@ export function CtaButton({ label, tone = 'yellow', sub, cost, className = '', c
 
 /**
  * Язычок под кнопкой — общий для всей игры: сколько стоит нажатие или сколько осталось. Выходит из-под
- * нижнего края и нажимается вместе с кнопкой. side — маленький, под квадратной боковой кнопкой: только цифра или только значок, без слов.
+ * нижнего края и нажимается вместе с кнопкой.
  */
-export function Tongue({ side = false, children }: { side?: boolean; children: ReactNode }) {
-  return <span className={`tongue${side ? ' tongue--side' : ''}`} aria-hidden="true">{children}</span>;
+export function Tongue({ children }: { children: ReactNode }) {
+  return <span className="tongue" aria-hidden="true">{children}</span>;
 }
 
 /** Язычок с ценой: энергия (число и молния); энергии нет — реклама. */
@@ -124,7 +124,7 @@ function CountBox({ kind, n, size, word }: { kind: 'born' | 'died'; n: string; s
         <path d={BOX} fill="none" stroke={born ? '#e09aae' : '#ab97e6'} strokeWidth="2" strokeLinejoin="round" />
       </svg>
       <div className="since__top">
-        {born ? <BabyGlyph size={40} /> : <SkullGlyph size={38} />}
+        {born ? <BabyGlyph size={34} /> : <SkullGlyph size={34} />}
         <b className="since__num" style={{ fontSize: size }}>{n}</b>
       </div>
       <span className={`since__word since__word--${kind}`} style={{ fontSize: fitSize(word, WORD_FIT) }}>{word}</span>
