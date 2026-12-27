@@ -100,10 +100,12 @@ export function handOf(view: ActsVM, acts: ActVM[], now: string[], at: Place, su
   return out;
 }
 export const groupName = (g: ActGroup) => t(`acts.n.${g}`);
-/** Почему раздел пуст. */
-export function emptyText(suit: SuitId, age: number): string {
+/** Свои занятия начинаются в этом возрасте. */
+export const YOUNG_TILL = 6;
+/** Возраст, с которого откроется пустой раздел; null — раздел открыт, но делать в нём пока нечего. */
+export function opensAt(suit: SuitId, age: number): number | null {
   const from = OPENS[suit];
-  return from && age < from ? t(`acts.later.${suit}`) : t('acts.empty');
+  return from && age < from ? from : null;
 }
 
 /** Все картинки экрана: готовятся до того, как карты покажут. */

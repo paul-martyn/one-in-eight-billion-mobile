@@ -22,7 +22,7 @@ import { MINI_STAT } from '../../../../ui/miniIcons';
 import { refuse } from '../../../../ui/refuse';
 import { Wallet } from '../../../../ui/Wallet';
 import { STAT_LABEL } from '../../parts/lifeHooks';
-import { emptyText, groupName, handOf, iconsOf, SUIT_ICON, SUITS, type Card, type Place, type SuitId } from './actsCards';
+import { groupName, handOf, iconsOf, opensAt, SUIT_ICON, SUITS, YOUNG_TILL, type Card, type Place, type SuitId } from './actsCards';
 import { handBottom, heroOf, LIFT, MID, OPEN_W, openPose, slotsOf, stageOf, statX, type Slots } from './actsLayout';
 import { Arc, type Move } from './Arc';
 import { FocusThought, FocusTiles, type FocusStep } from './FocusThought';
@@ -374,7 +374,7 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
               return (
                 <div key={d.n} className="ax-deck" aria-hidden={live ? undefined : true}>
                   {fan(d, live)}
-                  {live && !cards.length ? <p className="ax-none" style={{ top: H - 318 }}>{emptyText(s.suit, life.age)}</p> : null}
+                  {live && !cards.length ? <Empty key={s.suit} H={H} suit={s.suit} age={life.age} /> : null}
                 </div>
               );
             })}
@@ -390,7 +390,7 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
             })}
           </div>
         </>
-      ) : <p className="ax-none" style={{ top: H - 330 }}>{t('acts.young')}</p>}
+      ) : <Later top={H - 330} from={YOUNG_TILL} text={t('acts.young')} />}
 
       {s.fly.map(f => (
         <span key={f.id} className={`ax-fly ${f.fall ? 'is-fall' : ''}`} aria-hidden="true" style={{ left: f.x, top: f.y, '--ax-dx': `${f.dx}px`, '--ax-dy': `${f.dy}px`, animationDelay: `${f.delay}ms` } as CSSProperties}>
@@ -399,6 +399,15 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
       ))}
     </div>
   );
+}
+
+/** Вместо карт: возраст, с которого раздел откроется, крупно, под ним — что откроется. */
+const Later = ({ top, from, text }: { top: number; from: number; text: string }) => (
+  <p className="ax-soon" style={{ top }}><b>{t('acts.from', { n: from })}</b><span>{text}</span></p>
+);
+function Empty({ H, suit, age }: { H: number; suit: SuitId; age: number }) {
+  const from = opensAt(suit, age);
+  return from ? <Later top={H - 330} from={from} text={t(`acts.suit.${suit}`)} /> : <p className="ax-none" style={{ top: H - 318 }}>{t('acts.empty')}</p>;
 }
 
 /** Запись о сделанном: держит текст, пока плавно исчезает. */
