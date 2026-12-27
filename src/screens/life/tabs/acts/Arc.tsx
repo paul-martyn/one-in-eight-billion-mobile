@@ -2,7 +2,7 @@
 // она начинает с того места, где стоит сейчас. from — поза стопки: карта группы вырастает из неё и складывается обратно.
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { isReducedMotion } from '../../../../ui/motionPrefs';
-import { ARC_R, MID, type Slot } from './actsLayout';
+import { ARC_R, layerOf, MID, type Slot } from './actsLayout';
 
 export type Move = {
   /** Угол на круге и сдвиг вниз. */
@@ -22,7 +22,7 @@ export type Move = {
 
 const place = (a: number, y = 0) => `rotate(${a}deg) translateY(${y}px)`;
 
-export function Arc({ slot, bottom, z, come, leave, children }: { slot: Slot; bottom: number; z: number; come: Move | null; leave: Move | null; children: ReactNode }) {
+export function Arc({ slot, bottom, i, on, come, leave, children }: { slot: Slot; bottom: number; /** Место в ряду и раскрыта ли карта: из них получается слой. */ i: number; on: boolean; come: Move | null; leave: Move | null; children: ReactNode }) {
   const ref = useRef<HTMLDivElement | null>(null);
   const run = useRef<Animation[]>([]);
   const first = useRef(come);
@@ -69,5 +69,5 @@ export function Arc({ slot, bottom, z, come, leave, children }: { slot: Slot; bo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leaving]);
 
-  return <div ref={ref} className="ax-arc" style={{ zIndex: z, transformOrigin: `${MID}px ${bottom + ARC_R}px` }}>{children}</div>;
+  return <div ref={ref} className="ax-arc" style={{ zIndex: layerOf(i, on), transformOrigin: `${MID}px ${bottom + ARC_R}px` }}>{children}</div>;
 }
