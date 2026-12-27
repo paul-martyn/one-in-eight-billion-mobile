@@ -18,7 +18,6 @@ import { bakeBody } from '../../../../ui/peeps/bake';
 import { bodyOf } from '../../../../ui/peeps/peeps';
 import { bodyRes } from '../../../../ui/people/LivePerson';
 import { PersonFigure, usePeepsReady } from '../../../../ui/people/PersonArt';
-import { BangSticker } from '../../../../ui/BangSticker';
 import { MINI_STAT } from '../../../../ui/miniIcons';
 import { refuse } from '../../../../ui/refuse';
 import { Wallet } from '../../../../ui/Wallet';
@@ -375,7 +374,7 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
               return (
                 <div key={d.n} className="ax-deck" aria-hidden={live ? undefined : true}>
                   {fan(d, live)}
-                  {live && !cards.length ? <Later key={s.suit} top={H - 318} text={emptyText(s.suit, life.age)} /> : null}
+                  {live && !cards.length ? <p className="ax-none" style={{ top: H - 318 }}>{emptyText(s.suit, life.age)}</p> : null}
                 </div>
               );
             })}
@@ -391,7 +390,7 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
             })}
           </div>
         </>
-      ) : <Later top={H - 330} text={t('acts.young')} />}
+      ) : <p className="ax-none" style={{ top: H - 330 }}>{t('acts.young')}</p>}
 
       {s.fly.map(f => (
         <span key={f.id} className={`ax-fly ${f.fall ? 'is-fall' : ''}`} aria-hidden="true" style={{ left: f.x, top: f.y, '--ax-dx': `${f.dx}px`, '--ax-dy': `${f.dy}px`, animationDelay: `${f.delay}ms` } as CSSProperties}>
@@ -401,11 +400,6 @@ export function ActsScreen({ view, life, lifeSeq, active }: { view: ActsVM; life
     </div>
   );
 }
-
-/** Вместо карт: когда раздел откроется. Знак «!» тот же, что во всей игре. */
-const Later = ({ top, text }: { top: number; text: string }) => (
-  <div className="ax-none" style={{ top }}><div className="ax-none__in"><p>{text}</p><span className="ax-none__bang" aria-hidden="true"><BangSticker width={20} tone="yellow" /></span></div></div>
-);
 
 /** Запись о сделанном: держит текст, пока плавно исчезает. */
 function NoteCard({ note, act, onClose, onRepeat }: { note: Note | null; act: ActVM | undefined; onClose(): void; onRepeat(a: ActVM): void }) {

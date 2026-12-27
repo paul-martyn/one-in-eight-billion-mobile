@@ -99,10 +99,7 @@
 /* Пока карта уменьшается, она остаётся поверх соседних. */
 .ax-hand:not(.is-dealing) .ax-arc { transition: z-index var(--duration-fast) step-end; }
 .is-opened .ax-hand .ax-arc { transition: none; }
-.ax-none { position: absolute; left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; }
-.ax-none__in { position: relative; max-width: 353px; }
-.ax-none p { margin: 0; padding: 15px 20px 15px 58px; border: 1.5px solid var(--color-act-line); border-radius: 16px; background: var(--color-act-card); font-size: var(--font-size-answer); font-weight: 700; line-height: 23px; text-align: left; text-wrap: balance; }
-.ax-none__bang { position: absolute; left: 20px; top: 12px; }
+.ax-none { position: absolute; left: 40px; right: 40px; margin: 0; text-align: center; font-size: var(--font-size-body); line-height: 21px; }
 
 .ax-card {
   --ax-r: 13px; --ax-drop: var(--shadow-act-card); --ax-tint: var(--color-act-work);
