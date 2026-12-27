@@ -17,7 +17,7 @@ export const GemBig = ({ size = 32, className = 'meta-pill__icon' }: { size?: nu
 
 /** Реклама: экранчик со знаком «play». */
 export const AdGlyph = ({ width = 21 }: { width?: number }) => (
-  <img src={MINI.ad} width={width} height={(width * 74) / 95} alt="" aria-hidden="true" draggable={false} />
+  <img src={MINI.ad} width={width} height={(width * 77) / 95} alt="" aria-hidden="true" draggable={false} />
 );
 
 const PLUS = 'M20 10v20M10 20h20';
